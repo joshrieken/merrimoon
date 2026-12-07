@@ -46,6 +46,17 @@ var _gold_to := 0
 var _gold_t := -1.0
 var _gold_ms := 0.0
 var _ticks := 0
+## The XP shown, counting up to the save's as the money does (hooks.js Bump), without the coins.
+var _shown_xp := 0.0
+var _xp_from := 0
+var _xp_to := 0
+var _xp_t := -1.0
+var _xp_ms := 0.0
+## Which dock buttons were open last time it looked, and when each newly earned one came in (it pops in and
+## glows a while, style.css .dock a.fresh).
+var _was_open := {}
+var _fresh := {}
+var _t := 0.0
 
 
 func _init() -> void:
@@ -81,6 +92,10 @@ func _ready() -> void:
 		_tiles[id] = b
 	_shown_gold = int(Save.data["gold"])
 	_gold_to = int(_shown_gold)
+	_shown_xp = int(Save.data["xp"])
+	_xp_to = int(_shown_xp)
+	for id in _tiles:
+		_was_open[id] = _tile_open(id)
 
 
 ## How far in the angler is (Layouts.stage): trips, or the whole frame with money, a level or a brought-in save.
@@ -98,13 +113,38 @@ static func is_open(part: String) -> bool:
 func show_for(on_lake: bool, on_page: bool) -> void:
 	_purse.visible = (on_lake or on_page) and is_open("purse")
 	_dock.visible = (on_lake or on_page) and is_open("home")
-	_tiles["shop"].visible = is_open("shop")
-	_tiles["fish"].visible = is_open("fish")
+	for id in _tiles:
+		var open := _tile_open(id)
+		_tiles[id].visible = open
+		if open and not _was_open[id] and _dock.visible:
+			_was_open[id] = true
+			_pop(id)
 	_dock.reset_size()
 	_dock.position = Vector2(round(160 - _dock.size.x / 2.0), 180 - 25)
 
 
+func _tile_open(id: String) -> bool:
+	return is_open(id) if id in ["shop", "fish"] else is_open("home")
+
+
+## A newly earned button: in from a fifth of its size with a little overshoot, then a green glow four times.
+func _pop(id: String) -> void:
+	var b: Button = _tiles[id]
+	_fresh[id] = _t
+	# (The dock lays its buttons out and resets their scale, so the tile draws itself scaled.)
+	b.modulate.a = 0.0
+	b.create_tween().tween_property(b, "modulate:a", 1.0, 0.3)
+
+
 func _process(delta: float) -> void:
+	_t += delta
+	for id in _fresh:
+		_tiles[id].queue_redraw()
+	for id in _fresh.keys():
+		if _t - _fresh[id] > 0.6 + 2.4 * 4:
+			_fresh.erase(id)
+			_tiles[id].queue_redraw()
+	_count_xp(delta)
 	var gold := int(Save.data["gold"])
 	if gold != _gold_to:
 		if gold < _gold_to:
@@ -148,11 +188,11 @@ func _draw_purse() -> void:
 	# The XP bar: a dark trough in a light frame, filled in stripes.
 	_purse.draw_rect(Rect2(x, 3, 34, 6), Palette.FRAME)
 	_purse.draw_rect(Rect2(x + 1, 4, 32, 4), INK)
-	var fill := int(32.0 * clampf(float(d["xp"]) / maxf(1.0, need), 0.0, 1.0))
+	var fill := int(32.0 * clampf(_shown_xp / maxf(1.0, need), 0.0, 1.0))
 	for i in fill:
 		_purse.draw_rect(Rect2(x + 1 + i, 4, 1, 4), GOOD if i % 4 != 3 else Palette.GREEN)
 	x += 37
-	var xp := "%d/%d" % [int(d["xp"]), need]
+	var xp := "%d/%d" % [int(_shown_xp), need]
 	shadow.call(xp, Vector2(x, 9), 10, DIM)
 	x += font.get_string_size(xp, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 7
 	# The money, after its gold coin.
@@ -167,8 +207,39 @@ func _draw_purse() -> void:
 		shadow.call("+%d%%" % Rules.level_bonus(level), Vector2(x, 9), 10, DIM)
 
 
+func _count_xp(delta: float) -> void:
+	var xp := int(Save.data["xp"])
+	if xp != _xp_to:
+		if xp < _xp_to:
+			# Down (a new level): it just changes.
+			_shown_xp = xp
+			_xp_t = -1.0
+		else:
+			_xp_from = int(_shown_xp)
+			_xp_t = 0.0
+			_xp_ms = minf(0.9, 0.3 + (xp - _xp_from) * 0.012)
+		_xp_to = xp
+	if _xp_t >= 0.0:
+		_xp_t += delta
+		var k := minf(1.0, _xp_t / _xp_ms)
+		_shown_xp = roundf(_xp_from + (_xp_to - _xp_from) * (1.0 - pow(1.0 - k, 2.0)))
+		if k >= 1.0:
+			_xp_t = -1.0
+			_shown_xp = _xp_to
+
+
 func _draw_tile(b: Button, id: String) -> void:
 	var on := id == here
+	# Newly earned: a soft green glow breathing out and back, four times (style.css dock-glow).
+	if _fresh.has(id):
+		var g: float = _t - _fresh[id] - 0.6
+		if g > 0.0 and g < 2.4 * 4:
+			var k := 0.5 - 0.5 * cos(fmod(g, 2.4) / 2.4 * TAU)
+			for i in 4:
+				b.draw_rect(Rect2(Vector2(-1 - i, -1 - i), b.size + Vector2(2 + 2 * i, 2 + 2 * i)), Color(GOOD, 0.4 * k * (1.0 - i / 4.0)), false, 1.0)
+		elif g <= 0.0:
+			var sc := lerpf(0.2, 1.0, Tween.interpolate_value(0.0, 1.0, g + 0.6, 0.6, Tween.TRANS_BACK, Tween.EASE_OUT))
+			b.draw_set_transform(b.size / 2.0 * (1.0 - sc), 0.0, Vector2(sc, sc))
 	# The prototype's tile: a panel with a heavy frame and an inset shade; the page you're on in gold.
 	b.draw_rect(Rect2(Vector2.ZERO, b.size), Palette.FRAME)
 	b.draw_rect(Rect2(Vector2(1, 1), b.size - Vector2(2, 2)), GOLD if on else Color(0.086, 0.075, 0.18))
