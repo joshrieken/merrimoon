@@ -62,8 +62,8 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 
 ## Sound / music
 - Web Sfx names never played in Godot: count (countdown), idle* (12), pokeRustle/pokeRoar (spot scenes, not home). All have .ogg already except hatch/ramp (missing both file and effect). [small each]
-- Music ducks a little under every sound (H:752). Godot music does not duck. [small]
-- Music on/off switch and "Next song" with the name playing (layouts.ex:59-90). Godot: volumes only in menu.gd. [small]
+- ~~Music ducks a little under every sound (H:752). Godot music does not duck. [small]~~ (done)
+- ~~Music on/off switch and "Next song" with the name playing (layouts.ex:59-90). Godot: volumes only in menu.gd. [small]~~ (done)
 - ~~Ambience volume slider (the night around the lake); Godot has an Ambience bus but no ambience. [small, with Top 10 #2]~~ (done)
 
 ## Menu

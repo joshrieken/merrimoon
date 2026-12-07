@@ -34,6 +34,9 @@ func play(name: String, delay := 0.0) -> void:
 	p.stream = stream
 	p.pitch_scale = randf_range(0.95, 1.05) if name in VARY else 1.0
 	p.play()
+	# The music dips a little under every sound but the small ones (hooks.js Sfx.play).
+	if name != "blip" and not name.begins_with("idle") and not name.begins_with("dev"):
+		Music.duck()
 
 
 ## Everything playing stops (a skipped shuttle trip, as the prototype's Sfx.cut).

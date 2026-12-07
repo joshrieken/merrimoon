@@ -16,6 +16,8 @@ var _box: VBoxContainer
 var _leave: Button
 var _tune: Button
 var _full: Button
+var _music: Button
+var _song: Button
 var _cursor: Node2D
 var _t := 0.0
 
@@ -65,6 +67,11 @@ func build(base: Theme) -> void:
 	_full = _button("", func():
 		Settings.set_fullscreen(not Settings.fullscreen)
 		_label_full())
+	_music = _button("", func():
+		Music.set_on(not Settings.music_on)
+		_label_music())
+	_song = _button("", func():
+		Music.next())
 	for bus in Settings.BUSES:
 		_pips({"Master": "Volume", "Sfx": "Sounds", "Ambience": "Around the lake"}.get(bus, bus), bus)
 	if OS.has_feature("pc"):
@@ -79,6 +86,7 @@ func open() -> void:
 	_leave.visible = in_trip
 	_tune.visible = can_tune
 	_label_full()
+	_label_music()
 	visible = true
 	get_tree().paused = true
 	Sfx.play("click")
@@ -94,6 +102,7 @@ func close() -> void:
 func _process(delta: float) -> void:
 	if visible:
 		_t += delta
+		_song.text = "Next song   %s" % Music.song_name()
 		_cursor.queue_redraw()
 
 
@@ -113,6 +122,12 @@ func _draw_cursor() -> void:
 	_cursor.draw_rect(Rect2(at, Vector2(3, 2)), Palette.PINK)
 	_cursor.draw_rect(Rect2(at + Vector2(0, 2), Vector2(3, 2)), Palette.INK)
 	_cursor.draw_rect(Rect2(at + Vector2(1, -2), Vector2(1, 2)), Palette.FRAME)
+
+
+func _label_music() -> void:
+	_music.text = "Play music      %s" % ("On" if Settings.music_on else "Off")
+	_song.text = "Next song   %s" % Music.song_name()
+	_song.visible = Settings.music_on
 
 
 func _label_full() -> void:

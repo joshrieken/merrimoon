@@ -12,6 +12,8 @@ const SENDS := {"Music": "Master", "Sfx": "Master", "Ambience": "Master", "Voice
 
 var volume := {"Master": 80, "Music": 70, "Sfx": 100, "Ambience": 100}
 var fullscreen := false
+## The music's own switch (the prototype's Music on/off).
+var music_on := true
 
 
 func _ready() -> void:
@@ -29,6 +31,7 @@ func _ready() -> void:
 			var was: Variant = cfg.get_value("volume", "Sounds", volume[bus]) if bus == "Sfx" else volume[bus]
 			volume[bus] = int(cfg.get_value("volume", bus, was))
 		fullscreen = bool(cfg.get_value("display", "fullscreen", false))
+		music_on = bool(cfg.get_value("audio", "music_on", true))
 	for bus in BUSES:
 		_apply_volume(bus)
 	if fullscreen:
@@ -54,6 +57,11 @@ func set_fullscreen(on: bool) -> void:
 	_write()
 
 
+func set_music_on(on: bool) -> void:
+	music_on = on
+	_write()
+
+
 func _apply_volume(bus: String) -> void:
 	var i := AudioServer.get_bus_index(bus)
 	var k := pow(volume[bus] / 100.0, 2.0)
@@ -66,6 +74,7 @@ func _write() -> void:
 	for bus in BUSES:
 		cfg.set_value("volume", bus, volume[bus])
 	cfg.set_value("display", "fullscreen", fullscreen)
+	cfg.set_value("audio", "music_on", music_on)
 	cfg.save(PATH)
 
 

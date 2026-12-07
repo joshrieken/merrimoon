@@ -13,6 +13,8 @@ extends Node
 const ROTATION := ["the-ark", "pier-lights", "moonwater", "far-shore", "lantern-waltz", "moonrise", "silver-tide"]
 const REST := Vector2(35.0, 70.0)
 const FADE_IN := 2.0
+const NAMES := {"the-ark": "The Ark", "pier-lights": "Pier Lights", "moonwater": "Moonwater", "far-shore": "Far Shore",
+	"lantern-waltz": "Lantern Waltz", "moonrise": "Moonrise", "silver-tide": "Silver Tide"}
 const LAYERS := ["m1", "m2", "rush"]
 ## How quickly a layer comes in or goes (seconds).
 const LAYER_FADE := 0.3
@@ -25,6 +27,15 @@ var _layers := {}
 var _layer_k := {"m1": 0.0, "m2": 0.0, "rush": 0.0}
 var _mood := 0
 var _rush := false
+## The song's own level (its fade in or out), the duck under sounds, and whether the game has started the music
+## (Settings.music_on can still keep it off).
+var _level_db := -40.0
+var _duck := 1.0
+var _duck_at := -1.0
+var _fading := false
+var _wanted := false
+var _now_id := "the-ark"
+var _t := 0.0
 
 
 func _ready() -> void:
@@ -53,7 +64,50 @@ func set_rush(on: bool) -> void:
 	_rush = on
 
 
+## A sound played: the music dips a little and comes back (hooks.js Music.duck), not while it fades.
+func duck() -> void:
+	if _player.playing and not _fading:
+		_duck_at = _t
+
+
+## The name of the song playing (or the one that will).
+func song_name() -> String:
+	return NAMES.get(_now_id, "")
+
+
+## The menu's Next song: the one playing fades out quickly and the next comes in.
+func next() -> void:
+	if not Settings.music_on or not _wanted:
+		return
+	_rest.stop()
+	_fading = true
+	var tw := create_tween()
+	tw.tween_property(self, "_level_db", -40.0, 0.3)
+	tw.tween_callback(func(): _next(0.3))
+
+
+## The menu's music switch.
+func set_on(on: bool) -> void:
+	Settings.set_music_on(on)
+	if on:
+		if _wanted:
+			_rest.stop()
+			_next()
+	else:
+		_rest.stop()
+		_player.stop()
+		for l in LAYERS:
+			_layers[l].stop()
+
+
 func _process(delta: float) -> void:
+	_t += delta
+	# Down to 0.6 at once, back up after 0.45 s over about a second.
+	var target := 1.0
+	if _duck_at >= 0.0 and _t - _duck_at < 0.45:
+		target = 0.6
+	_duck = lerpf(_duck, target, 1.0 - exp(-delta / (0.03 if target < 1.0 else 0.5)))
+	_player.volume_db = _level_db + linear_to_db(_duck)
 	var want := {"m1": _mood >= 1, "m2": _mood >= 2, "rush": _rush}
 	for l in LAYERS:
 		_layer_k[l] = move_toward(_layer_k[l], 1.0 if want[l] else 0.0, delta / LAYER_FADE)
@@ -69,12 +123,13 @@ func playing() -> bool:
 
 ## Starts the music (once; later calls do nothing while it plays or rests).
 func begin() -> void:
-	if _player.playing or not _rest.is_stopped():
+	_wanted = true
+	if not Settings.music_on or _player.playing or not _rest.is_stopped():
 		return
 	_next()
 
 
-func _next() -> void:
+func _next(fade := FADE_IN) -> void:
 	if _order.is_empty():
 		_order = ROTATION.duplicate()
 		_order.shuffle()
@@ -82,11 +137,12 @@ func _next() -> void:
 			_order.erase("the-ark")
 			_order.push_front("the-ark")
 	_played = true
-	var path := "res://audio/music/%s.ogg" % _order.pop_front()
+	_now_id = _order.pop_front()
+	var path := "res://audio/music/%s.ogg" % _now_id
 	if not ResourceLoader.exists(path):
 		return
 	_player.stream = load(path)
-	_player.volume_db = -40.0
+	_level_db = -40.0
 	# Its layers start with it, silent until a trip wants them.
 	for l in LAYERS:
 		var p: AudioStreamPlayer = _layers[l]
@@ -98,7 +154,10 @@ func _next() -> void:
 			p.play()
 	_player.play()
 	# The fade in rises slowly at first, as ears hear loudness on a log scale.
-	create_tween().tween_property(_player, "volume_db", 0.0, FADE_IN).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
+	_fading = true
+	var tw := create_tween()
+	tw.tween_property(self, "_level_db", 0.0, fade).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
+	tw.tween_callback(func(): _fading = false)
 
 
 func _rest_then_next() -> void:
