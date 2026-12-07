@@ -8,7 +8,10 @@ say no AI-generated content. Code isn't listed: AI help with code needs no discl
 Marks: **AI draft** (made with AI, a placeholder), **owner** (made by the owner), **owner, AI notes** (the owner's
 work, with AI only pointing out problems, never writing it).
 
-How new content is made: Claude gives briefs (what a line, passage or sprite needs to do), checks the owner's work
+**For now** (owner, 2026-12-06): Claude writes the text, with the owner editing, until a full game works; all of
+it stays marked AI draft. Then we loop back with the steps below.
+
+How content gets replaced, later: Claude gives briefs (what a line, passage or sprite needs to do), checks the owner's work
 against the rules (STORY.md, WORLDS.md, lengths, spelling) and says what's wrong; it doesn't write or draw the
 replacement.
 
