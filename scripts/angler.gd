@@ -69,6 +69,10 @@ var strain := ""
 var rush := false
 var running := false
 var _thrill := -1.0
+## The rod (main draws it from rod_hand() to rod_tip()): how far out of the hand, 0 stowed (the arm resting in
+## the lap, the prototype's no-rod and lap-arm) to 1; and how far below its fishing angle it's held, in degrees.
+var rod_reach := 1.0
+var rod_drop := 0.0
 ## Reacting to a line of Odile's (react()): eyes, a mark over the hood, and nudges, as the prototype's REACTIONS.
 var rx_eyes := ""
 var rx_mark := ""
@@ -85,7 +89,7 @@ var _rx_name := ""
 func _ready() -> void:
 	_rig = Node2D.new()
 	add_child(_rig)
-	for name in ["leg_a", "leg_b", "stand_body", "sit_body", "shin", "head"]:
+	for name in ["leg_a", "leg_b", "stand_body", "sit_body", "sit_arm", "shin", "head"]:
 		var s := Sprite2D.new()
 		s.texture = load("res://art/angler/%s.png" % name)
 		s.centered = false
@@ -94,6 +98,7 @@ func _ready() -> void:
 	_pivot(_parts["head"], NECK)
 	_pivot(_parts["shin"], KNEE)
 	_pivot(_parts["sit_body"], HIPS)
+	_pivot(_parts["sit_arm"], HIPS)
 	# Children draw in order: the shin behind the body, the head on top.
 	_rig.move_child(_parts["shin"], 0)
 	# The eyes glow in the hood, drawn over the head.
@@ -190,6 +195,10 @@ func _draw_eyes() -> void:
 	var at := func(p: Vector2) -> Vector2: return head.position + (p - NECK).rotated(head.rotation) + _eye_off
 	var standing := not seated
 	var off := STAND_OFFSET if standing else Vector2.ZERO
+	if seated and rod_reach <= 0.0:
+		for rc in [[Rect2(75, 101, 2, 5), C_CLOAK], [Rect2(76, 101, 1, 3), C_CLOAK_LIT], [Rect2(76, 106, 3, 2), C_CLOAK],
+				[Rect2(76, 108, 3, 1), C_CLOAK_DARK], [Rect2(79, 107, 2, 2), C_HAND]]:
+			_eyes.draw_rect(Rect2(rc[0].position, rc[0].size), rc[1])
 	if standing:
 		if call_pose in ["", "ring"] and not walking:
 			_draw_breath(off + _parts["stand_body"].position)
@@ -342,11 +351,12 @@ func stand() -> void:
 	position.y = 0
 	for n in ["leg_a", "leg_b", "stand_body"]:
 		_parts[n].visible = true
-	for n in ["sit_body", "shin"]:
+	for n in ["sit_body", "sit_arm", "shin"]:
 		_parts[n].visible = false
 	_parts["head"].position = NECK + STAND_OFFSET
 	_parts["head"].rotation = 0.0
 	_parts["sit_body"].rotation = 0.0
+	_parts["sit_arm"].rotation = 0.0
 
 
 ## Walks along the pier to `x` (the edge is 0, home HOME_X); the tween's `finished` says when they're there.
@@ -370,6 +380,7 @@ func sit() -> Tween:
 		_parts[n].visible = false
 	for n in ["sit_body", "shin"]:
 		_parts[n].visible = true
+	_parts["sit_arm"].visible = rod_reach > 0.0
 	_parts["head"].position = NECK
 	_parts["stand_body"].position.y = 0
 	position = Vector2(0, -4)
@@ -389,11 +400,32 @@ func sit() -> Tween:
 
 ## The cast: lean back, then swing forward as the line goes out.
 func cast() -> void:
-	var body: Sprite2D = _parts["sit_body"]
 	var tw := create_tween()
-	tw.tween_property(body, "rotation_degrees", -6.0, 0.25).set_ease(Tween.EASE_OUT)
-	tw.tween_property(body, "rotation_degrees", 5.0, 0.15).set_ease(Tween.EASE_IN)
-	tw.tween_property(body, "rotation_degrees", 0.0, 0.3).set_ease(Tween.EASE_OUT)
+	tw.tween_method(_lean, 0.0, -6.0, 0.25).set_ease(Tween.EASE_OUT)
+	tw.tween_method(_lean, -6.0, 5.0, 0.15).set_ease(Tween.EASE_IN)
+	tw.tween_method(_lean, 5.0, 0.0, 0.3).set_ease(Tween.EASE_OUT)
+
+
+func _lean(deg: float) -> void:
+	_parts["sit_body"].rotation_degrees = deg
+	_parts["sit_arm"].rotation_degrees = deg
+
+
+## The rod stowed (sat down before a trip): the arm rests in the lap.
+func stow_rod() -> void:
+	rod_reach = 0.0
+	_parts["sit_arm"].visible = false
+
+
+## The rod comes out (hooks.js readyRod, 1.5 s): extending from the hand held low, then raised into place.
+func ready_rod() -> Tween:
+	_parts["sit_arm"].visible = true
+	rod_reach = 0.15
+	rod_drop = 35.0
+	var tw := create_tween()
+	tw.tween_property(self, "rod_reach", 1.0, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(self, "rod_drop", 0.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	return tw
 
 
 ## A fish on: a quick nod.
@@ -438,7 +470,7 @@ func rod_hand() -> Vector2:
 
 
 func rod_tip(dip: float = 0.0) -> Vector2:
-	return TIP + position + Vector2(0, dip)
+	return HAND + (TIP - HAND).rotated(deg_to_rad(rod_drop)) * rod_reach + position + Vector2(0, dip)
 
 
 

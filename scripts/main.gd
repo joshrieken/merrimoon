@@ -61,6 +61,12 @@ var _spares: Label
 var _skills: HBoxContainer
 ## WPM, accuracy and fish so far (the prototype's trip hud).
 var _stats: Label
+## Before the countdown: Odile's notes are being read.
+var _briefing := false
+var _cast_target := Vector2.ZERO
+## The countdown over the passage (the prototype's .countdown): a dark veil and a big gold number.
+var _count_box: ColorRect
+var _count: Label
 const SKILL_KEYS := [KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_BACKSLASH]
 const SKILL_KEY_LABELS := ["[", "]", "\\"]
 var _tip: PanelContainer
@@ -395,7 +401,7 @@ func _draw_lilies() -> void:
 
 
 func _draw_line() -> void:
-	if not angler.seated:
+	if not angler.seated or angler.rod_reach <= 0.0:
 		return
 	# The rod bends and its tip dips as the line tightens.
 	var pull := fight.tension / 100.0 if fight else 0.0
@@ -532,23 +538,61 @@ func _cast() -> void:
 	state = State.CASTING
 	_card.visible = false
 	_hint.visible = false
-	var target: Vector2 = _patches_root.get_child(selected).position + Vector2(0, 1)
-	# Walk out to the end of the pier, sit down on its edge, then lean into the cast as the line flies out.
+	_cast_target = _patches_root.get_child(selected).position + Vector2(0, 1)
+	# Walk out to the end of the pier and sit down on its edge, the rod stowed, while the passage comes up; Odile's
+	# notes for a first visit; then the countdown, the rod coming out, and the cast on "1" (hooks.js intro).
+	angler.stow_rod()
 	if angler.position.x != 0.0:
 		await angler.walk_to(0.0).finished
+	_setup_fight()
+	_passage_box.visible = true
+	_passage_box.modulate.a = 0.0
+	create_tween().tween_property(_passage_box, "modulate:a", 1.0, 0.6)
+	_paint_passage()
+	_paint_tension()
 	await angler.sit().finished
-	angler.cast()
-	await get_tree().create_timer(0.3).timeout
-	var tip := angler.rod_tip()
-	bob = tip
-	line_out = true
-	Sfx.play("cast")
-	var tw := create_tween()
-	tw.tween_method(func(t: float): bob = tip.lerp(target, t) + Vector2(0, -sin(t * PI) * 20), 0.0, 1.0, 0.7)
-	tw.tween_callback(_begin_trip)
+	angler.stow_rod()
+	notes_queue = []
+	# Her first-visit notes before the countdown, as the prototype's briefing: the start, the bite, the line tightening.
+	for k in ["start", "bite", "tight"]:
+		if trip.notes.has(k):
+			notes_queue.append(trip.notes[k])
+	guiding = int(Save.data["trips"]) == 0
+	_briefing = true
+	_next_note()
 
 
-func _begin_trip() -> void:
+## 3, 2, 1 over the passage, a tick each (0.8 s apart); the rod comes out as it starts and the cast goes as "1"
+## ends, so the bobber lands on the water as the trip begins.
+func _countdown() -> void:
+	_briefing = false
+	_tip.visible = false
+	angler.ready_rod()
+	_count_box.visible = true
+	for i in 3:
+		get_tree().create_timer(i * 0.8).timeout.connect(func():
+			_count.text = str(3 - i)
+			Sfx.play("count")
+			_count.pivot_offset = _count.size / 2.0
+			_count.scale = Vector2(1.6, 1.6)
+			_count.modulate.a = 0.0
+			var tw := create_tween().set_parallel(true)
+			tw.tween_property(_count, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+			tw.tween_property(_count, "modulate:a", 1.0, 0.28))
+	get_tree().create_timer(1.76).timeout.connect(func():
+		angler.cast()
+		get_tree().create_timer(0.1).timeout.connect(func():
+			var tip := angler.rod_tip()
+			bob = tip
+			line_out = true
+			Sfx.play("cast")
+			create_tween().tween_method(func(t: float): bob = tip.lerp(_cast_target, t) + Vector2(0, -sin(t * PI) * 20), 0.0, 1.0, 0.55)))
+	get_tree().create_timer(2.4).timeout.connect(func():
+		_count_box.visible = false
+		_begin_trip())
+
+
+func _setup_fight() -> void:
 	bob_dip = 1.5
 	fight = Fight.new(trip.passage, trip.params, trip.bites)
 	fight.fight_started.connect(_on_bite)
@@ -563,17 +607,13 @@ func _begin_trip() -> void:
 		if on:
 			Sfx.play("rush"))
 	fight.finished.connect(_on_finished)
-	state = State.TRIP
-	angler.on_trip = true
-	_passage_box.visible = true
 	_spares.visible = trip.params["snap"] != false
 	_build_skills()
-	notes_queue = []
-	# Her first-visit notes before the cast, as the prototype's briefing: the start, the bite, the line tightening.
-	for k in ["start", "bite", "tight"]:
-		if trip.notes.has(k):
-			notes_queue.append(trip.notes[k])
-	guiding = int(Save.data["trips"]) == 0
+
+
+func _begin_trip() -> void:
+	state = State.TRIP
+	angler.on_trip = true
 	_next_note()
 	_paint_passage()
 	_paint_tension()
@@ -581,6 +621,9 @@ func _begin_trip() -> void:
 
 func _next_note() -> void:
 	_note_up = not notes_queue.is_empty()
+	if notes_queue.is_empty() and _briefing:
+		_countdown()
+		return
 	if notes_queue.is_empty():
 		_tip.visible = guiding
 		if guiding:
@@ -596,6 +639,10 @@ func _now() -> int:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
+		return
+	if state == State.CASTING and _note_up and event is InputEventKey and event.pressed and not event.echo:
+		get_viewport().set_input_as_handled()
+		_next_note()
 		return
 	if state != State.TRIP or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
@@ -1044,6 +1091,21 @@ func _build_ui() -> void:
 	pv.add_child(row)
 	_passage_box.visible = false
 	_ui.add_child(_passage_box)
+
+	_count_box = ColorRect.new()
+	_count_box.color = Color(Palette.SHADOW, 0.75)
+	_count_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_count_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_count_box.visible = false
+	_passage_box.add_child(_count_box)
+	_count = _label("", 32, Palette.GOLD)
+	_count.add_theme_color_override("font_shadow_color", Palette.SHADOW)
+	_count.add_theme_constant_override("shadow_offset_x", 2)
+	_count.add_theme_constant_override("shadow_offset_y", 2)
+	_count.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_count_box.add_child(_count)
 
 	_tip = PanelContainer.new()
 	_tip.position = Vector2(40, 140)

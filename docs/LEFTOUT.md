@@ -7,7 +7,7 @@ Godot side is merrimoon/scripts or screens. Every item below was grepped in Godo
 ## Top 10 (most noticeable first)
 ~~1. Idle moves of the standing angler: stretch, shuffle, stargaze + streak, bucket peek, toss/stone skim, hands clasped/rub, plus the five cloak bits (fish peeks out, moth to lantern, biscuit, airing the cloak, checking the comm). Only blink exists. [large]~~ (done)
 2. Night ambience (breeze, pines, crickets, frog, owl; birds by day) under/between the music. Godot has only the opening's space hum. [large]
-3. Trip countdown 3-2-1 with "count" sound, rod stowed/readied, cast on "1" (H:3326, 3220-3258). Godot casts, then you type at once. [medium]
+~~3. Trip countdown 3-2-1 with "count" sound, rod stowed/readied, cast on "1" (H:3326, 3220-3258). Godot casts, then you type at once. [medium]~~ (done)
 ~~4. Live trip counters WPM / Accuracy / Fish (trip_live.ex:150-153). Godot shows only passage, Line meter, Spares. [small]~~ (done)
 5. Report: SUCCESS!/OUT OF LINE! banner, count-up of each number with "tick" sound, total XP row, "Your pace: N words a minute (up from M)", "Level N!" line (H:4286-4357, L/trip_live.ex:200-310). Godot report is static text; level-up is only a sound. [medium]
 ~~6. Spot 7 "tight" note ("When the line tightens...") and the first-trip "phone" note are dropped: main.gd:556 queues only start and bite. Spot data has the line (data/spots.json:62). [small]~~ (done)

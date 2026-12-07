@@ -65,11 +65,18 @@ func _initialize() -> void:
 	await wait(0.3)
 	await shot("2_card")
 	main._cast()
-	# The angler walks out, sits and casts: about three seconds.
+	# The angler walks out and sits, the rod stowed: about three seconds.
 	await wait(3.6)
 	await shot("3_note")
 	while main._note_up:
 		key("x")
+		await wait(0.1)
+	# The countdown: the rod comes out, the cast goes on "1".
+	await wait(0.3)
+	await shot("3b_count")
+	await wait(1.2)
+	await shot("3c_rod")
+	while main.state != main.State.TRIP:
 		await wait(0.1)
 	await shot("4_guide")
 	var text: String = main.fight.text
