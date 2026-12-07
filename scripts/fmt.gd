@@ -9,4 +9,4 @@ static func coins(n: int) -> String:
 
 ## A weight to a tenth, as the prototype shows it: "2.0 lb".
 static func lb(w: float) -> String:
-	return "%.1f lb" % w
+	return String(TranslationServer.translate("%.1f lb")) % w

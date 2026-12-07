@@ -114,7 +114,7 @@ func _show_odile() -> void:
 		return
 	_call.visible = false
 	_odile = Odile.note(GameData.odile["chart"]["planet"], 232.0, Palette.ODILE_RIM)
-	Announce.say("Odile: " + Odile.plain(GameData.odile["chart"]["planet"]))
+	Announce.say(tr("Odile: ") + Odile.plain(GameData.odile["chart"]["planet"]))
 	var x := Button.new()
 	x.text = "x"
 	x.flat = true
@@ -170,7 +170,7 @@ func close() -> void:
 func _show() -> void:
 	var s: Dictionary = _spots[_at]
 	var paths := _spots.filter(func(x): return x["path"] != null).size()
-	_where.text = "Spot %d of %d" % [int(s["path"]), paths] if s["path"] != null else "Side spot: a permit"
+	_where.text = tr("Spot %d of %d") % [int(s["path"]), paths] if s["path"] != null else tr("Side spot: a permit")
 	_prev.visible = _at > 0
 	_next.visible = _at < _spots.size() - 1
 	if _card:
@@ -220,7 +220,7 @@ func _build_card(s: Dictionary) -> PanelContainer:
 	col.add_child(blurb)
 	var pips := Control.new()
 	pips.custom_minimum_size = Vector2(0, 5)
-	pips.tooltip_text = "Difficulty %d of 5" % Rules.difficulty(s)
+	pips.tooltip_text = tr("Difficulty %d of 5") % Rules.difficulty(s)
 	pips.draw.connect(func():
 		for i in 5:
 			pips.draw_rect(Rect2(i * 5, 0, 4, 4), Palette.PINK if i < Rules.difficulty(s) else Color(UiTheme.FRAME, 0.25)))
@@ -252,12 +252,12 @@ func _build_card(s: Dictionary) -> PanelContainer:
 		icon.texture = load("res://art/fish/%s.png" % f)
 		var known: bool = f in Save.data["collection"]
 		icon.modulate = Color.WHITE if known else Color(0.05, 0.04, 0.12, 0.75)
-		icon.tooltip_text = f if known else "Not caught yet"
+		icon.tooltip_text = f if known else tr("Not caught yet")
 		fish.add_child(icon)
 	col.add_child(fish)
 	_go = null
 	if later:
-		col.add_child(_note("More to come."))
+		col.add_child(_note(tr("More to come.")))
 	elif open:
 		_go = Button.new()
 		_go.text = "Cast here"
@@ -271,9 +271,9 @@ func _build_card(s: Dictionary) -> PanelContainer:
 		for x in GameData.path():
 			if int(x["path"]) == int(s["path"]) - 1:
 				before = x
-		col.add_child(_note("A star at %s opens this." % before.get("name", "the spot before")))
+		col.add_child(_note(tr("A star at %s opens this.") % before.get("name", tr("the spot before"))))
 	else:
-		col.add_child(_note("Needs a permit: %s." % Fmt.coins(int(s["permit"]))))
+		col.add_child(_note(tr("Needs a permit: %s.") % Fmt.coins(int(s["permit"]))))
 	return card
 
 

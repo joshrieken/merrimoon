@@ -81,6 +81,6 @@ static func note(line: String, width := 200.0, name_color := Palette.GOLD) -> Pa
 	r.add_theme_font_size_override("normal_font_size", 10)
 	r.add_theme_color_override("default_color", Palette.ODILE_INK)
 	var said := RegEx.create_from_string("^\\{[^}]*\\}\\s*").sub(line, "")
-	r.text = "[color=#%s]Odile[/color]  %s" % [name_color.to_html(false), markup(said)]
+	r.text = String(TranslationServer.translate("[color=#%s]Odile[/color]  %s")) % [name_color.to_html(false), markup(said)]
 	h.add_child(r)
 	return box

@@ -206,16 +206,16 @@ func _start_call(kind: String) -> void:
 		m.queue_free()
 	var calls: Dictionary = GameData.odile["home"]
 	var lines: Array
-	var last := "Done"
+	var last := tr("Done")
 	match kind:
 		"hello":
 			lines = calls["hello"]
-			last = "Look around"
+			last = tr("Look around")
 		"main":
 			lines = calls["main"].duplicate()
 			if home.did != "" and calls["did"].has(home.did):
 				lines.insert(1, calls["did"][home.did])
-			last = "Done" if Save.tuned() else "Tune my reel"
+			last = tr("Done") if Save.tuned() else tr("Tune my reel")
 		_:
 			var sets: Array = calls["again"]
 			lines = sets[int(Save.data.get("calls", 0)) % sets.size()]
@@ -602,7 +602,7 @@ func _fill_card() -> void:
 		var caught: bool = name in Save.data["collection"]
 		var slot := Control.new()
 		slot.custom_minimum_size = Vector2(16, 12)
-		slot.tooltip_text = name if caught else "Not caught yet"
+		slot.tooltip_text = name if caught else tr("Not caught yet")
 		var icon := _fish_icon(name)
 		slot.add_child(icon)
 		if not caught:
@@ -612,7 +612,7 @@ func _fill_card() -> void:
 			slot.add_child(q)
 		row.add_child(slot)
 	box.add_child(row)
-	box.add_child(_label("%d of %d found" % [found, names.size()], 10, Palette.DIM))
+	box.add_child(_label(tr("%d of %d found") % [found, names.size()], 10, Palette.DIM))
 	if Rules.patch_open(p, Save.data["upgrades"]):
 		var cast := Button.new()
 		cast.text = "Cast"
@@ -691,9 +691,9 @@ func _show_brief(lines: Array) -> void:
 	for l in lines:
 		# (The emoji stays with the face, not in the words.)
 		said.append(Odile.markup(RegEx.create_from_string("^\\{[^}]*\\}\\s*").sub(l, "")))
-	_brief_text.text = "[color=#%s]Odile[/color]  %s  [i][color=#%s]Press any key to start[/color][/i]" % [
+	_brief_text.text = tr("[color=#%s]Odile[/color]  %s  [i][color=#%s]Press any key to start[/color][/i]") % [
 		C_GOLD.to_html(false), " ".join(said), Palette.FRAME_DIM.to_html(false)]
-	Announce.say("Odile: %s Press any key to start." % " ".join(lines.map(func(l): return Odile.plain(l))))
+	Announce.say(tr("Odile: %s Press any key to start.") % " ".join(lines.map(func(l): return Odile.plain(l))))
 	_brief.position = Vector2(_passage_box.position.x, _passage_box.position.y + _passage_box.size.y + 4)
 	_brief.modulate.a = 0.0
 	_brief.size = Vector2.ZERO
@@ -780,7 +780,7 @@ func _begin_trip() -> void:
 func _show_guide() -> void:
 	_tip.visible = guiding
 	if guiding:
-		_tip_text.text = "[center]Type the [color=#%s]glowing letter[/color] to reel. Keep going, word by word.[/center]" % C_GOLD.to_html(false)
+		_tip_text.text = tr("[center]Type the [color=#%s]glowing letter[/color] to reel. Keep going, word by word.[/center]") % C_GOLD.to_html(false)
 
 
 func _now() -> int:
@@ -892,7 +892,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_bite(b: Dictionary) -> void:
-	Announce.say("A fish bites! Type the next %d words to land it." % int(b["len"]))
+	Announce.say(tr("A fish bites! Type the next %d words to land it.") % int(b["len"]))
 	bob_dip = 2.0
 	_bit_at = _clock
 	Sfx.play("bite")
@@ -902,7 +902,7 @@ func _on_bite(b: Dictionary) -> void:
 
 func _on_fight_won(i: int, words: Array) -> void:
 	var fish := trip.land(i, words)
-	Announce.say("Landed a %s, %s pounds." % [fish["name"], fish["lb"]])
+	Announce.say(tr("Landed a %s, %s pounds.") % [fish["name"], fish["lb"]])
 	_float_fish(fish)
 	# A rare fish: a little jump of joy (hooks.js, after the fish comes up).
 	if fish.get("rarity", "") in ["rare", "legendary"]:
@@ -911,10 +911,10 @@ func _on_fight_won(i: int, words: Array) -> void:
 
 
 func _on_snap(left: int) -> void:
-	Announce.say("The line broke and the fish got away. Tying on a spare line: %d spare%s left after this." % [left, "" if left == 1 else "s"])
+	Announce.say(tr("The line broke and the fish got away. Tying on a spare line: %d spare%s left after this.") % [left, "" if left == 1 else "s"])
 	Sfx.play("snap")
 	angler.recoil()
-	_float_text("Snap! %d spare%s left" % [left, "" if left == 1 else "s"], Palette.PINK)
+	_float_text(tr("Snap! %d spare%s left") % [left, "" if left == 1 else "s"], Palette.PINK)
 	_paint_passage()
 
 
@@ -931,7 +931,7 @@ func _on_finished(report: Dictionary) -> void:
 		extra = trip.bonus()
 		if not extra.is_empty():
 			_float_fish(extra)
-			Announce.say("Bonus: a %s, %s pounds." % [extra["name"], extra["lb"]])
+			Announce.say(tr("Bonus: a %s, %s pounds.") % [extra["name"], extra["lb"]])
 	var level_before := int(Save.data["level"])
 	var score := trip.finish(Save.data, report)
 	Save.write()
@@ -1144,7 +1144,7 @@ func _build_skills() -> void:
 	for i in list.size():
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.tooltip_text = "%s (%s or Alt+%d)" % [list[i]["name"], Settings.key_label("skill_%d" % (i + 1)), i + 1]
+		b.tooltip_text = tr("%s (%s or Alt+%d)") % [list[i]["name"], Settings.key_label("skill_%d" % (i + 1)), i + 1]
 		b.add_theme_font_size_override("font_size", 10)
 		b.pressed.connect(_use_skill.bind(i))
 		# While it rests a shade covers it, shrinking down to its foot as the rest runs out (style.css rest).
@@ -1192,7 +1192,7 @@ func _paint_tension() -> void:
 	angler.rush = fight.rush
 	angler.running = fight.running(_now())
 	var st := fight.live_stats(_now())
-	_stats.text = " %d wpm  %d%%  %d fish" % [st[0], st[1], trip.landed.size()]
+	_stats.text = tr(" %d wpm  %d%%  %d fish") % [st[0], st[1], trip.landed.size()]
 	_tension.value = fight.tension
 	var hot := fight.tension >= 70
 	# The music builds with a fish on, a heartbeat when the line is tight, open hats in a streak.
@@ -1201,7 +1201,7 @@ func _paint_tension() -> void:
 	_tension.theme_type_variation = ("TensionBarHotSafe" if Settings.safe_colors else "TensionBarHot") if hot else "TensionBar"
 	if trip.params["snap"] != false:
 		var left := maxi(0, int(trip.params["snaps"]) - fight.snaps)
-		_spares.text = "Spares " + "🧵".repeat(left)
+		_spares.text = tr("Spares ") + "🧵".repeat(left)
 	if slip_ms >= 0 and _now() - slip_ms >= 400:
 		slip_ms = -1
 		_paint_passage()
@@ -1222,7 +1222,7 @@ func _show_report(score: Dictionary) -> void:
 	var cleared: bool = score["cleared"]
 	var counts: Array = []
 	var later: Array[Control] = []
-	var banner := _label("SUCCESS!" if cleared else "OUT OF LINE!", 22, Palette.GOOD if cleared else Palette.PINK)
+	var banner := _label(tr("SUCCESS!") if cleared else tr("OUT OF LINE!"), 22, Palette.GOOD if cleared else Palette.PINK)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.add_theme_color_override("font_shadow_color", Palette.SHADOW)
 	banner.add_theme_constant_override("shadow_offset_x", 2)
@@ -1233,7 +1233,7 @@ func _show_report(score: Dictionary) -> void:
 	var head := HBoxContainer.new()
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.add_theme_constant_override("separation", 8)
-	head.add_child(_label("Passage cleared" if cleared else "Every spare line broke", 10, Palette.DIM))
+	head.add_child(_label(tr("Passage cleared") if cleared else tr("Every spare line broke"), 10, Palette.DIM))
 	box.add_child(head)
 	# What's between the head and the button scrolls when the report would be taller than the screen (as the
 	# prototype's report-body).
@@ -1247,7 +1247,7 @@ func _show_report(score: Dictionary) -> void:
 	var stats := HBoxContainer.new()
 	stats.alignment = BoxContainer.ALIGNMENT_CENTER
 	stats.add_theme_constant_override("separation", 14)
-	for st in [["WPM", int(score["wpm"]), ""], ["Accuracy", int(score["accuracy"]), "%"], ["Fish kept", score["haul"].size(), ""]]:
+	for st in [[tr("WPM"), int(score["wpm"]), ""], [tr("Accuracy"), int(score["accuracy"]), "%"], [tr("Fish kept"), score["haul"].size(), ""]]:
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 3)
 		cell.add_child(_label(st[0], 10, Palette.DIM))
@@ -1261,7 +1261,7 @@ func _show_report(score: Dictionary) -> void:
 	ledger.add_theme_constant_override("h_separation", 12)
 	ledger.add_theme_constant_override("v_separation", 0)
 	var rows: Array = score["lines"].filter(func(l): return int(l[1]) > 0)
-	rows.append(["XP", int(score["xp"])])
+	rows.append([tr("XP"), int(score["xp"])])
 	for l in rows:
 		var total: bool = l == rows.back()
 		var row := HBoxContainer.new()
@@ -1278,22 +1278,22 @@ func _show_report(score: Dictionary) -> void:
 	for g in score["goals"]:
 		var mark := "[x]" if g["met"] else "[ ]"
 		var col := C_GOLD if g["new"] else (Palette.INK if g["met"] else Palette.FRAME_DIM)
-		later.append(_label("%s %s%s" % [mark, g["text"], "  new!" if g["new"] else ""], 10, col))
+		later.append(_label("%s %s%s" % [mark, g["text"], tr("  new!") if g["new"] else ""], 10, col))
 	var pace: Dictionary = score["pace"]
 	if int(pace["after"]) > 0:
 		var b := int(pace["before"])
 		var a := int(pace["after"])
-		var change := " (up from %d)." % b if a > b and b > 0 else (" (from %d)." % b if a < b else ".")
-		later.append(_label("Your pace: %d words a minute%s" % [a, change], 10, Palette.DIM))
+		var change := tr(" (up from %d).") % b if a > b and b > 0 else (tr(" (from %d).") % b if a < b else ".")
+		later.append(_label(tr("Your pace: %d words a minute%s") % [a, change], 10, Palette.DIM))
 	if score["opened"] != "":
-		later.append(_label("%s is open." % score["opened"], 10, C_GOLD))
+		later.append(_label(tr("%s is open.") % score["opened"], 10, C_GOLD))
 	if score.get("demo_end", false):
-		later.append(_label("That's the end of the demo. More of Stillglass is on the way!", 10, C_GOLD))
+		later.append(_label(tr("That's the end of the demo. More of Stillglass is on the way!"), 10, C_GOLD))
 	for n in score["odile"]:
 		later.append(Odile.note(n))
 	var level_up: Label = null
 	if score.get("level_up", false):
-		level_up = _label(" Level %d! " % int(Save.data["level"]), 11, Palette.SHADOW)
+		level_up = _label(tr(" Level %d! ") % int(Save.data["level"]), 11, Palette.SHADOW)
 		var badge := PanelContainer.new()
 		badge.theme_type_variation = "LevelBadge"
 		badge.add_child(level_up)
@@ -1304,7 +1304,7 @@ func _show_report(score: Dictionary) -> void:
 	var bucket := HFlowContainer.new()
 	bucket.add_theme_constant_override("h_separation", 8)
 	if catches.is_empty():
-		bucket.add_child(_label("Nothing this time.", 10, Palette.DIM))
+		bucket.add_child(_label(tr("Nothing this time."), 10, Palette.DIM))
 	for c in catches:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 3)
@@ -1318,7 +1318,7 @@ func _show_report(score: Dictionary) -> void:
 	back.alignment = BoxContainer.ALIGNMENT_CENTER
 	back.add_theme_constant_override("separation", 4)
 	var buttons: Array[Button] = []
-	for b in [["Cast again", "", true], ["Sell the catch", "bag", Hud.is_open("home")], ["Other spots", "fish", Hud.is_open("fish")]]:
+	for b in [[tr("Cast again"), "", true], [tr("Sell the catch"), "bag", Hud.is_open("home")], [tr("Other spots"), "fish", Hud.is_open("fish")]]:
 		if not b[2]:
 			continue
 		var btn := Button.new()
@@ -1471,11 +1471,11 @@ func _demo_done() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	card.add_child(v)
-	var head := _label("That's the demo", 16, C_GOLD)
+	var head := _label(tr("That's the demo"), 16, C_GOLD)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(head)
-	for t in ["Every star at Stillglass Lake and the Reedbed is yours. That's all there is to fish in the demo.",
-			"Thanks for playing! The full game is in the works, with the rest of the lake and the worlds past it."]:
+	for t in [tr("Every star at Stillglass Lake and the Reedbed is yours. That's all there is to fish in the demo."),
+			tr("Thanks for playing! The full game is in the works, with the rest of the lake and the worlds past it.")]:
 		var l := _label(t, 10, Palette.INK)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(210, 0)
@@ -1531,7 +1531,7 @@ func _build_ui() -> void:
 	_go_fish.size = _go_fish.get_combined_minimum_size()
 	_go_fish.position = Vector2(316 - _go_fish.size.x, 164)
 
-	_hint = _label("Pick a shimmer on the water to cast there.", 10, Palette.INK)
+	_hint = _label(tr("Pick a shimmer on the water to cast there."), 10, Palette.INK)
 	_hint.position = Vector2(0, 166)
 	_hint.size = Vector2(320, 10)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1571,7 +1571,7 @@ func _build_ui() -> void:
 	_tension.custom_minimum_size = Vector2(72, 4)
 	_tension.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_tension.theme_type_variation = "TensionBar"
-	row.add_child(_label("Line", 10, Palette.DIM))
+	row.add_child(_label(tr("Line"), 10, Palette.DIM))
 	row.add_child(_tension)
 	_spares = _label("", 10, Palette.DIM)
 	row.add_child(_spares)

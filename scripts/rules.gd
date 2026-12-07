@@ -81,17 +81,17 @@ static func goal_text(goal: Array) -> String:
 	var n: int = int(goal[1]) if goal.size() > 1 else 0
 	match goal[0]:
 		"fish":
-			return "Land a fish" if n == 1 else "Land %d fish" % n
+			return String(TranslationServer.translate("Land a fish")) if n == 1 else String(TranslationServer.translate("Land %d fish")) % n
 		"accuracy":
-			return "Clear it at %d%% accuracy or better" % n
+			return String(TranslationServer.translate("Clear it at %d%% accuracy or better")) % n
 		"pace":
-			return "Clear it at your pace" if n == 100 else "Clear it at %d%% of your pace" % n
+			return String(TranslationServer.translate("Clear it at your pace")) if n == 100 else String(TranslationServer.translate("Clear it at %d%% of your pace")) % n
 		"clear":
-			return "Clear the passage"
+			return String(TranslationServer.translate("Clear the passage"))
 		"streak":
-			return "Get a streak going"
+			return String(TranslationServer.translate("Get a streak going"))
 		"trophy":
-			return "Land the Stillfin"
+			return String(TranslationServer.translate("Land the Stillfin"))
 	return ""
 
 
@@ -318,9 +318,9 @@ static func score_trip(spot: Dictionary, report: Dictionary, landed: Array) -> D
 		var tier_xp := float(GameData.constants["tier_xp"][f["rarity"]])
 		fish_xp += roundi(tier_xp * (0.5 + float(c["lb"]) / float(f["lb"][1])) * float(spot["xp"]))
 	var lines := [
-		["Fish", fish_xp],
-		["Form", maxi(0, (acc - 80) * 3) + mini(60, maxi(0, wpm - 20))],
-		["Passage cleared", roundi(float(GameData.constants["clear_xp"]) * float(spot["xp"])) if cleared else 0],
+		[String(TranslationServer.translate("Fish")), fish_xp],
+		[String(TranslationServer.translate("Form")), maxi(0, (acc - 80) * 3) + mini(60, maxi(0, wpm - 20))],
+		[String(TranslationServer.translate("Passage cleared")), roundi(float(GameData.constants["clear_xp"]) * float(spot["xp"])) if cleared else 0],
 	]
 	var xp := 0
 	for l in lines:
@@ -399,7 +399,7 @@ static func patch_needs(p: Dictionary) -> String:
 		return ""
 	var u := GameData.upgrade(p["needs"][0])
 	var n := int(p["needs"][1])
-	return "Needs %s level %d" % [u["name"], n] if n > 1 else "Needs a %s" % u["name"]
+	return String(TranslationServer.translate("Needs %s level %d")) % [u["name"], n] if n > 1 else String(TranslationServer.translate("Needs a %s")) % u["name"]
 
 
 ## The fish a patch has: its pool, then its trophy.

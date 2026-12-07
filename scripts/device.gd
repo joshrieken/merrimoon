@@ -94,7 +94,7 @@ func _init() -> void:
 		stack.add_child(p)
 	var tabs := HBoxContainer.new()
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	for t in [["contacts", "Contacts"], ["keypad", "Keypad"], ["apps", "Apps"]]:
+	for t in [["contacts", tr("Contacts")], ["keypad", tr("Keypad")], ["apps", tr("Apps")]]:
 		var b := Button.new()
 		b.text = t[1]
 		b.add_theme_font_size_override("font_size", 10)

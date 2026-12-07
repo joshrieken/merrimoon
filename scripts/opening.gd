@@ -466,7 +466,7 @@ func _build_ui() -> void:
 	main.move_child(_cone, main.get_children().find(main._layer["pier"]))
 	for i in 2:
 		var l := Label.new()
-		l.text = ["In a galaxy", "a considerable distance away..."][i]
+		l.text = [tr("In a galaxy"), tr("a considerable distance away...")][i]
 		l.add_theme_font_size_override("font_size", 16)
 		l.add_theme_color_override("font_color", C_TEXT)
 		l.add_theme_color_override("font_shadow_color", Palette.SHADOW)
@@ -478,9 +478,9 @@ func _build_ui() -> void:
 		l.modulate.a = 0.0
 		_ui.add_child(l)
 		_lines.append(l)
-	_begin = _gate_button("Begin", _on_begin)
+	_begin = _gate_button(tr("Begin"), _on_begin)
 	_begin.position = Vector2(160 - _begin.size.x / 2.0, 120)
-	_launch = _gate_button("Launch shuttle", _on_launch)
+	_launch = _gate_button(tr("Launch shuttle"), _on_launch)
 	_launch.position = Vector2(ARK_LIGHT.x - _launch.size.x / 2.0, 72)
 	_launch.visible = false
 	_hint = Control.new()
@@ -524,7 +524,7 @@ func _draw_hint() -> void:
 	if _hold_since >= 0.0:
 		var k := clampf((t - _hold_since) / HOLD, 0.0, 1.0)
 		_hint.draw_arc(c, 4.0, -PI / 2.0, -PI / 2.0 + TAU * k, 20, Color(0.62, 0.96, 0.84, a), 1.0)
-	_hint.draw_string(font, Vector2(240, 175), "Hold any key to skip", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.85, 0.83, 1.0, a))
+	_hint.draw_string(font, Vector2(240, 175), tr("Hold any key to skip"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.85, 0.83, 1.0, a))
 
 
 func _input(event: InputEvent) -> void:

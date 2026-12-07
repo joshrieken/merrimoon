@@ -496,7 +496,7 @@ func _open_tackle() -> void:
 		var u := _upgrade(id)
 		if id in ["reel", "luck", "line"]:
 			var st: Array = GameData.home["starter_labels"][id]
-			row.text = "%s %s" % [st[0], st[1]] if lvl == 0 else "%s %s. Level %d." % [st[0], str(u.get("name", id)).to_upper(), lvl]
+			row.text = "%s %s" % [st[0], st[1]] if lvl == 0 else tr("%s %s. Level %d.") % [st[0], str(u.get("name", id)).to_upper(), lvl]
 		elif lvl > 0:
 			row.text = "%s %s." % [u.get("icon", ""), str(u.get("name", id)).to_upper()]
 		else:
@@ -765,7 +765,7 @@ func _draw_fx() -> void:
 			_fx.draw_string(font, Vector2(x + shake, y), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
 			x += font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		if _practiced < 2:
-			var hint := "type to practice casting"
+			var hint := tr("type to practice casting")
 			var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 			_fx.draw_string(font, Vector2(_word_pos.x - hw / 2.0, _word_pos.y + 3), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.7, 0.68, 0.9, 0.6))
 	# The practice rod, its line and lure.

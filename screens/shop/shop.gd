@@ -13,16 +13,16 @@ var _bought := ""
 
 
 func _init() -> void:
-	super("Tackle shop")
+	super(tr("Tackle shop"))
 
 
 func build() -> void:
-	heading("Gear")
+	heading(tr("Gear"))
 	for u in GameData.upgrades.filter(func(x): return x["kind"] == "gear"):
 		body.add_child(_slot(u))
 	rule()
-	heading("Skills")
-	body.add_child(wrapped("Buttons on the trip screen, or the keys [ ] and \\ beside P. Each one rests a while after use."))
+	heading(tr("Skills"))
+	body.add_child(wrapped(tr("Buttons on the trip screen, or the keys [ ] and \\ beside P. Each one rests a while after use.")))
 	for u in GameData.upgrades.filter(func(x): return x["kind"] == "skill"):
 		body.add_child(_slot(u))
 
@@ -65,7 +65,7 @@ func _slot(u: Dictionary) -> Control:
 				refresh())
 		row.add_child(buy)
 	else:
-		var owned := label("Maxed" if int(u["max"]) > 1 else "Owned", 10, GOOD)
+		var owned := label(tr("Maxed") if int(u["max"]) > 1 else tr("Owned"), 10, GOOD)
 		owned.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(owned)
 	if u["id"] == _bought:

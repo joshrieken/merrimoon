@@ -27,7 +27,7 @@ change their mind.
   AnimationPlayer. The parts ported from the prototype (code-drawn or rendered) stay until replaced.
 - **The save has a `version`** and ordered migration steps, in place before any build leaves the Mac.
 - **English first, translation kept possible.** UI words go through `tr()` with the English as the key (Godot's
-  own, costs nothing now); game text stays in `data/*.json`, so a language could add its own files; layouts
+  own, costs nothing now; done 2026-12-07: literals passed to helpers and format strings are wrapped, plain `x.text = "..."` is translated and extracted by Godot itself, static functions use `TranslationServer.translate`); game text stays in `data/*.json`, so a language could add its own files; layouts
   leave room for longer words. Translating means new passages per language (and its own keyboard rules), so
   doing it is a later decision. VT323 is Latin only: another script would need its own font.
 - **Code checks**: Godot's untyped-code warnings on and treated as errors; gdtoolkit (format and lint) in the

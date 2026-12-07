@@ -62,11 +62,11 @@ func build(base: Theme) -> void:
 	title.add_theme_font_size_override("font_size", 11)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(title)
-	_button("Resume", close)
-	_leave = _button("Leave this trip", func():
+	_button(tr("Resume"), close)
+	_leave = _button(tr("Leave this trip"), func():
 		close()
 		leave_trip.emit())
-	_tune = _button("Tune your reel", func():
+	_tune = _button(tr("Tune your reel"), func():
 		close()
 		tune.emit())
 	_full = _button("", func():
@@ -78,11 +78,11 @@ func build(base: Theme) -> void:
 	_song = _button("", func():
 		Music.next())
 	for bus in Settings.BUSES:
-		_pips({"Master": "Volume", "Sfx": "Sounds", "Ambience": "Around the lake"}.get(bus, bus), bus)
-	_access_btn = _button("Accessibility", func(): _show(_access))
-	_over = _button("Start over", _ask_start_over)
+		_pips({"Master": tr("Volume"), "Sfx": tr("Sounds"), "Ambience": tr("Around the lake")}.get(bus, bus), bus)
+	_access_btn = _button(tr("Accessibility"), func(): _show(_access))
+	_over = _button(tr("Start over"), _ask_start_over)
 	if OS.has_feature("pc"):
-		_button("Quit", func(): get_tree().quit())
+		_button(tr("Quit"), func(): get_tree().quit())
 	_build_access()
 	_panel.resized.connect(func(): _panel.position = ((Vector2(320, 180) - _panel.size) / 2).round())
 	_cursor = Node2D.new()
@@ -122,11 +122,11 @@ func _build_access() -> void:
 			_capturing = action
 			_refused.erase(action)
 			_label_keys(), _access)
-	_button("Default keys", func():
+	_button(tr("Default keys"), func():
 		Settings.reset_keys()
 		_refused.clear()
 		_label_keys(), _access)
-	_button("Back", func(): _show(_box), _access)
+	_button(tr("Back"), func(): _show(_box), _access)
 
 
 ## Shows a page of the menu and focuses its first item (the Accessibility row on the way back).
@@ -236,7 +236,7 @@ func close() -> void:
 func _process(delta: float) -> void:
 	if visible:
 		_t += delta
-		_song.text = "Next song   %s" % Music.song_name()
+		_song.text = tr("Next song   %s") % Music.song_name()
 		_cursor.queue_redraw()
 
 
@@ -285,10 +285,10 @@ func _draw_cursor() -> void:
 
 
 func _label_speed() -> void:
-	_motion.text = "Motion          %s" % {"auto": "Auto", "full": "Full", "reduced": "Reduced"}[Settings.motion]
-	_speed.text = "Odile's text    %s" % Settings.text_speed.capitalize()
-	_pull.text = "Fish pull       %d%%" % Settings.pull
-	_colors.text = "Colors          %s" % ("Colorblind-safe" if Settings.safe_colors else "Standard")
+	_motion.text = tr("Motion          %s") % {"auto": tr("Auto"), "full": tr("Full"), "reduced": tr("Reduced")}[Settings.motion]
+	_speed.text = tr("Odile's text    %s") % {"slow": tr("Slow"), "normal": tr("Normal"), "fast": tr("Fast"), "fastest": tr("Fastest"), "instant": tr("Instant")}.get(Settings.text_speed, Settings.text_speed.capitalize())
+	_pull.text = tr("Fish pull       %d%%") % Settings.pull
+	_colors.text = tr("Colors          %s") % (tr("Colorblind-safe") if Settings.safe_colors else tr("Standard"))
 
 
 ## Each key row: the action and its key, "press a key" while it waits, or why the last key was turned down.
@@ -296,20 +296,20 @@ func _label_keys() -> void:
 	for action in _key_rows:
 		var shown: String = Settings.key_label(action)
 		if action == _capturing:
-			shown = "press a key"
+			shown = tr("press a key")
 		elif _refused.has(action):
 			shown = _refused[action]
-		_key_rows[action].text = "%s%s" % [String(Settings.KEYS[action][0]).rpad(16), shown]
+		_key_rows[action].text = "%s%s" % [tr(String(Settings.KEYS[action][0])).rpad(16), shown]
 
 
 func _label_music() -> void:
-	_music.text = "Play music      %s" % ("On" if Settings.music_on else "Off")
-	_song.text = "Next song   %s" % Music.song_name()
+	_music.text = tr("Play music      %s") % (tr("On") if Settings.music_on else tr("Off"))
+	_song.text = tr("Next song   %s") % Music.song_name()
 	_song.visible = Settings.music_on
 
 
 func _label_full() -> void:
-	_full.text = "Fullscreen      %s" % ("On" if Settings.fullscreen else "Off")
+	_full.text = tr("Fullscreen      %s") % (tr("On") if Settings.fullscreen else tr("Off"))
 
 
 func _button(text: String, on_press: Callable, box: VBoxContainer = null) -> Button:

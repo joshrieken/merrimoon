@@ -134,7 +134,7 @@ func fish_icon(name: String, known := true) -> TextureRect:
 	t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	t.custom_minimum_size = Vector2(16, 12)
 	t.modulate = Color.WHITE if known else Color(0.05, 0.04, 0.12, 0.75)
-	t.tooltip_text = name if known else "Not caught yet"
+	t.tooltip_text = name if known else tr("Not caught yet")
 	return t
 
 

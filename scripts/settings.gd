@@ -162,12 +162,12 @@ func key_label(action: String) -> String:
 func set_key(action: String, event: InputEventKey) -> String:
 	var code := int(event.physical_keycode)
 	if code == 0:
-		return "can't use that"
+		return tr("can't use that")
 	if action in WHILE_TYPING and event.unicode >= 32 and String.chr(event.unicode).to_lower() in _passage_letters():
-		return "that key types"
+		return tr("that key types")
 	for other in keys:
 		if other != action and keys[other] == code:
-			return "already %s" % KEYS[other][0]
+			return tr("already %s") % tr(String(KEYS[other][0]))
 	keys[action] = code
 	_bind(action)
 	_write()

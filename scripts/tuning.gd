@@ -95,7 +95,7 @@ func start(short := false) -> void:
 	done = false
 	_clock.value = 0
 	_hint.text = "The clock starts on your first key."
-	Announce.say("Type the passage. The clock starts on your first key and runs for 30 seconds.")
+	Announce.say(tr("Type the passage. The clock starts on your first key and runs for 30 seconds."))
 	_typing.visible = true
 	_buttons.visible = false
 	var ask := "Type what I send you for half a minute at your normal speed and I'll tune your reel to your hands. Nothing bites while I'm tuning; I put a sign on the water."
@@ -108,7 +108,7 @@ func start(short := false) -> void:
 
 
 func _say(line: String) -> void:
-	_odile.text = "[color=#%s]Odile[/color]  %s" % [C_GOLD.to_html(false), line]
+	_odile.text = tr("[color=#%s]Odile[/color]  %s") % [C_GOLD.to_html(false), line]
 
 
 func _process(delta: float) -> void:

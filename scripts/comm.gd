@@ -180,7 +180,7 @@ func _show_caller() -> void:
 	_photo.mood = p["mood"]
 	_photo.laugh = "shut"
 	_prop.text = p.get("prop", "")
-	_who.text = "(It's Odile)" if first else "(Calling Odile...)"
+	_who.text = tr("(It's Odile)") if first else tr("(Calling Odile...)")
 	_pose_photo(_photo, p["pose"])
 	create_tween().tween_property(_caller, "modulate:a", 1.0, 0.8)
 
@@ -338,7 +338,7 @@ func _load_line() -> void:
 	_emoted = false
 	_reacted = false
 	_back.visible = idx > 0
-	_next.text = (last_label if idx == lines.size() - 1 else "Next >")
+	_next.text = (last_label if idx == lines.size() - 1 else tr("Next >"))
 	_next.size = _next.get_combined_minimum_size()
 	_next.position.x = PANEL_W - 6 - _next.size.x
 	_back.position.x = _next.position.x - 4 - _back.size.x
@@ -386,7 +386,7 @@ func _mood() -> void:
 
 
 func _type_start(after: float) -> void:
-	Announce.say("Odile: " + _plain.strip_edges())
+	Announce.say(tr("Odile: ") + _plain.strip_edges())
 	_typing = true
 	_since_blip = 0
 	_step_left = minf(after, 0.12) if Settings.text_speed == "instant" else after
@@ -621,7 +621,7 @@ func _build() -> void:
 	name.position = Vector2(11, (10.0 - line_h) / 2.0)
 	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tab.add_child(name)
-	_skip = _button("Skip >>", false)
+	_skip = _button(tr("Skip >>"), false)
 	_skip.theme_type_variation = "CommSkip"
 	_skip.pressed.connect(hang_up)
 	_panel.add_child(_skip)
@@ -665,11 +665,11 @@ func _build() -> void:
 			_dots.draw_rect(Rect2(i * 4, 0, 3, 3), GLOW if i <= idx else Color(GLOW, 0.22)))
 	_dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(_dots)
-	_back = _button("Back", false)
+	_back = _button(tr("Back"), false)
 	_back.pressed.connect(advance.bind(-1))
 	_panel.add_child(_back)
 	_back.size = _back.get_combined_minimum_size()
-	_next = _button("Next >", true)
+	_next = _button(tr("Next >"), true)
 	_next.pressed.connect(advance.bind(1))
 	_panel.add_child(_next)
 	_next.size = _next.get_combined_minimum_size()
@@ -703,7 +703,7 @@ func _build() -> void:
 	who.position = Vector2(15 - 40, 32)
 	who.theme_type_variation = "CommWho"
 	_caller.add_child(who)
-	_answer = _button("Answer", true)
+	_answer = _button(tr("Answer"), true)
 	_answer.add_theme_font_size_override("font_size", 11)
 	_answer.visible = false
 	_answer.pressed.connect(_answer_it)

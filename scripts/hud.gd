@@ -82,7 +82,7 @@ func _ready() -> void:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(26, 23)
 		b.focus_mode = Control.FOCUS_NONE
-		b.tooltip_text = LABELS[id]
+		b.tooltip_text = tr(String(LABELS[id]))
 		b.pressed.connect(func():
 			if id != here:
 				Sfx.play("click")
@@ -184,7 +184,7 @@ func _draw_purse() -> void:
 	var shadow := func(t: String, at: Vector2, size: int, c: Color):
 		_purse.draw_string(font, at + Vector2(1, 1), t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(INK, 0.8))
 		_purse.draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
-	var lv := "Level %d" % level
+	var lv := tr("Level %d") % level
 	shadow.call(lv, Vector2(x, 9), 11, GOOD)
 	x += font.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 5
 	# The XP bar: a dark trough in a light frame, filled in stripes.
@@ -259,5 +259,6 @@ func _draw_tile(b: Button, id: String) -> void:
 			elif ch == "+":
 				b.draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), shade)
 	var font: Font = _ui.theme.default_font
-	var w := font.get_string_size(LABELS[id], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-	b.draw_string(font, Vector2(round((b.size.x - w) / 2.0), 21), LABELS[id], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, c)
+	var label := tr(String(LABELS[id]))
+	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	b.draw_string(font, Vector2(round((b.size.x - w) / 2.0), 21), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, c)
