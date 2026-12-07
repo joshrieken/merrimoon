@@ -20,6 +20,7 @@ var _music: Button
 var _song: Button
 var _speed: Button
 var _over: Button
+var _motion: Button
 var _confirm: PanelContainer
 var _cursor: Node2D
 var _t := 0.0
@@ -70,6 +71,9 @@ func build(base: Theme) -> void:
 	_full = _button("", func():
 		Settings.set_fullscreen(not Settings.fullscreen)
 		_label_full())
+	_motion = _button("", func():
+		Settings.next_motion()
+		_label_speed())
 	_speed = _button("", func():
 		Settings.next_text_speed()
 		_label_speed())
@@ -205,6 +209,7 @@ func _draw_cursor() -> void:
 
 
 func _label_speed() -> void:
+	_motion.text = "Motion          %s" % {"auto": "Auto", "full": "Full", "reduced": "Reduced"}[Settings.motion]
 	_speed.text = "Odile's text    %s" % Settings.text_speed.capitalize()
 
 

@@ -233,7 +233,16 @@ func _answer_it() -> void:
 	tw.tween_callback(func(): _caller.visible = false)
 	_angler.call_pose = "call"
 	Sfx.play("click")
-	_cue(0.8, _greet)
+	# Reduced motion: no big hello, the comm just opens (hooks.js greet).
+	_cue(0.8, _greet if Settings.motion_ok() else _open_plain)
+
+
+func _open_plain() -> void:
+	_panel.visible = true
+	_switch_on(1.0)
+	_phase = "open"
+	_mood()
+	_type_start(0.2)
 
 
 # --- her hello: big in the middle, then into the panel ----------------------------------------------------
@@ -314,11 +323,11 @@ func _load_line() -> void:
 			"u":
 				bb += "[u]%s[/u]" % t
 			"wave":
-				bb += "[wave amp=12 freq=4]%s[/wave]" % t
+				bb += ("[wave amp=12 freq=4]%s[/wave]" if Settings.motion_ok() else "%s") % t
 			"shake":
-				bb += "[shake rate=12 level=4]%s[/shake]" % t
+				bb += ("[shake rate=12 level=4]%s[/shake]" if Settings.motion_ok() else "%s") % t
 			"aqua":
-				bb += "[wave amp=10 freq=3][color=#%s]%s[/color][/wave]" % [Palette.GOOD.to_html(false), t]
+				bb += ("[wave amp=10 freq=3][color=#%s]%s[/color][/wave]" if Settings.motion_ok() else "[color=#%s]%s[/color]") % [Palette.GOOD.to_html(false), t]
 			_:
 				bb += t
 	_text.text = bb

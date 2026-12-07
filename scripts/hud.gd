@@ -118,7 +118,9 @@ func show_for(on_lake: bool, on_page: bool) -> void:
 		_tiles[id].visible = open
 		if open and not _was_open[id] and _dock.visible:
 			_was_open[id] = true
-			_pop(id)
+			# (Not with reduced motion: style.css .dock a.fresh.)
+			if Settings.motion_ok():
+				_pop(id)
 	_dock.reset_size()
 	_dock.position = Vector2(round(160 - _dock.size.x / 2.0), 180 - 25)
 
@@ -147,9 +149,9 @@ func _process(delta: float) -> void:
 	_count_xp(delta)
 	var gold := int(Save.data["gold"])
 	if gold != _gold_to:
-		if gold < _gold_to:
-			# Spent: it just changes.
-			Sfx.play("spend")
+		if gold < _gold_to or not Settings.motion_ok():
+			# Spent (or reduced motion): it just changes, with a coin up or a spend down.
+			Sfx.play("spend" if gold < _gold_to else "coin")
 			_shown_gold = gold
 			_gold_t = -1.0
 		else:
@@ -210,7 +212,7 @@ func _draw_purse() -> void:
 func _count_xp(delta: float) -> void:
 	var xp := int(Save.data["xp"])
 	if xp != _xp_to:
-		if xp < _xp_to:
+		if xp < _xp_to or not Settings.motion_ok():
 			# Down (a new level): it just changes.
 			_shown_xp = xp
 			_xp_t = -1.0

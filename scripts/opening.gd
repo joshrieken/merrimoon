@@ -178,6 +178,9 @@ func _on_begin() -> void:
 	# The lake's sounds come up on the way down (hooks.js ambientTo), and the hum gives way through the second half.
 	_cue(PAN_AT, func(): Ambience.to(Ambience.FULL, PAN, PAN * 0.35))
 	_cue(PAN_AT + PAN * 0.3, func(): create_tween().tween_property(_hum, "volume_db", -60.0, PAN * 0.8))
+	# Reduced motion: no way down through space, straight to the lake (hooks.js Intro: view(0)).
+	if not Settings.motion_ok():
+		_end_space.call_deferred(true)
 
 
 func _fade(node: CanvasItem, delay: float, secs: float, from_zero := false) -> void:
@@ -291,6 +294,10 @@ func _on_launch() -> void:
 	phase = "launch"
 	t = 0.0
 	_launch.visible = false
+	# Reduced motion: no shuttle flight, the angler is set down at once (hooks.js: enter()).
+	if not Settings.motion_ok():
+		_end_landing.call_deferred(false)
+		return
 	create_tween().tween_property(self, "_cone_k", 0.0, 0.6)
 	_hint_k = 0.001
 	_cue(0.8, func():

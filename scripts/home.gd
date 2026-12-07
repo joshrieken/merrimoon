@@ -118,7 +118,7 @@ func _twinkle(delta: float) -> void:
 		_shine += delta / 1.8
 		if _shine >= 1.0:
 			_shine = -1.0
-	if not _title.visible or _title_k < 1.0:
+	if not _title.visible or _title_k < 1.0 or not Settings.motion_ok():
 		return
 	_sparkle_in -= delta
 	if _sparkle_in <= 0.0:
@@ -140,8 +140,11 @@ func show_call_button(on: bool) -> void:
 		return
 	if was or _call_btn.visible:
 		return
-	_leap(LEAP_AT, 6.0, true)
-	get_tree().create_timer(1.7).timeout.connect(func():
+	# Reduced motion: no fish first (hooks.js FishFirst), the button comes straight in.
+	var motion := Settings.motion_ok()
+	if motion:
+		_leap(LEAP_AT, 6.0, true)
+	get_tree().create_timer(1.7 if motion else 0.01).timeout.connect(func():
 		if _call_wanted and not _call_btn.visible:
 			_call_btn.visible = true
 			_call_btn.modulate.a = 0.0
@@ -172,7 +175,8 @@ func _secret_key(ch: String) -> void:
 	if _secret != word:
 		return
 	_secret = ""
-	_fish_rain()
+	if Settings.motion_ok():
+		_fish_rain()
 	var today := Time.get_date_string_from_system()
 	if Save.data.get("last_secret_cast", "") == today:
 		_flash(sc["already"])
@@ -270,7 +274,8 @@ func _process(delta: float) -> void:
 	_idle_in -= delta
 	if _idle_in <= 0.0:
 		_idle_in = 8.0 + randf() * 7.0
-		if _free() and _cast_t < 0.0 and not main.angler.moving() and not main.angler.walking:
+		# (Not with reduced motion: hooks.js Idle only when motionOk.)
+		if _free() and _cast_t < 0.0 and not main.angler.moving() and not main.angler.walking and Settings.motion_ok():
 			_idle()
 	_tackle.queue_redraw()
 	_fx.queue_redraw()
@@ -312,7 +317,7 @@ func poke(p: Vector2) -> void:
 	elif _lily_at(p) >= 0:
 		main.lily_poked = main._t
 		Sfx.play("pokeDrop")
-		if randf() < 0.5:
+		if randf() < 0.5 and Settings.motion_ok():
 			_bit("leap", p, 1.2, Vector2(4, 0))
 			get_tree().create_timer(1.05).timeout.connect(func():
 				_bit("ring", p + Vector2(8, 0), 1.6)

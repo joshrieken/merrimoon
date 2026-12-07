@@ -61,6 +61,9 @@ static func note(line: String, width := 200.0, name_color := Palette.GOLD) -> Pa
 	emote.scale = Vector2.ZERO
 	fbox.add_child(emote)
 	box.set_meta("pop", func():
+		if not Settings.motion_ok():
+			emote.scale = Vector2.ONE
+			return
 		emote.create_tween().tween_property(emote, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 	var r := RichTextLabel.new()
 	r.bbcode_enabled = true

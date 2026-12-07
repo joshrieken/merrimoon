@@ -35,7 +35,8 @@ func _process(delta: float) -> void:
 	_tick += delta
 	if _tick >= 1.0:
 		_tick -= 1.0
-		if _flies.size() < 5 and randf() < 0.35:
+		# (None drifting about with reduced motion.)
+		if _flies.size() < 5 and randf() < 0.35 and Settings.motion_ok():
 			_flies.append(_new_fly())
 	for f in _flies:
 		f["age"] += delta

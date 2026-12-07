@@ -17,6 +17,11 @@ var music_on := true
 ## How fast Odile's lines type out (the prototype's text speed): slow, normal, fast, fastest or instant.
 const TEXT_SPEEDS := ["slow", "normal", "fast", "fastest", "instant"]
 var text_speed := "normal"
+## Motion: "auto" follows the device's reduce-motion setting, "full" or "reduced" choose (the prototype's
+## prefers-reduced-motion). Reduced keeps fades but drops big movement: the opening and the shuttle trips, the
+## report's count, the fish riding the line, idle moves, leaps, shakes, pops.
+const MOTIONS := ["auto", "full", "reduced"]
+var motion := "auto"
 
 
 func _ready() -> void:
@@ -36,6 +41,9 @@ func _ready() -> void:
 		fullscreen = bool(cfg.get_value("display", "fullscreen", false))
 		music_on = bool(cfg.get_value("audio", "music_on", true))
 		text_speed = str(cfg.get_value("text", "speed", "normal"))
+		motion = str(cfg.get_value("display", "motion", "auto"))
+		if not motion in MOTIONS:
+			motion = "auto"
 		if not text_speed in TEXT_SPEEDS:
 			text_speed = "normal"
 	for bus in BUSES:
@@ -63,6 +71,18 @@ func set_fullscreen(on: bool) -> void:
 	_write()
 
 
+## Whether big movement is wanted (the prototype's motionOk()).
+func motion_ok() -> bool:
+	if motion == "auto":
+		return DisplayServer.accessibility_should_reduce_animation() != 1
+	return motion == "full"
+
+
+func next_motion() -> void:
+	motion = MOTIONS[(MOTIONS.find(motion) + 1) % MOTIONS.size()]
+	_write()
+
+
 func next_text_speed() -> void:
 	text_speed = TEXT_SPEEDS[(TEXT_SPEEDS.find(text_speed) + 1) % TEXT_SPEEDS.size()]
 	_write()
@@ -85,6 +105,7 @@ func _write() -> void:
 	for bus in BUSES:
 		cfg.set_value("volume", bus, volume[bus])
 	cfg.set_value("display", "fullscreen", fullscreen)
+	cfg.set_value("display", "motion", motion)
 	cfg.set_value("audio", "music_on", music_on)
 	cfg.set_value("text", "speed", text_speed)
 	cfg.save(PATH)

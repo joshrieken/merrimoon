@@ -123,7 +123,8 @@ func _pivot(s: Sprite2D, at: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if _t >= _blink_at:
+	# (No blinking with reduced motion: hooks.js only blinks when motionOk.)
+	if _t >= _blink_at and Settings.motion_ok():
 		_blink_until = _t + 0.12
 		_blink_at = _t + randf_range(2.5, 6.0)
 	if seated and mood == "":
@@ -208,7 +209,7 @@ func _draw_eyes() -> void:
 				[Rect2(76, 108, 3, 1), C_CLOAK_DARK], [Rect2(79, 107, 2, 2), C_HAND]]:
 			_eyes.draw_rect(Rect2(rc[0].position, rc[0].size), rc[1])
 	if standing:
-		if call_pose in ["", "ring"] and not walking:
+		if call_pose in ["", "ring"] and not walking and Settings.motion_ok():
 			_draw_breath(off + _parts["stand_body"].position)
 		_draw_arms(off + _parts["stand_body"].position)
 	if call_pose == "call" and standing:

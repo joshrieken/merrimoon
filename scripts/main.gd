@@ -309,7 +309,12 @@ func open_map() -> void:
 		if id == int(spot["id"]):
 			_show_patches()
 			return
-		# Another spot: the shuttle comes for the angler, and sets them down there (Travel).
+		# Another spot: the shuttle comes for the angler, and sets them down there (Travel); with reduced motion
+		# the lake just changes (hooks.js: the shuttle only with motion).
+		if not Settings.motion_ok():
+			set_spot(id)
+			_show_patches()
+			return
 		state = State.TRAVEL
 		var go := Travel.new(self, id)
 		go.finished.connect(_show_patches)
@@ -373,9 +378,12 @@ func open_tuning() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_clock += delta * 1000.0
-	_layer["stars"].modulate.a = 0.75 + 0.25 * sin(_t * 1.3)
-	_layer["shimmer"].modulate.a = 0.7 + 0.3 * sin(_t * 2.1)
-	_layer["ark"].position.y = round(sin(_t * 0.5) * 1.0)
+	# The night's slow loops: the stars and the water's shimmer breathing, the ark bobbing (all still with reduced
+	# motion, as the prototype's style.css stops every animation).
+	if Settings.motion_ok():
+		_layer["stars"].modulate.a = 0.75 + 0.25 * sin(_t * 1.3)
+		_layer["shimmer"].modulate.a = 0.7 + 0.3 * sin(_t * 2.1)
+		_layer["ark"].position.y = round(sin(_t * 0.5) * 1.0)
 	for m in _patches_root.get_children():
 		m.queue_redraw()
 	if fight and fight.active:
@@ -387,7 +395,8 @@ func _process(delta: float) -> void:
 	# A fish's run: the box red, its border flashing between two reds (style.css run-flash).
 	var run := fight != null and fight.active and fight.running(_now())
 	_run_flash.modulate.a = 1.0 if run else 0.0
-	_run_flash.self_modulate = Palette.RUN if int(_clock / 250.0) % 2 == 0 else Palette.RUN_DEEP
+	# (Reduced motion: a steady red border, style.css .water.running.)
+	_run_flash.self_modulate = Palette.RUN if int(_clock / 250.0) % 2 == 0 or not Settings.motion_ok() else Palette.RUN_DEEP
 	bob_dip = move_toward(bob_dip, 0.0, delta * 6.0)
 	_catch_step(delta)
 	_line.queue_redraw()
@@ -420,12 +429,12 @@ func _draw_lilies() -> void:
 	for i in LILIES.size():
 		var l: Array = LILIES[i]
 		# A pixel up and down on a slow swell, each pad out of step; a little sideways drift with it.
-		var phase := _t * 0.9 + i * 2.1
+		var phase := (_t if Settings.motion_ok() else 0.0) * 0.9 + i * 2.1
 		var dy := 1.0 if sin(phase) > 0.35 else 0.0
 		var pk := (_t - lily_poked) / 0.8
 		if lily_poked >= 0.0 and pk > 0.1 and pk < 0.45:
 			dy += 1.0
-		var dx := roundf(sin(_t * 0.23 + i * 1.7) * 1.0)
+		var dx := roundf(sin((_t if Settings.motion_ok() else 0.0) * 0.23 + i * 1.7) * 1.0)
 		var at := Vector2(l[0] + dx, l[1] + dy)
 		var w: int = l[2]
 		_lilies.draw_rect(Rect2(at + Vector2(2, 0), Vector2(w - 5, 1)), C_LILY)
@@ -473,7 +482,7 @@ func _draw_line() -> void:
 	var at := bob + Vector2(0, round(bob_dip * 2.0))
 	_draw_bob_water()
 	# A fish's run zips the bobber side to side (style.css zip); a typo jolts the line (line-jolt).
-	if fight and fight.running(_now()):
+	if fight and fight.running(_now()) and Settings.motion_ok():
 		var z := fmod(_clock, 250.0) / 250.0
 		at += Vector2(-2, 1) if z < 0.5 else Vector2(2, 0)
 	if _slip_at >= 0.0 and _clock - _slip_at >= 100.0 and _clock - _slip_at < 200.0:
@@ -513,7 +522,7 @@ func _draw_bob_water() -> void:
 			if k >= 0.0 and k < 1.0:
 				var g := lerpf(0.6, 3.2, 1.0 - pow(1.0 - k, 3.0))
 				_ellipse(bob + Vector2(0, -3), 4.0 * g, 1.0 * g, Color(Palette.WATER_PATH, 0.8 * (1.0 - k)), false)
-	if fight.running(_now()):
+	if fight.running(_now()) and Settings.motion_ok():
 		for i in CHURN.size():
 			var on := int((_clock + (i % 3) * 100.0) / 150.0) % 2 == 1
 			var p: Vector2 = bob + Vector2(0, -3) + CHURN[i] + (Vector2(1, -1) if on else Vector2.ZERO)
@@ -691,7 +700,7 @@ func _show_brief(lines: Array) -> void:
 	_brief.size = Vector2.ZERO
 	_brief.visible = true
 	create_tween().tween_property(_brief, "modulate:a", 1.0, 0.3)
-	_brief_emote.scale = Vector2.ZERO
+	_brief_emote.scale = Vector2.ZERO if Settings.motion_ok() else Vector2.ONE
 	create_tween().tween_property(_brief_emote, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_brief_at = Time.get_ticks_msec()
 	_note_up = true
@@ -717,7 +726,7 @@ func _countdown() -> void:
 			_count.text = str(3 - i)
 			Sfx.play("count")
 			_count.pivot_offset = _count.size / 2.0
-			_count.scale = Vector2(1.6, 1.6)
+			_count.scale = Vector2(1.6, 1.6) if Settings.motion_ok() else Vector2.ONE
 			_count.modulate.a = 0.0
 			var tw := create_tween().set_parallel(true)
 			tw.tween_property(_count, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
@@ -937,8 +946,13 @@ func _float_fish(fish: Dictionary) -> void:
 	# fish gets its own fanfare (hooks.js landFight).
 	var rarity: String = fish["rarity"]
 	var col: Color = {"common": Palette.GOOD, "uncommon": Palette.PINK}.get(rarity, Palette.GOLD)
-	_reel_in(0.25 + 0.75 * float(fish.get("size", 0.3)), col)
-	_drops.append({"t": 0.0, "at": bob, "kind": "splash"})
+	# Reduced motion: no ride up the line (hooks.js reelIn), the fish just goes in the bucket.
+	if Settings.motion_ok():
+		_reel_in(0.25 + 0.75 * float(fish.get("size", 0.3)), col)
+		_drops.append({"t": 0.0, "at": bob, "kind": "splash"})
+	else:
+		Sfx.play("catch")
+		Sfx.play("catchLand", 0.3)
 	_flash_box(col)
 	if rarity != "common":
 		Sfx.play(rarity, 0.25)
@@ -1054,6 +1068,8 @@ func _flash_box(col: Color) -> void:
 	_land_flash.modulate.a = 1.0
 	var tw := create_tween()
 	tw.tween_property(_land_flash, "modulate:a", 0.0, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	if not Settings.motion_ok():
+		return
 	_passage_box.pivot_offset = _passage_box.size / 2.0
 	var p := create_tween()
 	p.tween_property(_passage_box, "scale", Vector2(1.03, 1.03), 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -1327,8 +1343,27 @@ func _show_report(score: Dictionary) -> void:
 	_report.reset_size()
 	await get_tree().process_frame
 	var at := ((Vector2(320, 180) - _report.size) / 2.0).round()
+	# Reduced motion: all of it at once, faded in (hooks.js Report: finish()).
+	var still := not Settings.motion_ok()
+	if still:
+		_report.position = at
+		_report.modulate.a = 0.0
+		create_tween().tween_property(_report, "modulate:a", 1.0, 0.3)
+		banner.modulate.a = 1.0
+		for c in counts:
+			c[0].text = "%s%d%s" % [c[2], c[1], c[3]]
 	# Up from below, settling with a little overshoot (style.css report-up).
 	_report.pivot_offset = _report.size / 2.0
+	if not still:
+		await _report_up(at, banner, counts)
+	# Closed with Esc while counting: nothing more to show or play.
+	if not _report.visible:
+		return
+	_report_rest(later, buttons, cleared, level_up, catches, score, still)
+
+
+## The report rising, its banner stamping down, its numbers counting up in turn.
+func _report_up(at: Vector2, banner: Control, counts: Array) -> void:
 	_report.position = at + Vector2(0, 80)
 	_report.scale = Vector2(0.9, 0.9)
 	_report.modulate.a = 0.0
@@ -1349,9 +1384,10 @@ func _show_report(score: Dictionary) -> void:
 	for c in counts:
 		await _count_up(c[0], c[1], c[2], c[3])
 	await get_tree().create_timer(0.25).timeout
-	# Closed with Esc while counting: nothing more to show or play.
-	if not _report.visible:
-		return
+
+
+## Then the rest fades in, the buttons wake and the jingles play.
+func _report_rest(later: Array, buttons: Array[Button], cleared: bool, level_up: Label, catches: Array, score: Dictionary, still: bool) -> void:
 	for c in later:
 		var tw := create_tween()
 		tw.tween_property(c, "modulate:a", 1.0, 0.5).set_ease(Tween.EASE_OUT)
@@ -1364,6 +1400,7 @@ func _show_report(score: Dictionary) -> void:
 	if level_up != null:
 		create_tween().tween_property(level_up.get_parent(), "modulate:a", 1.0, 0.5)
 		Sfx.play("levelup", 0.9)
+	if level_up != null and not still:
 		# A cheer: four little hops (style.css cheer).
 		var badge: Control = level_up.get_parent()
 		badge.pivot_offset = badge.size / 2.0

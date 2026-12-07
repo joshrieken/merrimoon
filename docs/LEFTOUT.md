@@ -25,7 +25,7 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 
 ## Opening / landing
 - ~~No gaps found beyond: hatch.ogg and ramp.ogg do not exist in audio/sfx, so opening.gd:312-316 plays nothing for hatch/ramp. [small]~~ (done: recorded from the prototype)
-- Reduced-motion version (comm just opens, no big hello) not present; see Accessibility. [small]
+- ~~Reduced-motion version (comm just opens, no big hello) not present; see Accessibility. [small]~~ (done)
 
 ## Odile's calls (comm.gd, odile_face.gd)
 - ~~Text speed setting (Slow/Normal/Fast/Fastest/Instant) and its menu switch (H:2353-2395; layouts.ex:200). Godot fixed at "normal" (comm.gd:18). [small]~~ (done)
@@ -71,7 +71,7 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 - ~~Text speed, Next song, Music toggle (above).~~ (done)
 
 ## Accessibility
-- Reduced motion everywhere (motionOk, ~40 call sites; S:1881 and others). Godot has no reduced-motion setting (PORT.md:35 lists it as baseline, not built). [medium]
+- ~~Reduced motion everywhere (motionOk, ~40 call sites; S:1881 and others). Godot has no reduced-motion setting (PORT.md:35 lists it as baseline, not built). [medium]~~ (done: Settings.motion, Auto follows the device; the pause menu's Motion)
 - Screen-reader announcements (this.announce: bites, landings, snaps, briefing; H:3371-3441, 3639, 3699). [large]
 - Remappable keys, slower-pace option, colorblind-safe colors (PORT.md:35): none in code. [medium]
 - Phone rule (relaxed case, skip punctuation) is touch-only; ignore.
