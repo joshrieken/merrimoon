@@ -1,5 +1,6 @@
 class_name UiTheme
-## The look of panels, buttons and text over the lake: the prototype's colors (style.css), Pixelify Sans.
+## The look of panels, buttons and text over the lake: the prototype's colors (style.css); VT323 throughout
+## (Pixelify Sans, the prototype's UI font, is too small to read at 320x180).
 
 const WIN := Color(0.086, 0.075, 0.18, 0.94)
 const WIN_2 := Color("2a2552")
@@ -10,8 +11,8 @@ const ON_WIN := Color("eeebff")
 
 static func make() -> Theme:
 	var t := Theme.new()
-	t.default_font = load("res://fonts/pixelify-sans-latin-400-normal.woff2")
-	t.default_font_size = 8
+	t.default_font = font()
+	t.default_font_size = 11
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = WIN
 	panel.border_color = Color(FRAME, 0.6)
@@ -31,6 +32,17 @@ static func make() -> Theme:
 	t.set_color("font_color", "Button", ON_WIN)
 	t.set_color("font_hover_color", "Button", GOLD)
 	t.set_color("font_focus_color", "Button", GOLD)
-	t.set_font_size("font_size", "Button", 8)
+	t.set_font_size("font_size", "Button", 11)
 	t.set_color("default_color", "RichTextLabel", ON_WIN)
+	# [bgcolor] (the letter to type) hugs its letter: Godot pads it 3px each way by default.
+	t.set_constant("text_highlight_h_padding", "RichTextLabel", 0)
+	t.set_constant("text_highlight_v_padding", "RichTextLabel", 0)
 	return t
+
+
+## VT323 with its ligatures off ("fi" stays two letters).
+static func font() -> FontVariation:
+	var f := FontVariation.new()
+	f.base_font = load("res://fonts/vt323-latin-400-normal.woff2")
+	f.opentype_features = {"liga": 0}
+	return f

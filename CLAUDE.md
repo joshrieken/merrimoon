@@ -9,7 +9,8 @@ The web prototype and the future online server live in `../typecast` (Phoenix; i
 
 Rules for this repo:
 - **The look**: 320x180 viewport, integer scaling, nearest filtering, pixel snapping (`project.godot`). Pixel art
-  only, the palette and moon energy in STORY.md. Fonts are in `fonts/` (OFL, licenses beside them).
+  only, the palette and moon energy in STORY.md. Text is VT323 throughout (`UiTheme.font()`, ligatures off; the owner picked it over
+  Pixelify Sans, unreadable at 320x180), at 10 or 11. Fonts are in `fonts/` (OFL, licenses beside them).
 - **The device owns the save** (`user://`, versioned JSON). The server only checks trip reports for the
   leaderboards and keeps optional cloud saves (PORT.md).
 - **Keyboard required for typing**; everything else works on a controller too. Keep the input kind in saves and

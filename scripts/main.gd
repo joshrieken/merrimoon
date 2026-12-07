@@ -183,7 +183,7 @@ func _fill_card() -> void:
 	for c in box.get_children():
 		box.remove_child(c)
 		c.queue_free()
-	box.add_child(_label(p["name"], 8, C_GOLD))
+	box.add_child(_label(p["name"], 11, C_GOLD))
 	# The fish here: each a dark silhouette with a "?" until caught, then itself.
 	var names := Rules.patch_fish(p)
 	var found := names.filter(func(n): return n in Save.data["collection"]).size()
@@ -198,12 +198,12 @@ func _fill_card() -> void:
 		slot.add_child(icon)
 		if not caught:
 			icon.modulate = Color(0.2, 0.18, 0.38)
-			var q := _label("?", 7, "b6b0dc")
+			var q := _label("?", 10, "b6b0dc")
 			q.position = Vector2(6, 2)
 			slot.add_child(q)
 		row.add_child(slot)
 	box.add_child(row)
-	box.add_child(_label("%d of %d found" % [found, names.size()], 6, "b6b0dc"))
+	box.add_child(_label("%d of %d found" % [found, names.size()], 10, "b6b0dc"))
 	if Rules.patch_open(p, Save.data["upgrades"]):
 		var cast := Button.new()
 		cast.text = "Cast"
@@ -211,7 +211,7 @@ func _fill_card() -> void:
 		box.add_child(cast)
 		cast.call_deferred("grab_focus")
 	else:
-		box.add_child(_label(Rules.patch_needs(p), 6, "b6b0dc"))
+		box.add_child(_label(Rules.patch_needs(p), 10, "b6b0dc"))
 	var m: Node2D = _patches_root.get_child(selected)
 	_card.visible = true
 	_card.size = Vector2.ZERO
@@ -411,7 +411,7 @@ func _float_text(text: String, color: String, fish_name := "") -> void:
 	l.add_theme_constant_override("separation", 2)
 	if fish_name != "":
 		l.add_child(_fish_icon(fish_name))
-	l.add_child(_label(text, 7, color))
+	l.add_child(_label(text, 10, color))
 	_ui.add_child(l)
 	l.reset_size()
 	l.position = Vector2(clampf(bob.x - l.size.x / 2.0, 2, 318 - l.size.x), bob.y - 22)
@@ -485,29 +485,36 @@ func _show_report(score: Dictionary) -> void:
 	box.add_child(_label("Passage cleared" if score["cleared"] else "Out of line", 10, C_GOLD))
 	var catches: Array = score["catch_list"]
 	if catches.is_empty():
-		box.add_child(_label("Nothing in the bucket this time.", 7, "b6b0dc"))
+		box.add_child(_label("Nothing in the bucket this time.", 10, "b6b0dc"))
+	# The catch side by side, wrapping when the bucket is full, so the report fits the screen.
+	var bucket := HFlowContainer.new()
+	bucket.add_theme_constant_override("h_separation", 8)
 	for c in catches:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 3)
 		line.add_child(_fish_icon(c["name"]))
-		line.add_child(_label("%s  %s lb" % [c["name"], str(c["lb"])], 7, "eeebff"))
-		box.add_child(line)
-	box.add_child(_label("%d WPM   %d%% accuracy" % [score["wpm"], score["accuracy"]], 7, "b6b0dc"))
+		line.add_child(_label("%s  %s lb" % [c["name"], str(c["lb"])], 10, "eeebff"))
+		bucket.add_child(line)
+	box.add_child(bucket)
+	var xp := HFlowContainer.new()
+	xp.add_theme_constant_override("h_separation", 8)
+	xp.add_child(_label("%d WPM   %d%% accuracy" % [score["wpm"], score["accuracy"]], 10, "b6b0dc"))
 	for l in score["lines"]:
 		if int(l[1]) > 0:
-			box.add_child(_label("%s  +%d XP" % [l[0], int(l[1])], 6, "9ef5d6"))
+			xp.add_child(_label("%s +%d XP" % [l[0], int(l[1])], 10, "9ef5d6"))
+	box.add_child(xp)
 	for g in score["goals"]:
 		var mark := "[x]" if g["met"] else "[ ]"
 		var col := C_GOLD if g["new"] else ("eeebff" if g["met"] else "6e68a0")
-		box.add_child(_label("%s %s%s" % [mark, g["text"], "  new!" if g["new"] else ""], 6, col))
+		box.add_child(_label("%s %s%s" % [mark, g["text"], "  new!" if g["new"] else ""], 10, col))
 	if score["opened"] != "":
-		box.add_child(_label("%s is open on the chart." % score["opened"], 6, C_GOLD))
+		box.add_child(_label("%s is open on the chart." % score["opened"], 10, C_GOLD))
 	for n in score["odile"]:
 		var r := RichTextLabel.new()
 		r.bbcode_enabled = true
 		r.fit_content = true
 		r.custom_minimum_size = Vector2(200, 0)
-		r.add_theme_font_size_override("normal_font_size", 6)
+		r.add_theme_font_size_override("normal_font_size", 10)
 		r.text = "[color=#%s]Odile[/color]  %s" % [C_GOLD, Odile.markup(n)]
 		box.add_child(r)
 	var back := Button.new()
@@ -543,7 +550,7 @@ func _build_ui() -> void:
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_ui)
 
-	_hint = _label("Pick a shimmer on the water to cast there.", 7, "eeebff")
+	_hint = _label("Pick a shimmer on the water to cast there.", 10, "eeebff")
 	_hint.position = Vector2(0, 166)
 	_hint.size = Vector2(320, 10)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -566,7 +573,7 @@ func _build_ui() -> void:
 	_passage.fit_content = true
 	_passage.scroll_active = false
 	_passage.custom_minimum_size = Vector2(296, 0)
-	_passage.add_theme_font_override("normal_font", load("res://fonts/vt323-latin-400-normal.woff2"))
+	_passage.add_theme_font_override("normal_font", UiTheme.font())
 	_passage.add_theme_font_size_override("normal_font_size", 11)
 	pv.add_child(_passage)
 	var row := HBoxContainer.new()
@@ -580,9 +587,9 @@ func _build_ui() -> void:
 	fill.bg_color = Color(C_BLUE)
 	_tension.add_theme_stylebox_override("background", bg)
 	_tension.add_theme_stylebox_override("fill", fill)
-	row.add_child(_label("Line", 6, "b6b0dc"))
+	row.add_child(_label("Line", 10, "b6b0dc"))
 	row.add_child(_tension)
-	_spares = _label("", 6, "b6b0dc")
+	_spares = _label("", 10, "b6b0dc")
 	row.add_child(_spares)
 	pv.add_child(row)
 	_passage_box.visible = false
@@ -594,7 +601,7 @@ func _build_ui() -> void:
 	_tip_text = RichTextLabel.new()
 	_tip_text.bbcode_enabled = true
 	_tip_text.fit_content = true
-	_tip_text.add_theme_font_size_override("normal_font_size", 7)
+	_tip_text.add_theme_font_size_override("normal_font_size", 10)
 	_tip.add_child(_tip_text)
 	_tip.visible = false
 	_ui.add_child(_tip)

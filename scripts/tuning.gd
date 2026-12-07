@@ -40,7 +40,7 @@ func _init() -> void:
 	_odile.bbcode_enabled = true
 	_odile.fit_content = true
 	_odile.custom_minimum_size = Vector2(296, 0)
-	_odile.add_theme_font_size_override("normal_font_size", 7)
+	_odile.add_theme_font_size_override("normal_font_size", 10)
 	v.add_child(_odile)
 
 	_typing = VBoxContainer.new()
@@ -58,7 +58,7 @@ func _init() -> void:
 	_clock.add_theme_stylebox_override("fill", fill)
 	bar.add_child(_clock)
 	_hint = Label.new()
-	_hint.add_theme_font_size_override("font_size", 6)
+	_hint.add_theme_font_size_override("font_size", 10)
 	_hint.add_theme_color_override("font_color", Color("b6b0dc"))
 	bar.add_child(_hint)
 	_typing.add_child(bar)
@@ -66,7 +66,7 @@ func _init() -> void:
 	_water.bbcode_enabled = true
 	_water.scroll_active = false
 	_water.custom_minimum_size = Vector2(296, LINE_H * 3 + 2)
-	_water.add_theme_font_override("normal_font", load("res://fonts/vt323-latin-400-normal.woff2"))
+	_water.add_theme_font_override("normal_font", UiTheme.font())
 	_water.add_theme_font_size_override("normal_font_size", 11)
 	_typing.add_child(_water)
 	v.add_child(_typing)
