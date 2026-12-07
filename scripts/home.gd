@@ -514,18 +514,17 @@ func _build_ui() -> void:
 		var size := 34
 		var w := title_font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		var x := 160.0 - w / 2.0
-		# A soft moonlit glow behind, then the letters; a glint runs across once they're in.
-		for d in [Vector2(0, 2), Vector2(-1, 1), Vector2(1, 1)]:
-			_title.draw_string(title_font, Vector2(x, 50) + d, word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.07, 0.05, 0.2, 0.7))
-		_title.draw_string(title_font, Vector2(x, 50), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("f2efff"))
-		var g := fmod(_t, 9.0) - 2.4
-		if g > 0.0 and g < 1.2:
-			var gx := x + (w + 20) * g / 1.2 - 10
-			_title.draw_rect(Rect2(gx, 24, 3, 30), Color(1, 1, 1, 0.18))
+		# Lettering with depth, as the prototype's: a faint ghost below, then a 3-pixel purple extrusion.
+		_title.draw_string(title_font, Vector2(x, 56), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.55, 0.5, 0.9, 0.12))
+		for dy in [3, 2, 1]:
+			_title.draw_string(title_font, Vector2(x, 52 + dy), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("3b2f86") if dy < 3 else Color("231b55"))
+		_title.draw_string(title_font, Vector2(x, 52), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("f2efff"))
 		var sub: String = GameData.home["tagline"]
 		var sw := sub_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-		_title.draw_string(sub_font, Vector2(160 - sw / 2.0 + 1, 65), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.05, 0.04, 0.15, 0.8))
-		_title.draw_string(sub_font, Vector2(160 - sw / 2.0, 64), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("e9e5ff")))
+		for i in 4:
+			_title.draw_rect(Rect2(160 - sw / 2.0 - 8 + i * 2, 63 + i, sw + 16 - i * 4, 11 - i * 2), Color(0.02, 0.01, 0.08, 0.14))
+		_title.draw_string(sub_font, Vector2(160 - sw / 2.0 + 1, 72), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.05, 0.04, 0.15, 0.8))
+		_title.draw_string(sub_font, Vector2(160 - sw / 2.0, 71), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("e9e5ff")))
 	ui.add_child(_title)
 	# The tackle box's window.
 	_tackle_window = PanelContainer.new()
