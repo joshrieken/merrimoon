@@ -5,9 +5,9 @@ extends Node
 
 const PATH := "user://settings.cfg"
 ## Volume sliders by bus, 0-100, heard on a square curve so the middle sounds like the middle (as the prototype).
-const BUSES := ["Master", "Sounds"]
+const BUSES := ["Master", "Music", "Sounds"]
 
-var volume := {"Master": 80, "Sounds": 100}
+var volume := {"Master": 80, "Music": 70, "Sounds": 100}
 var fullscreen := false
 
 

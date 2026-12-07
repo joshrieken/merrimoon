@@ -16,6 +16,7 @@ GameData="*res://scripts/game_data.gd"
 Save="*res://scripts/save.gd"
 Settings="*res://scripts/settings.gd"
 Sfx="*res://scripts/sfx.gd"
+Music="*res://scripts/music.gd"
 
 [display]
 

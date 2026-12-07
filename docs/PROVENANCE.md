@@ -27,6 +27,6 @@ replacement.
 | Fish sprites (13, 16x12) | `art/fish/*.png`, drawn by `tools/art/fish.py` | AI draft | replace the emoji in cards, report, catches; redraw fresh from a brief, not traced |
 | Odile's portrait and poses | prototype `GameComponents.odile_face` | AI draft | |
 | Sound effects | `audio/sfx/*.ogg`, recorded from prototype hooks.js `Sfx` (26 sounds) | AI draft | to be replaced by new recordings |
-| Music | not ported | AI draft (prototype) | new recorded pieces (PORT.md) |
+| Music | `audio/music/*.ogg` (7 songs in rotation) and `audio/music/trial/` (4 trial songs), recorded from prototype hooks.js `Music` | AI draft | new recorded pieces (PORT.md) |
 | Fonts | `fonts/` | third party (OFL) | not AI; credit in README |
 | Store page (text, capsule art, trailer) | Steam | not made | |

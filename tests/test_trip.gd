@@ -158,3 +158,13 @@ func test_an_old_save_without_a_tuning_tunes_again_and_trips_still_finish():
 	var t := Trip.begin(save, 0, "p1", 30, first(), zero_int(), half())
 	t.finish(save, {"cleared": true, "snaps": 0, "keys": 100, "errors": 0, "ms": 30000, "flow": 0, "words": clean_words(3)})
 	assert_eq(save["trips"], 1)
+
+
+func test_the_opening_keyframes_play_as_a_browser_would():
+	assert_almost_eq(Keyframes.value("shuttle-fly", "x", 0.0), 88.0, 0.001)
+	assert_almost_eq(Keyframes.value("shuttle-fly", "x", 0.2719), 101.0, 0.001)
+	assert_almost_eq(Keyframes.value("shuttle-ramp", "sx", 0.5), 1.0, 0.001, "out while parked")
+	assert_almost_eq(Keyframes.value("disembark", "x", 1.0, -26.0), -26.0, 0.001, "ends where they stand")
+	var mid := Keyframes.value("shuttle-hatch", "opacity", 0.3472)
+	assert_true(mid > 0.0 and mid < 1.0, "the hatch fades open")
+	assert_almost_eq(Keyframes.value("disembark-face", "sx", 0.5), -1.0, 0.001, "facing the way they walk")

@@ -77,6 +77,7 @@ func _ready() -> void:
 	_line.draw.connect(_draw_line)
 	add_child(_line)
 	_build_ui()
+	Music.begin()
 	# The reel is tuned to the angler's hands before the first trip.
 	if Save.tuned():
 		_show_patches()
