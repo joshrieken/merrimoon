@@ -8,7 +8,11 @@ import json, re, sys
 
 CSS = "../typecast/priv/static/assets/style.css"
 NAMES = ["shuttle-fly", "shuttle-pitch", "shuttle-beam", "shuttle-hatch", "shuttle-ramp", "disembark",
-         "bucket-carry", "disembark-crouch", "disembark-face", "tackle-carry"]
+         "bucket-carry", "disembark-crouch", "disembark-face", "tackle-carry",
+         # Going to another spot: the pickup (and boarding), the drop-off's shuttle leaving.
+         "shuttle-pick", "shuttle-pick-pitch", "pick-beam", "pick-hatch", "pick-ramp", "board", "board-crouch",
+         "bucket-board", "tackle-board", "carry-on-board", "carry-off-board",
+         "shuttle-leave", "shuttle-leave-pitch", "leave-beam", "leave-hatch", "leave-ramp"]
 
 
 def block(css, name):
@@ -49,16 +53,17 @@ def props(body):
                 p["sx"] = a[0]
             elif fn == "rotate":
                 p["rot"] = a[0]
-    e = re.search(r"animation-timing-function:\s*([\w-]+(?:\(\d+\))?)", body)
-    p["ease"] = e.group(1) if e else "ease"
+    e = re.search(r"animation-timing-function:\s*((?:cubic-bezier|steps)\([^)]*\)|[\w-]+)", body)
+    p["ease"] = re.sub(r"\s+", "", e.group(1)) if e else "ease"
     return p
 
 
 def frames(css, name):
     out = []
-    for sel, body in re.findall(r"([\d.%,\s]+)\{([^}]*)\}", block(css, name)):
+    for sel, body in re.findall(r"((?:[\d.]+%|from|to)(?:\s*,\s*(?:[\d.]+%|from|to))*)\s*\{([^}]*)\}", block(css, name)):
         for pct in sel.split(","):
-            out.append(dict(at=round(float(pct.strip().rstrip("%")) / 100, 5), **props(body)))
+            pct = {"from": "0%", "to": "100%"}.get(pct.strip(), pct.strip())
+            out.append(dict(at=round(float(pct.rstrip("%")) / 100, 5), **props(body)))
     out.sort(key=lambda f: f["at"])
     return out
 

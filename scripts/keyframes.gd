@@ -36,15 +36,18 @@ static func value(name: String, prop: String, t: float, fallback := 0.0) -> floa
 	var a: float = 0.0 if prev == null else float(prev["at"])
 	var k := (t - a) / maxf(float(next["at"]) - a, 0.00001)
 	var ease: String = "ease" if prev == null else prev["ease"]
-	return lerpf(v0, v1, _ease(ease, clampf(k, 0.0, 1.0)))
+	return lerpf(v0, v1, timing(ease, clampf(k, 0.0, 1.0)))
 
 
-static func _ease(kind: String, k: float) -> float:
+## How far along (0 to 1) a CSS timing function is at `k`: linear, steps, the named curves, cubic-bezier(...).
+static func timing(kind: String, k: float) -> float:
 	if kind == "linear":
 		return k
 	if kind.begins_with("steps"):
 		return 0.0 if k < 1.0 else 1.0
 	var c: Array = BEZIER.get(kind, BEZIER["ease"])
+	if kind.begins_with("cubic-bezier("):
+		c = Array(kind.trim_prefix("cubic-bezier(").trim_suffix(")").split_floats(","))
 	# Solve the curve's x for k (Newton, then bisection as a fallback), return its y.
 	var u := k
 	for i in 8:

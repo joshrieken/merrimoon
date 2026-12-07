@@ -6,7 +6,7 @@ extends Node2D
 ## States: PICK (choose a patch: arrows/stick or click), CARD (its fish and Cast), TRIP (Odile's notes, then
 ## typing the passage), REPORT (the result; any confirm goes back to the water). Keys type only in TRIP.
 
-enum State { OPENING, CALL, LOOK, MAP, PAGE, TUNE, PICK, CARD, CASTING, TRIP, LANDING, REPORT }
+enum State { OPENING, CALL, LOOK, MAP, PAGE, TUNE, PICK, CARD, CASTING, TRIP, LANDING, REPORT, TRAVEL }
 
 const LAYERS := ["back", "stars", "shimmer", "ark", "pier", "bucket"]
 const ROD := Palette.DEEP_NIGHT
@@ -285,8 +285,14 @@ func open_map() -> void:
 		m.queue_free()
 	var map := SpotMap.new()
 	map.cast_here.connect(func(id: int):
-		set_spot(id)
-		_show_patches())
+		if id == int(spot["id"]):
+			_show_patches()
+			return
+		# Another spot: the shuttle comes for the angler, and sets them down there (Travel).
+		state = State.TRAVEL
+		var go := Travel.new(self, id)
+		go.finished.connect(_show_patches)
+		add_child(go))
 	map.closed.connect(_show_patches)
 	add_child(map)
 

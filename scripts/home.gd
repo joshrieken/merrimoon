@@ -79,6 +79,11 @@ func _ready() -> void:
 # --- what's shown, from main ---------------------------------------------------------------------------
 
 
+## The tackle box's node, carried on and off the shuttle by `Travel`.
+func tackle_node() -> Node2D:
+	return _tackle
+
+
 ## The tackle box on the pier (already out), or brought out of the cloak now (the first time).
 func show_tackle(bring := false) -> void:
 	tackle_out = true

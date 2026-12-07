@@ -29,9 +29,6 @@ const ARK_PARKED := Vector2(80, 50)
 const ARK_SCALE := 0.5
 const ARK_LIGHT := Vector2(88, 54)
 # The shuttle's frame: art at twice size with its origin at (18, 38); the ship turns about its middle.
-const SHIP_MID := Vector2(41.5, 27.5)
-const FLAME := Vector2(-5, 30)
-const RAMP_PIVOT := Vector2(26, 54)
 const C_TEXT := Palette.INK
 
 var main: Node2D
@@ -45,14 +42,7 @@ var _space := {}
 var _trail: Node2D
 var _specks: Array = []
 var _speck_due := 0.0
-var _ship_place: Node2D
-var _ship: Node2D
-var _hatch: Sprite2D
-var _ramp: Node2D
-var _beam: Sprite2D
-var _ship_trail: Array = []
-var _trail_frame := 0
-var _trail_last := Vector2.INF
+var _shuttle: Shuttle
 var _light: Node2D
 var _light_mode := ""
 var _light_t := 0.0
@@ -146,7 +136,10 @@ func _process(delta: float) -> void:
 				_cone_k = minf(1.0, _cone_k + delta / 2.0)
 			_launch.modulate.a = clampf((_cone_k - 0.4) / 0.6, 0.0, 1.0)
 		"launch":
+			_ark_step()
 			_landing_step()
+		"landed":
+			_ark_step()
 	if _begin.visible:
 		_begin.position.y = 120 + round(sin(t * 2.4) * 1.0)
 	if _launch.visible:
@@ -305,7 +298,7 @@ func _on_launch() -> void:
 		_light_t = 0.0
 		Sfx.play("eject")
 		Sfx.play("shuttleIn")
-		_ship_place.visible = true)
+		_shuttle.fly("land"))
 	var at := func(s: float) -> float: return LAUNCH + s
 	_cue(at.call(3.0), func():
 		Sfx.play("hover")
@@ -325,12 +318,13 @@ func _on_launch() -> void:
 		_light_t = 0.0
 		Sfx.play("dock"))
 	_cue(at.call(FLIGHT + 0.2), func():
-		_ship_place.visible = false
 		_light_mode = ""
+		_shuttle.queue_free()
 		queue_free())
 
 
-func _landing_step() -> void:
+## The ark while the shuttle is out: its shudder, jolt and dip, and its bay light's clock.
+func _ark_step() -> void:
 	var ark: Sprite2D = main._layer["ark"]
 	_light_t += get_process_delta_time()
 	# The ark shudders while it warns (from 1.4 s into the warning), jolts as it lets go, dips as it catches.
@@ -344,46 +338,16 @@ func _landing_step() -> void:
 	elif _light_mode == "docked":
 		var k := _light_t / 1.4
 		ark.offset.y = 1.0 * sin(clampf(k / 0.4, 0.0, 1.0) * PI) if k < 1.0 else 0.0
+
+
+func _landing_step() -> void:
 	var l := t - LAUNCH
 	if l < 0.0:
 		return
-	var f := l / FLIGHT
 	var g := minf(l / LANDING, 1.0)
-	_ship_place.position = Vector2(Keyframes.value("shuttle-fly", "x", f), Keyframes.value("shuttle-fly", "y", f))
-	_ship_place.scale = Vector2(Keyframes.value("shuttle-fly", "sx", f), Keyframes.value("shuttle-fly", "sy", f))
-	_ship_place.modulate.a = Keyframes.value("shuttle-fly", "opacity", f)
-	var flip := Keyframes.value("shuttle-pitch", "sx", f)
-	var rot := Keyframes.value("shuttle-pitch", "rot", f)
-	_ship.scale = Vector2(flip, 1)
-	# CSS's scaleX(-1) rotate(r) is Godot's rotation -r after the flip.
-	_ship.rotation_degrees = -rot if flip < 0.0 else rot
-	_hatch.modulate.a = Keyframes.value("shuttle-hatch", "opacity", g)
-	_beam.modulate.a = Keyframes.value("shuttle-beam", "opacity", g)
-	_ramp.scale.x = maxf(0.001, Keyframes.value("shuttle-ramp", "sx", g))
-	if _ship_place.visible and _ship_place.modulate.a > 0.0:
-		_ship_speck()
 	if g >= 1.0:
 		return
-	# The angler: out of the hatch, along the pier with the bucket, setting it down (a crouch), on to their spot.
-	var angler: Angler = main.angler
-	var a := Keyframes.value("disembark", "opacity", g)
-	angler.visible = a > 0.0
-	if g < 0.667:
-		angler.position.x = Keyframes.value("disembark", "x", g) + 2.0
-		angler.walking = (l > 3.94 and l < 5.45)
-		angler.facing_left = true
-		angler.crouch = Keyframes.value("disembark-crouch", "y", g)
-	var bucket: Sprite2D = main._layer["bucket"]
-	bucket.visible = Keyframes.value("bucket-carry", "opacity", g) > 0.0
-	# Carried until it's set down (the crouch), the hand on its handle.
-	if angler.crouch >= 1.0:
-		angler.set_meta("bucket_down", true)
-	angler.carrying = bucket.visible and g < 0.667 and angler.visible and not angler.has_meta("bucket_down")
-	bucket.position = Vector2(Keyframes.value("bucket-carry", "x", g), Keyframes.value("bucket-carry", "y", g))
-	if g >= 0.667 and not angler.has_meta("homeward"):
-		angler.set_meta("homeward", true)
-		angler.crouch = 0.0
-		angler.walk_to(Angler.HOME_X)
+	Travel.disembark(main, g, l > 3.94 and l < 5.45)
 
 
 func _end_landing(natural: bool) -> void:
@@ -393,9 +357,10 @@ func _end_landing(natural: bool) -> void:
 	_hint_k = 0.0
 	var angler: Angler = main.angler
 	angler.carrying = false
+	angler.crouch = 0.0
 	if not natural:
 		# Skipped: the shuttle goes now, the angler and the bucket are in their places, the music starts.
-		_ship_place.visible = false
+		_shuttle.stop()
 		_light_mode = ""
 		main._layer["ark"].offset = Vector2.ZERO
 		_cues.clear()
@@ -409,7 +374,6 @@ func _end_landing(natural: bool) -> void:
 		finished.emit()
 		queue_free.call_deferred()
 		return
-	angler.remove_meta("homeward")
 	finished.emit()
 
 
@@ -417,49 +381,8 @@ func _end_landing(natural: bool) -> void:
 
 
 func _build_shuttle() -> void:
-	_ship_place = Node2D.new()
-	_ship_place.visible = false
-	main.add_child(_ship_place)
-	main.move_child(_ship_place, main.get_children().find(main._layer["pier"]))
-	_ship = Node2D.new()
-	_ship.position = SHIP_MID
-	_ship_place.add_child(_ship)
-	var layer := func(name: String, parent: Node2D, at: Vector2) -> Sprite2D:
-		var s := Sprite2D.new()
-		s.texture = load("res://art/opening/shuttle_%s.png" % name)
-		s.centered = false
-		s.offset = Vector2(-18, -38)
-		s.scale = Vector2(0.5, 0.5)
-		s.position = at
-		# It shrinks and grows by fractions of a pixel in flight: smooth, as the prototype does.
-		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		parent.add_child(s)
-		return s
-	_beam = layer.call("beam", _ship, -SHIP_MID)
-	# A soft glow round it, as the prototype's drop-shadow(0 0 2px var(--ark-glow)).
-	for i in 8:
-		var halo: Sprite2D = layer.call("body", _ship, -SHIP_MID + Vector2.from_angle(i * TAU / 8.0) * 0.8)
-		halo.modulate = Color(0.66, 0.96, 0.89, 0.22)
-	layer.call("body", _ship, -SHIP_MID)
-	_hatch = layer.call("hatch", _ship, -SHIP_MID)
-	_ramp = Node2D.new()
-	_ramp.position = RAMP_PIVOT - SHIP_MID
-	_ship.add_child(_ramp)
-	layer.call("ramp", _ramp, -RAMP_PIVOT)
-
-
-## The shuttle's trail (hooks.js shuttleTrail): a speck at the engine's core every other frame once the ship has
-## moved a third of a speck, sized to the flame (10 scene units at full size, at least 2.5).
-func _ship_speck() -> void:
-	_trail_frame += 1
-	if _trail_frame % 2 != 0:
-		return
-	var c: Vector2 = _ship_place.transform * (_ship.transform * (FLAME - SHIP_MID))
-	var size := maxf(2.5, 10.0 * absf(_ship_place.scale.x))
-	if _trail_last != Vector2.INF and c.distance_to(_trail_last) <= size * 0.35:
-		return
-	_trail_last = c
-	_ship_trail.append({"p": c, "life": 0.0, "max": 2.2, "w": size})
+	_shuttle = Shuttle.new()
+	_shuttle.place_in(main)
 
 
 # --- specks of light, the bay light, the light down to Launch shuttle ----------------------------------
@@ -471,29 +394,15 @@ func _speck(at: Vector3, k: float) -> void:
 
 
 func _specks_step(delta: float) -> void:
-	for list in [_specks, _ship_trail]:
-		for s in list:
-			s["life"] += delta
-		var keep: Array = list.filter(func(s): return s["life"] < s["max"])
-		list.clear()
-		list.append_array(keep)
+	for s in _specks:
+		s["life"] += delta
+	_specks = _specks.filter(func(s): return s["life"] < s["max"])
 
 
 func _draw_specks() -> void:
 	for s in _specks:
 		var a: float = 0.9 * (1.0 - s["life"] / s["max"])
 		_trail.draw_rect(Rect2(s["p"].round(), Vector2(s["w"], s["w"])), Color(0.86, 0.92, 1.0, a))
-	# Warm from the engine, cooling to the ark's glow by 30% of the way, fading and shrinking to a quarter
-	# (style.css trail-fade, ease-out).
-	var warm := Palette.GOLD
-	var glow := Color(0.66, 0.96, 0.89)
-	for s in _ship_trail:
-		var k: float = s["life"] / s["max"]
-		var e := 1.0 - pow(1.0 - k, 2.0)
-		var col := warm.lerp(glow, minf(1.0, e / 0.3))
-		col.a = lerpf(0.85, 0.6, e / 0.3) if e < 0.3 else lerpf(0.6, 0.0, (e - 0.3) / 0.7)
-		var w: float = s["w"] * (1.0 if e < 0.3 else lerpf(1.0, 0.25, (e - 0.3) / 0.7))
-		_trail.draw_rect(Rect2(s["p"] - Vector2(w, w) / 2.0, Vector2(w, w)), col)
 
 
 func _draw_light() -> void:

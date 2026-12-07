@@ -13,15 +13,15 @@ Godot side is merrimoon/scripts or screens. Every item below was grepped in Godo
 ~~6. Spot 7 "tight" note ("When the line tightens...") and the first-trip "phone" note are dropped: main.gd:556 queues only start and bite. Spot data has the line (data/spots.json:62). [small]~~ (done)
 7. Odile's briefing note has no face/mood/emote and no "Press any key to start" gating look (H:3368-3452); Godot is a plain text box (main.gd:_next_note). Report notes also lose her face/mood (trip_live.ex:263-275). [medium]
 8. Mood music during a fight: a pulse + shaker join at a bite, a heartbeat kick from 70% tension (Sfx.mood, H:3588, 3669; Sfx.rush H:3651). Godot music never reacts. [large]
-9. Going to another spot: the shuttle comes down, angler boards with the bucket, ark glides off, shuttle sets them down at the new spot (H:2415-2536, Trip intro `dropoff` H:3224). Godot swaps the lake art in set_spot (main.gd:283) with no travel. [large]
+~~9. Going to another spot: the shuttle comes down, angler boards with the bucket, ark glides off, shuttle sets them down at the new spot (H:2415-2536, Trip intro `dropoff` H:3224). Godot swaps the lake art in set_spot (main.gd:283) with no travel. [large]~~ (done)
 10. Catch effects: the fish rides the line up to the rod (reelIn H:3987), splash, per-rarity water flash, "thrill" jump on rare/legendary (H:3641-3642), bobber/head bite reactions. Godot only floats text and plays sounds (main.gd:_float_fish). [medium]
 
 ## The angler (checked 2026-12-07 against style.css and hooks.js)
 Ported: idle moves and the five cloak bits, breathing and mist, the look round and glances, the stride, the
 Earshell out of the cloak, the four poke answers, the rod stowed and readied, the trip's eyes and legs, tense /
 danger / rush / running, flinch and sore eyes, recoil at a snap, the thrill, cheer and slump, the bucket carried,
-the hop up after a trip, the turn's eye slide. Still to port: walking off the pier and the shuttle pickup and
-drop-off between spots (Top 10 #9: walk-away, pickup, aboard, arrive, step-in, return).
+the hop up after a trip, the turn's eye slide, boarding the shuttle and being set down at another spot
+(`Travel`). All of them are ported.
 
 ## Opening / landing
 - No gaps found beyond: hatch.ogg and ramp.ogg do not exist in audio/sfx, so opening.gd:312-316 plays nothing for hatch/ramp. [small]

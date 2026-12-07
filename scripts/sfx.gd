@@ -36,6 +36,12 @@ func play(name: String, delay := 0.0) -> void:
 	p.play()
 
 
+## Everything playing stops (a skipped shuttle trip, as the prototype's Sfx.cut).
+func cut() -> void:
+	for p in _players:
+		p.stop()
+
+
 func _stream(name: String) -> AudioStream:
 	if not _streams.has(name):
 		var path := "res://audio/sfx/%s.ogg" % name

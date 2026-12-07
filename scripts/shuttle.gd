@@ -1,0 +1,166 @@
+class_name Shuttle
+extends Node2D
+## The ark's shuttle (art/opening/shuttle_*.png) flying one of the prototype's flights on its own clock: the
+## opening's landing ("land"; the drop-off plays it quick), picking the angler up to go to another spot ("pick"),
+## flying back up after a drop-off ("leave"). Its trail of specks (hooks.js shuttleTrail) is drawn by `trail`,
+## placed above the ark's layer as the prototype's .shuttle-trail; the ship itself goes just behind the pier.
+
+signal flown
+
+const MID := Vector2(41.5, 27.5)
+const FLAME := Vector2(-5, 30)
+const RAMP_PIVOT := Vector2(26, 54)
+## Each flight's keyframes (style.css): the place and the pitch over `fly` seconds after `delay`; the beam, the
+## hatch and the ramp over their own lengths from the start.
+const FLIGHTS := {
+	"land": {"place": "shuttle-fly", "pitch": "shuttle-pitch", "fly": 11.0, "delay": 0.0,
+		"doors": [["shuttle-beam", 9.0], ["shuttle-hatch", 9.0], ["shuttle-ramp", 9.0]]},
+	"pick": {"place": "shuttle-pick", "pitch": "shuttle-pick-pitch", "fly": 7.2, "delay": 0.0,
+		"doors": [["pick-beam", 6.0], ["pick-hatch", 6.0], ["pick-ramp", 6.0]]},
+	"leave": {"place": "shuttle-leave", "pitch": "shuttle-leave-pitch", "fly": 2.52, "delay": 0.45,
+		"doors": [["leave-beam", 0.9], ["leave-hatch", 0.45], ["leave-ramp", 0.35]]},
+}
+## The drop-off's quick landing (style.css .landing.quick): the flight in 7.35 s, the doors at 70% of their times.
+const QUICK_FLY := 7.35
+const QUICK_DOORS := 0.7
+
+var trail := Node2D.new()
+var _ship := Node2D.new()
+var _beam: Sprite2D
+var _hatch: Sprite2D
+var _ramp := Node2D.new()
+var _flight := {}
+var _t := 0.0
+var _fly_len := 1.0
+var _door_k := 1.0
+var _specks: Array = []
+var _frame := 0
+var _last := Vector2.INF
+
+
+func _init() -> void:
+	visible = false
+	trail.draw.connect(_draw_trail)
+	_ship.position = MID
+	add_child(_ship)
+	_beam = _layer("beam", _ship, -MID)
+	# A soft glow round it, as the prototype's drop-shadow(0 0 2px var(--ark-glow)).
+	for i in 8:
+		var halo := _layer("body", _ship, -MID + Vector2.from_angle(i * TAU / 8.0) * 0.8)
+		halo.modulate = Color(0.66, 0.96, 0.89, 0.22)
+	_layer("body", _ship, -MID)
+	_hatch = _layer("hatch", _ship, -MID)
+	_ramp.position = RAMP_PIVOT - MID
+	_ship.add_child(_ramp)
+	_layer("ramp", _ramp, -RAMP_PIVOT)
+
+
+## Into the lake scene: the ship just behind the pier, its trail above the ark.
+func place_in(main: Node2D) -> void:
+	main.add_child(self)
+	main.move_child(self, main.get_children().find(main._layer["pier"]))
+	main.add_child(trail)
+	main.move_child(trail, main.get_children().find(main._layer["ark"]) + 1)
+	tree_exiting.connect(trail.queue_free)
+
+
+func fly(kind: String, quick := false) -> void:
+	_flight = FLIGHTS[kind]
+	_t = 0.0
+	_fly_len = QUICK_FLY if quick else float(_flight["fly"])
+	_door_k = QUICK_DOORS if quick else 1.0
+	_last = Vector2.INF
+	visible = true
+	_pose()
+
+
+func _notification(what: int) -> void:
+	# A trail never placed in a scene goes with the ship.
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(trail) and not trail.is_inside_tree():
+		trail.free()
+
+
+## Gone at once, its trail with it (a skip).
+func stop() -> void:
+	_flight = {}
+	visible = false
+	_specks.clear()
+	trail.queue_redraw()
+
+
+func _layer(name: String, parent: Node2D, at: Vector2) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = load("res://art/opening/shuttle_%s.png" % name)
+	s.centered = false
+	s.offset = Vector2(-18, -38)
+	s.scale = Vector2(0.5, 0.5)
+	s.position = at
+	# It shrinks and grows by fractions of a pixel in flight: smooth, as the prototype does.
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	parent.add_child(s)
+	return s
+
+
+func _process(delta: float) -> void:
+	for s in _specks:
+		s["life"] += delta
+	_specks = _specks.filter(func(s): return s["life"] < s["max"])
+	trail.queue_redraw()
+	if _flight.is_empty():
+		return
+	_t += delta
+	_pose()
+	if _t >= float(_flight["delay"]) + _fly_len:
+		_flight = {}
+		visible = false
+		flown.emit()
+
+
+func _pose() -> void:
+	# Keyframes fill both ways (CSS `both`): before the delay the first frame holds.
+	var f := clampf((_t - float(_flight["delay"])) / _fly_len, 0.0, 1.0)
+	var place: String = _flight["place"]
+	var pitch: String = _flight["pitch"]
+	position = Vector2(Keyframes.value(place, "x", f), Keyframes.value(place, "y", f))
+	scale = Vector2(Keyframes.value(place, "sx", f), Keyframes.value(place, "sy", f))
+	modulate.a = Keyframes.value(place, "opacity", f)
+	var flip := Keyframes.value(pitch, "sx", f)
+	var rot := Keyframes.value(pitch, "rot", f)
+	_ship.scale = Vector2(flip, 1)
+	# CSS's scaleX(-1) rotate(r) is Godot's rotation -r after the flip.
+	_ship.rotation_degrees = -rot if flip < 0.0 else rot
+	var doors: Array = _flight["doors"]
+	var k := func(i: int) -> float: return clampf(_t / (float(doors[i][1]) * _door_k), 0.0, 1.0)
+	_beam.modulate.a = Keyframes.value(doors[0][0], "opacity", k.call(0))
+	_hatch.modulate.a = Keyframes.value(doors[1][0], "opacity", k.call(1))
+	_ramp.scale.x = maxf(0.001, Keyframes.value(doors[2][0], "sx", k.call(2)))
+	if modulate.a > 0.0:
+		_speck()
+
+
+## A speck at the engine's core every other frame once the ship has moved a third of a speck, sized to the
+## flame (10 scene units at full size, at least 2.5).
+func _speck() -> void:
+	_frame += 1
+	if _frame % 2 != 0:
+		return
+	var c: Vector2 = transform * (_ship.transform * (FLAME - MID))
+	var size := maxf(2.5, 10.0 * absf(scale.x))
+	if _last != Vector2.INF and c.distance_to(_last) <= size * 0.35:
+		return
+	_last = c
+	_specks.append({"p": c, "life": 0.0, "max": 2.2, "w": size})
+
+
+func _draw_trail() -> void:
+	# Warm from the engine, cooling to the ark's glow by 30% of the way, fading and shrinking to a quarter
+	# (style.css trail-fade, ease-out).
+	var warm := Palette.GOLD
+	var glow := Color(0.66, 0.96, 0.89)
+	for s in _specks:
+		var k: float = s["life"] / s["max"]
+		var e := 1.0 - pow(1.0 - k, 2.0)
+		var col := warm.lerp(glow, minf(1.0, e / 0.3))
+		col.a = lerpf(0.85, 0.6, e / 0.3) if e < 0.3 else lerpf(0.6, 0.0, (e - 0.3) / 0.7)
+		var w: float = s["w"] * (1.0 if e < 0.3 else lerpf(1.0, 0.25, (e - 0.3) / 0.7))
+		trail.draw_rect(Rect2(s["p"] - Vector2(w, w) / 2.0, Vector2(w, w)), col)
