@@ -20,7 +20,7 @@ replacement.
 | Passages (8 per spot) | prototype `Game.Passages` → `data/` | AI draft | owner approved each; to be rewritten |
 | Odile's calls and notes | prototype `HomeLive`, `MapLive`, spot notes | AI draft | |
 | Story and world (STORY.md, WORLDS.md) | `docs/` | AI draft | design docs, not shipped; the in-game text from them is what counts |
-| UI text (buttons, guide, labels) | prototype `GuideLive`, layouts; `scripts/main.gd` (hint, guide tip, card, report) | AI draft | |
+| UI text (buttons, guide, labels) | prototype `GuideLive`, layouts; `scripts/main.gd, scripts/tuning.gd` (hint, guide tip, card, report) | AI draft | |
 | Fish, spot, upgrade names | prototype `Typecast.Game` | AI draft | |
 | Scene art (the lake, the angler, the ark) | `art/stillglass/*.png`, rendered from prototype `TypecastWeb.Scene` | AI draft | layers: back, stars, shimmer, ark, fireflies, pier; redraw as sprites |
 | The angler (parts: legs, bodies, shin, head) | `art/angler/*.png`, rendered from prototype `TypecastWeb.Scene`; moved by `scripts/angler.gd` | AI draft | redraw as a sprite sheet |

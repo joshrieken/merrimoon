@@ -110,13 +110,13 @@ func finish(save: Dictionary, report: Dictionary) -> Dictionary:
 		save["upgrades"]["anchor"] = 1
 
 	# The pace follows the calm typing of the last ten trips, never below 80% of the best.
-	var entry: Dictionary = save["pace"]["key"]
-	var after := int(entry["wpm"])
-	if calm > 0:
+	var entry: Dictionary = save["pace"].get("key", {})
+	var after := int(entry.get("wpm", pace))
+	if calm > 0 and not entry.is_empty():
 		var samples: Array = entry["samples"]
 		samples.push_front(calm)
 		entry["samples"] = samples.slice(0, 10)
-		var pb := Rules.pace_from([Save.START_PACE] + entry["samples"], int(entry["best"]))
+		var pb := Rules.pace_from([int(entry["tuned"])] + entry["samples"], int(entry["best"]))
 		entry["wpm"] = pb[0]
 		entry["best"] = pb[1]
 		after = pb[0]

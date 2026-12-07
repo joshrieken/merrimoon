@@ -27,7 +27,8 @@ static func fresh() -> Dictionary:
 		"stars": {},
 		"read": {},
 		"notes_seen": [],
-		"pace": {"key": {"wpm": START_PACE, "best": START_PACE, "samples": []}},
+		# By input kind: {wpm, tuned, best, samples}; empty until the first tuning.
+		"pace": {},
 		"trips": 0,
 		"fish_caught": 0,
 		"keys_typed": 0,
@@ -57,6 +58,18 @@ func reset() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
-## The pace for an input kind ("key").
+## The pace for an input kind ("key"); START_PACE before any tuning.
 func pace(kind := "key") -> int:
 	return int(data["pace"].get(kind, {"wpm": START_PACE})["wpm"])
+
+
+## Whether this input has been tuned.
+func tuned(kind := "key") -> bool:
+	return data["pace"].has(kind)
+
+
+## A tuning's result into the save: the pace starts again from it (a retune moves it to the new result).
+static func apply_tuning(save: Dictionary, result: Dictionary, kind := "key") -> void:
+	var was: Dictionary = save["pace"].get(kind, {})
+	var pace := int(result["pace"])
+	save["pace"][kind] = {"wpm": pace, "tuned": pace, "best": maxi(int(was.get("best", 0)), pace), "samples": []}

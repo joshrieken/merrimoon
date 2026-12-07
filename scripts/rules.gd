@@ -449,3 +449,28 @@ static func short_passage(passage: String) -> String:
 		if n >= total * 0.45:
 			break
 	return " ".join(PackedStringArray(taken))
+
+
+# --- the tuning ---------------------------------------------------------------------------------------
+# Half a minute of calm typing sets the pace (WORLDS.md): a little under the speed typed, so the first goals are
+# within reach; trips raise it.
+
+const TUNING_MS := 30000
+const TUNING_EASE := 0.85
+const MIN_PACE := 8
+
+
+## The tuning's result from what was typed in it: {wpm, pace, accuracy}, or {} with too little typed to tell.
+static func tune_result(keys: int, errors: int, ms: int) -> Dictionary:
+	if keys < 10:
+		return {}
+	var wpm := maxi(MIN_PACE, roundi(keys / 5.0 / (maxi(ms, 1) / 60000.0)))
+	return {"wpm": wpm, "pace": maxi(MIN_PACE, roundi(wpm * TUNING_EASE)), "accuracy": accuracy(keys, errors)}
+
+
+## The tuning's text: Odile's galley notes in a shuffled order.
+static func tuning_text(shuffle := true) -> String:
+	var notes := GameData.tuning_notes().duplicate()
+	if shuffle:
+		notes.shuffle()
+	return " ".join(PackedStringArray(notes))

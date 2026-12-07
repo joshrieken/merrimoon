@@ -31,6 +31,21 @@ func _initialize() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await wait(0.6)
+	# A fresh save tunes the reel first: type 150 letters, then let the half minute run out.
+	await shot("0_tune")
+	var tune = main._tuning
+	for i in 150:
+		var ev := InputEventKey.new()
+		ev.pressed = true
+		ev.unicode = tune.text.unicode_at(tune.index) if i % 25 else 0x7E
+		tune._input(ev)
+	await wait(0.2)
+	await shot("0b_tuning")
+	tune.started_ms -= 30000
+	await wait(0.3)
+	await shot("0c_tuned")
+	tune._go.pressed.emit()
+	await wait(0.6)
 	await shot("1_pick")
 	main.pick_patch(1)
 	await wait(0.3)

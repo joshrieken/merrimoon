@@ -6,7 +6,7 @@ extends Node2D
 ## States: PICK (choose a patch: arrows/stick or click), CARD (its fish and Cast), TRIP (Odile's notes, then
 ## typing the passage), REPORT (the result; any confirm goes back to the water). Keys type only in TRIP.
 
-enum State { PICK, CARD, CASTING, TRIP, LANDING, REPORT }
+enum State { TUNE, PICK, CARD, CASTING, TRIP, LANDING, REPORT }
 
 const LAYERS := ["back", "stars", "shimmer", "ark", "fireflies", "pier"]
 const SPOT_ID := 0
@@ -51,6 +51,7 @@ var _spares: Label
 var _tip: PanelContainer
 var _tip_text: RichTextLabel
 var _report: PanelContainer
+var _tuning: Tuning
 
 
 func _ready() -> void:
@@ -72,7 +73,21 @@ func _ready() -> void:
 	_line.draw.connect(_draw_line)
 	add_child(_line)
 	_build_ui()
-	_show_patches()
+	# The reel is tuned to the angler's hands before the first trip.
+	if Save.tuned():
+		_show_patches()
+	else:
+		open_tuning()
+
+
+## Tuning the reel (the first time, or a retune): the patches wait until it's done.
+func open_tuning() -> void:
+	state = State.TUNE
+	_hint.visible = false
+	_card.visible = false
+	for m in _patches_root.get_children():
+		m.queue_free()
+	_tuning.start()
 
 
 func _process(delta: float) -> void:
@@ -590,6 +605,13 @@ func _build_ui() -> void:
 	_report.add_child(rv)
 	_report.visible = false
 	_ui.add_child(_report)
+
+	_tuning = Tuning.new()
+	_tuning.visible = false
+	_tuning.closed.connect(func():
+		_tuning.visible = false
+		_show_patches())
+	_ui.add_child(_tuning)
 
 
 ## A fish's sprite (art/fish, 16x12), or its emoji if it has none yet.

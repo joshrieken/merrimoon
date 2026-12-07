@@ -114,3 +114,35 @@ func test_the_save_writes_and_reads_back():
 func test_odile_markup_keeps_the_emoji_and_marks_emphasis():
 	assert_eq(Odile.markup("{calm 🤫} Type *at an even pace*."), "🤫 Type [color=#ffd98a]at an even pace[/color].")
 	assert_eq(Odile.markup("{🍪} keep the _underlined words_"), "🍪 keep the [u]underlined words[/u]")
+
+
+func test_the_tuning_sets_the_pace_a_little_under_the_speed_typed():
+	assert_eq(Rules.tune_result(5, 0, 30000), {}, "too little to tell")
+	var r := Rules.tune_result(250, 10, 30000)
+	assert_eq(r["wpm"], 100)
+	assert_eq(r["pace"], 85)
+	assert_eq(r["accuracy"], 96)
+	assert_eq(Rules.tune_result(10, 0, 30000)["pace"], Rules.MIN_PACE)
+	var save := Save.fresh()
+	Save.apply_tuning(save, r)
+	assert_eq(save["pace"]["key"]["wpm"], 85)
+	Save.apply_tuning(save, Rules.tune_result(150, 0, 30000))
+	assert_eq(save["pace"]["key"]["wpm"], 51, "a retune moves it to the new result")
+	assert_eq(save["pace"]["key"]["best"], 85)
+
+
+func test_trips_move_the_pace_from_the_tuning():
+	var save := Save.fresh()
+	Save.apply_tuning(save, {"pace": 40})
+	var t := Trip.begin(save, 0, "p1", 40, first(), zero_int(), half())
+	var words := []
+	for w in t.passage.split(" "):
+		words.append({"chars": 6, "errors": 0, "ms": 1200, "rush": false, "net": false})
+	t.finish(save, {"cleared": true, "snaps": 0, "keys": 100, "errors": 0, "ms": 30000, "flow": 0, "words": words})
+	assert_eq(save["pace"]["key"]["samples"], [60])
+	assert_eq(save["pace"]["key"]["wpm"], 50, "the median of the tuning and the trip")
+
+
+func test_the_tuning_text_is_the_galley_notes():
+	var text := Rules.tuning_text(false)
+	assert_true(text.begins_with(GameData.tuning_notes()[0]))
