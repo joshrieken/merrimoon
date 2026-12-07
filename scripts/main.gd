@@ -6,9 +6,9 @@ extends Node2D
 ## States: PICK (choose a patch: arrows/stick or click), CARD (its fish and Cast), TRIP (Odile's notes, then
 ## typing the passage), REPORT (the result; any confirm goes back to the water). Keys type only in TRIP.
 
-enum State { TUNE, PICK, CARD, CASTING, TRIP, LANDING, REPORT }
+enum State { OPENING, TUNE, PICK, CARD, CASTING, TRIP, LANDING, REPORT }
 
-const LAYERS := ["back", "stars", "shimmer", "ark", "fireflies", "pier"]
+const LAYERS := ["back", "stars", "shimmer", "ark", "fireflies", "pier", "bucket"]
 const SPOT_ID := 0
 const ROD := Color("0d0b1a")
 const LINE := Color("dfe3ff")
@@ -42,6 +42,8 @@ var _patches_root: Node2D
 var _line: Node2D
 var angler: Angler
 var _note_up := false
+var camera: Camera2D
+var opening: Opening
 var _card: PanelContainer
 var _hint: Label
 var _passage_box: PanelContainer
@@ -76,8 +78,28 @@ func _ready() -> void:
 	_line = Node2D.new()
 	_line.draw.connect(_draw_line)
 	add_child(_line)
+	camera = Camera2D.new()
+	camera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
+	add_child(camera)
+	camera.make_current()
 	_build_ui()
-	Music.begin()
+	# The first launch opens out in space and lands on the pier (Opening); after that, straight to the lake.
+	if not Save.data.get("opened", false):
+		state = State.OPENING
+		_hint.visible = false
+		opening = Opening.new(self)
+		opening.finished.connect(_after_opening)
+		add_child(opening)
+	else:
+		Music.begin()
+		_after_opening()
+
+
+func _after_opening() -> void:
+	if not Save.data.get("opened", false):
+		Save.data["opened"] = true
+		Save.write()
+	angler.visible = true
 	# The reel is tuned to the angler's hands before the first trip.
 	if Save.tuned():
 		_show_patches()

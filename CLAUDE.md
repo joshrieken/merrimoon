@@ -30,7 +30,9 @@ Rules for this repo:
 - **Exports**: `export_presets.cfg` has Windows, macOS (universal, ad-hoc signed) and Web (no threads):
   `Godot --headless --path . --export-release macOS` (or Windows, Web) into `build/` (ignored by git and by
   Godot via `build/.gdignore`). Templates for 4.7.2 are installed on the Mac.
-- **The screen** (for now one scene, `scripts/main.gd`): the lake layers, the tuning (`Tuning`, before the first trip: half a
+- **The screen** (for now one scene, `scripts/main.gd`): on a first launch the opening (`Opening`: space, Begin,
+  the ark leading the view down, Launch shuttle, the landing; hold any key to skip; its keyframes are the
+  prototype's, in `data/opening.json` via `Keyframes`; the save's `opened` says it has played), the lake layers, the tuning (`Tuning`, before the first trip: half a
   minute of Odile's galley notes sets the pace), the pause menu (`Menu`: Esc or Start; pauses the tree, so a trip's
   game clock stops), the angler (`Angler`: parts rendered from the prototype, posed
   and moved as its style.css did), the patches (`PatchMarker`), the card and

@@ -29,6 +29,8 @@ static func fresh() -> Dictionary:
 		"notes_seen": [],
 		# By input kind: {wpm, tuned, best, samples}; empty until the first tuning.
 		"pace": {},
+		# The opening (space, the landing) has played.
+		"opened": false,
 		"trips": 0,
 		"fish_caught": 0,
 		"keys_typed": 0,
@@ -45,6 +47,9 @@ func load_save() -> void:
 		# Newer fields come in with their defaults; numbers come back as floats from JSON, so counters are int()ed
 		# where they're read.
 		data.merge(got, true)
+		# Saves from before the opening was ported: anyone who has fished has been to the lake already.
+		if not got.has("opened"):
+			data["opened"] = int(data["trips"]) > 0 or data["pace"].has("key")
 
 
 func write() -> void:

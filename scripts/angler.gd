@@ -17,9 +17,12 @@ const HIPS := Vector2(70, 110)
 const HAND := Vector2(83, 101)
 const TIP := Vector2(128, 70)
 const EYES := [Vector2(69, 91), Vector2(72, 91)]
-## Where the angler stands between trips: back along the pier by the bucket. The edge is x = 0.
-const HOME_X := -26.0
+## Where the angler stands between trips: at the edge, just past the bucket, where they sit to cast (the
+## prototype's --stand-x, -2 there, is 0 here). walk_to still moves them, for the opening.
+const HOME_X := 0.0
 const WALK_SPEED := 24.0
+## The middle of the standing figure (stand_body's art spans x 59 to 74).
+const CENTER_X := 66.5
 
 var seated := false
 var mood := ""
@@ -30,24 +33,36 @@ var _blink_until := 0.0
 var _head_tween: Tween
 var _eyes: Node2D
 var walking := false
+## Facing left (walking left along the pier): the whole figure mirrored about its middle.
+var facing_left := false:
+	set(v):
+		facing_left = v
+		if _rig:
+			_rig.scale.x = -1.0 if v else 1.0
+			_rig.position.x = 2.0 * CENTER_X if v else 0.0
+## How far the body and head drop (pixels) while the feet stay put: setting the bucket down.
+var crouch := 0.0
+var _rig: Node2D
 
 
 func _ready() -> void:
+	_rig = Node2D.new()
+	add_child(_rig)
 	for name in ["leg_a", "leg_b", "stand_body", "sit_body", "shin", "head"]:
 		var s := Sprite2D.new()
 		s.texture = load("res://art/angler/%s.png" % name)
 		s.centered = false
-		add_child(s)
+		_rig.add_child(s)
 		_parts[name] = s
 	_pivot(_parts["head"], NECK)
 	_pivot(_parts["shin"], KNEE)
 	_pivot(_parts["sit_body"], HIPS)
 	# Children draw in order: the shin behind the body, the head on top.
-	move_child(_parts["shin"], 0)
+	_rig.move_child(_parts["shin"], 0)
 	# The eyes glow in the hood, drawn over the head.
 	_eyes = Node2D.new()
 	_eyes.draw.connect(_draw_eyes)
-	add_child(_eyes)
+	_rig.add_child(_eyes)
 	stand()
 
 
@@ -64,12 +79,13 @@ func _process(delta: float) -> void:
 	if seated and mood == "":
 		# The legs swing gently over the water.
 		_parts["shin"].rotation_degrees = sin(_t * 1.6) * 4.0
-	if walking:
-		# A step every 0.15 s: one leg lifts, the body rises a pixel with it.
-		var step := int(_t / 0.15) % 2
+	if not seated:
+		# Walking: a step every 0.15 s, one leg lifting, the body rising a pixel with it. Crouching: the body
+		# and head drop while the feet stay.
+		var step := int(_t / 0.15) % 2 if walking else -1
 		_parts["leg_a"].position.y = -1 if step == 0 else 0
 		_parts["leg_b"].position.y = -1 if step == 1 else 0
-		_parts["stand_body"].position.y = -1 if step == 0 else 0
+		_parts["stand_body"].position.y = (-1 if step == 0 else 0) + round(crouch)
 		_parts["head"].position.y = NECK.y + STAND_OFFSET.y + _parts["stand_body"].position.y
 	_eyes.queue_redraw()
 
@@ -104,13 +120,13 @@ func stand() -> void:
 ## Walks along the pier to `x` (the edge is 0, home HOME_X); the tween's `finished` says when they're there.
 func walk_to(x: float) -> Tween:
 	walking = true
+	# Facing the way they go, then turning back to the water when they get there.
+	facing_left = x < position.x
 	var tw := create_tween()
 	tw.tween_property(self, "position:x", x, absf(position.x - x) / WALK_SPEED)
 	tw.tween_callback(func():
 		walking = false
-		for n in ["leg_a", "leg_b", "stand_body"]:
-			_parts[n].position.y = 0
-		_parts["head"].position = NECK + STAND_OFFSET)
+		facing_left = false)
 	return tw
 
 
@@ -123,8 +139,10 @@ func sit() -> Tween:
 	for n in ["sit_body", "shin"]:
 		_parts[n].visible = true
 	_parts["head"].position = NECK
+	_parts["stand_body"].position.y = 0
 	position = Vector2(0, -4)
 	walking = false
+	facing_left = false
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(self, "position:y", 0.5, 0.38).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	tw.chain().tween_property(self, "position:y", 0.0, 0.17)

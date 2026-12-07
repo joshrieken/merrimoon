@@ -26,7 +26,9 @@ replacement.
 | The angler (parts: legs, bodies, shin, head) | `art/angler/*.png`, rendered from prototype `TypecastWeb.Scene`; moved by `scripts/angler.gd` | AI draft | redraw as a sprite sheet |
 | Fish sprites (13, 16x12) | `art/fish/*.png`, drawn by `tools/art/fish.py` | AI draft | replace the emoji in cards, report, catches; redraw fresh from a brief, not traced |
 | Odile's portrait and poses | prototype `GameComponents.odile_face` | AI draft | |
-| Sound effects | `audio/sfx/*.ogg`, recorded from prototype hooks.js `Sfx` (26 sounds) | AI draft | to be replaced by new recordings |
+| Opening art (space layers, the big ark, the shuttle) | `art/opening/*.png`, rendered from prototype `TypecastWeb.Scene`; motion from its style.css in `data/opening.json` | AI draft | redraw |
+| Opening text ("In a galaxy", "a considerable distance away...", Begin, Launch shuttle, the skip hint) | `scripts/opening.gd`, copied from the prototype | AI draft | |
+| Sound effects | `audio/sfx/*.ogg`, recorded from prototype hooks.js `Sfx` (32 sounds and the space hum, `tools/port/sfx.js`) | AI draft | to be replaced by new recordings |
 | Music | `audio/music/*.ogg` (7 songs in rotation) and `audio/music/trial/` (4 trial songs), recorded from prototype hooks.js `Music` | AI draft | new recorded pieces (PORT.md) |
 | Fonts | `fonts/` | third party (OFL) | not AI; credit in README |
 | Store page (text, capsule art, trailer) | Steam | not made | |

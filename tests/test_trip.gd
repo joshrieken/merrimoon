@@ -168,3 +168,22 @@ func test_the_opening_keyframes_play_as_a_browser_would():
 	var mid := Keyframes.value("shuttle-hatch", "opacity", 0.3472)
 	assert_true(mid > 0.0 and mid < 1.0, "the hatch fades open")
 	assert_almost_eq(Keyframes.value("disembark-face", "sx", 0.5), -1.0, 0.001, "facing the way they walk")
+
+
+func test_the_opening_plays_once_for_a_new_save_and_not_for_an_old_one():
+	assert_false(Save.fresh()["opened"], "a new save opens in space")
+	Save.path = "user://test_save.json"
+	var f := FileAccess.open(Save.path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": Save.VERSION, "trips": 3}))
+	f.close()
+	Save.load_save()
+	assert_true(Save.data["opened"], "someone who has fished has seen it")
+	Save.reset()
+	Save.path = "user://save.json"
+	Save.load_save()
+
+
+func test_the_opening_eases_as_the_prototype():
+	assert_almost_eq(Opening._ease(0.25), 0.125, 0.0001)
+	assert_almost_eq(Opening._ease(0.75), 0.875, 0.0001)
+	assert_almost_eq(Opening._ease(1.0), 1.0, 0.0001)
