@@ -291,7 +291,7 @@ func _switch_on(k: float) -> void:
 
 func _load_line() -> void:
 	var line: String = lines[idx]
-	var tag := _tag(line)
+	var tag := Odile.tag(line)
 	_segs = _segments(line)
 	_plain = ""
 	_marks = []
@@ -329,22 +329,6 @@ func _load_line() -> void:
 	_back.position.x = _next.position.x - 4 - _back.size.x
 
 
-## A line's tag (`{mood emoji !react}`): its mood, emoji and the angler's reaction.
-static func _tag(line: String) -> Dictionary:
-	var out := {"mood": "", "emote": "", "react": ""}
-	var m := RegEx.create_from_string("^\\{([^}]*)\\}\\s*").search(line)
-	if m == null:
-		return out
-	for p in m.get_string(1).split(" ", false):
-		if p.begins_with("!"):
-			out["react"] = p.substr(1)
-		elif RegEx.create_from_string("^\\w+$").search(p):
-			out["mood"] = p
-		else:
-			out["emote"] = p
-	return out
-
-
 ## The line in pieces, each with its look (GameComponents.odile_segments): plain, hl (*gold*), u (_under_),
 ## wave (~x~), shake (^x^), aqua (=x=, the mission), and mood-x for a mood change partway (`{sad}`).
 static func _segments(line: String) -> Array:
@@ -380,7 +364,7 @@ static func _segments(line: String) -> Array:
 ## stopped.
 func _mood() -> void:
 	_angler.unreact()
-	var tag := _tag(lines[idx])
+	var tag := Odile.tag(lines[idx])
 	_face.laugh = "shut" if randf() < 0.5 else "open"
 	_face.mood = tag["mood"]
 	_mood_back = _t + 2.6 if tag["mood"] == "laugh" else -1.0
@@ -437,8 +421,8 @@ func _finish() -> void:
 	_face.mouth = ""
 	if not _reacted:
 		_reacted = true
-		_angler.react(_tag(lines[idx])["react"])
-	var r := 1.0 if _tag(lines[idx])["mood"] != "" else randf()
+		_angler.react(Odile.tag(lines[idx])["react"])
+	var r := 1.0 if Odile.tag(lines[idx])["mood"] != "" else randf()
 	if r < 0.35:
 		_face.flash_eyes("happy", 1.0)
 	elif r < 0.55:

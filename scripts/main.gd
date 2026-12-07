@@ -38,7 +38,6 @@ var _recast := 1.0
 var _plop := -1.0
 ## The passage box's flash when a fish is landed, its rarity's color (style.css land-flash).
 var _land_flash: Panel
-var notes_queue: Array = []
 var guiding := false
 var slip_ms := -1
 var tick_left := 0.0
@@ -71,8 +70,13 @@ var _spares: Label
 var _skills: HBoxContainer
 ## WPM, accuracy and fish so far (the prototype's trip hud).
 var _stats: Label
-## Before the countdown: Odile's notes are being read.
-var _briefing := false
+## Odile's briefing note before the countdown (hooks.js briefing): her face, an emote, her lines for a first
+## visit, "Press any key to start".
+var _brief: PanelContainer
+var _brief_face: OdileFace
+var _brief_emote: Label
+var _brief_text: RichTextLabel
+var _brief_at := 0
 var _cast_target := Vector2.ZERO
 ## The countdown over the passage (the prototype's .countdown): a dark veil and a big gold number.
 var _count_box: ColorRect
@@ -590,20 +594,59 @@ func _cast() -> void:
 	_paint_tension()
 	await angler.sit().finished
 	angler.stow_rod()
-	notes_queue = []
 	# Her first-visit notes before the countdown, as the prototype's briefing: the start, the bite, the line tightening.
+	var lines: Array = []
 	for k in ["start", "bite", "tight"]:
 		if trip.notes.has(k):
-			notes_queue.append(trip.notes[k])
+			lines.append(trip.notes[k])
 	guiding = int(Save.data["trips"]) == 0
-	_briefing = true
-	_next_note()
+	if lines.is_empty():
+		_countdown()
+	else:
+		_show_brief(lines)
+
+
+## All her lines in one note under the passage, her face in the mood of the first, the first emote among them
+## popping beside it; a key or a click starts the countdown, but not in the first 0.6 s (a key still held from
+## before doesn't skip it unread).
+func _show_brief(lines: Array) -> void:
+	var mood := String(Odile.tag(lines[0])["mood"])
+	var emote := ""
+	for l in lines:
+		if emote == "":
+			emote = Odile.tag(l)["emote"]
+	_brief_face.mood = mood if mood != "" else "happy"
+	_brief_face.laugh = "shut" if randf() < 0.5 else "open"
+	_brief_emote.text = emote
+	var said := PackedStringArray()
+	for l in lines:
+		# (The emoji stays with the face, not in the words.)
+		said.append(Odile.markup(RegEx.create_from_string("^\\{[^}]*\\}\\s*").sub(l, "")))
+	_brief_text.text = "[color=#%s]Odile[/color]  %s  [i][color=#%s]Press any key to start[/color][/i]" % [
+		C_GOLD.to_html(false), " ".join(said), Palette.FRAME_DIM.to_html(false)]
+	_brief.position = Vector2(_passage_box.position.x, _passage_box.position.y + _passage_box.size.y + 4)
+	_brief.modulate.a = 0.0
+	_brief.size = Vector2.ZERO
+	_brief.visible = true
+	create_tween().tween_property(_brief, "modulate:a", 1.0, 0.3)
+	_brief_emote.scale = Vector2.ZERO
+	create_tween().tween_property(_brief_emote, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_brief_at = Time.get_ticks_msec()
+	_note_up = true
+	Sfx.play("blip")
+
+
+func _end_brief() -> void:
+	_note_up = false
+	var tw := create_tween()
+	tw.tween_property(_brief, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(func(): _brief.visible = false)
+	_countdown()
 
 
 ## 3, 2, 1 over the passage, a tick each (0.8 s apart); the rod comes out as it starts and the cast goes as "1"
 ## ends, so the bobber lands on the water as the trip begins.
 func _countdown() -> void:
-	_briefing = false
 	_tip.visible = false
 	angler.ready_rod()
 	_count_box.visible = true
@@ -655,23 +698,16 @@ func _setup_fight() -> void:
 func _begin_trip() -> void:
 	state = State.TRIP
 	angler.on_trip = true
-	_next_note()
+	_show_guide()
 	_paint_passage()
 	_paint_tension()
 
 
-func _next_note() -> void:
-	_note_up = not notes_queue.is_empty()
-	if notes_queue.is_empty() and _briefing:
-		_countdown()
-		return
-	if notes_queue.is_empty():
-		_tip.visible = guiding
-		if guiding:
-			_tip_text.text = "[center]Type the [color=#%s]glowing letter[/color] to reel. Keep going, word by word.[/center]" % C_GOLD.to_html(false)
-		return
-	_tip.visible = true
-	_tip_text.text = "[color=#%s]Odile[/color]  %s\n[color=#%s]Press any key[/color]" % [C_GOLD.to_html(false), Odile.markup(notes_queue.pop_front()), Palette.FRAME_DIM.to_html(false)]
+## On the very first trip, the guide tip under the passage until the first few letters are in.
+func _show_guide() -> void:
+	_tip.visible = guiding
+	if guiding:
+		_tip_text.text = "[center]Type the [color=#%s]glowing letter[/color] to reel. Keep going, word by word.[/center]" % C_GOLD.to_html(false)
 
 
 func _now() -> int:
@@ -681,16 +717,20 @@ func _now() -> int:
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		return
-	if state == State.CASTING and _note_up and event is InputEventKey and event.pressed and not event.echo:
-		get_viewport().set_input_as_handled()
-		_next_note()
+	if state == State.CASTING and _note_up:
+		var press := false
+		if event is InputEventKey and event.pressed and not event.echo:
+			press = not (event.keycode in [KEY_SHIFT, KEY_META, KEY_CTRL, KEY_ALT, KEY_TAB])
+		elif event is InputEventMouseButton:
+			press = event.pressed
+		if press:
+			get_viewport().set_input_as_handled()
+			if Time.get_ticks_msec() - _brief_at >= 600:
+				_end_brief()
 		return
 	if state != State.TRIP or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	get_viewport().set_input_as_handled()
-	if _note_up:
-		_next_note()
-		return
 	# Skill keys: [ ] \\ by position (never in a passage, so never typing), or Alt+1/2/3.
 	var k: int = SKILL_KEYS.find(event.physical_keycode) if not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed) else -1
 	if k < 0 and event.alt_pressed and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_3:
@@ -1269,8 +1309,8 @@ func _count_up(n: Label, to: int, pre: String, suf: String) -> void:
 func _leave_trip() -> void:
 	fight = null
 	trip = null
-	notes_queue = []
 	_note_up = false
+	_brief.visible = false
 	guiding = false
 	line_out = false
 	_passage_box.visible = false
@@ -1415,6 +1455,32 @@ func _build_ui() -> void:
 	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_count_box.add_child(_count)
+
+	_brief = PanelContainer.new()
+	_brief.custom_minimum_size = Vector2(304, 0)
+	_brief.visible = false
+	var bh := HBoxContainer.new()
+	bh.add_theme_constant_override("separation", 4)
+	_brief.add_child(bh)
+	var fbox := Control.new()
+	fbox.custom_minimum_size = Vector2(OdileFace.SIZE, OdileFace.SIZE)
+	fbox.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	bh.add_child(fbox)
+	_brief_face = OdileFace.new()
+	fbox.add_child(_brief_face)
+	_brief_emote = _label("", 10, Palette.INK)
+	_brief_emote.position = Vector2(OdileFace.SIZE - 8, OdileFace.SIZE - 8)
+	fbox.add_child(_brief_emote)
+	_brief_text = RichTextLabel.new()
+	_brief_text.bbcode_enabled = true
+	_brief_text.fit_content = true
+	_brief_text.scroll_active = false
+	# Its width given (304, less the face and the margins), so it wraps to its true height from the first layout.
+	_brief_text.custom_minimum_size = Vector2(304 - 8 - OdileFace.SIZE - 4, 0)
+	_brief_text.add_theme_font_size_override("normal_font_size", 10)
+	_brief_text.add_theme_font_size_override("italics_font_size", 10)
+	bh.add_child(_brief_text)
+	_ui.add_child(_brief)
 
 	_tip = PanelContainer.new()
 	_tip.position = Vector2(40, 140)
