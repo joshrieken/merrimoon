@@ -106,6 +106,8 @@ func _ready() -> void:
 	main.move_child(_light, main.get_children().find(main._layer["ark"]) + 1)
 	_build_shuttle()
 	_build_ui()
+	# Out in space the lake isn't heard yet.
+	Ambience.begin(0.0)
 	_hum = AudioStreamPlayer.new()
 	_hum.stream = load("res://audio/sfx/spaceHum.ogg")
 	_hum.stream.loop = true
@@ -173,7 +175,8 @@ func _on_begin() -> void:
 	_cue(STARS, func():
 		_show_line()
 		_hint_k = 0.001)
-	# The lake's sounds would come up here; the hum gives way through the second half of the way down.
+	# The lake's sounds come up on the way down (hooks.js ambientTo), and the hum gives way through the second half.
+	_cue(PAN_AT, func(): Ambience.to(Ambience.FULL, PAN, PAN * 0.35))
 	_cue(PAN_AT + PAN * 0.3, func(): create_tween().tween_property(_hum, "volume_db", -60.0, PAN * 0.8))
 
 
@@ -265,6 +268,7 @@ func _end_space(skipped: bool) -> void:
 	_ark.visible = false
 	main._layer["ark"].visible = true
 	create_tween().tween_property(_hum, "volume_db", -60.0, 0.6 if skipped else 2.0)
+	Ambience.to(Ambience.FULL, 1.0 if skipped else 2.0)
 	for l in _lines:
 		create_tween().tween_property(l, "modulate:a", 0.0, 0.5)
 	_hint_k = 0.0

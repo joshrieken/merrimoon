@@ -66,7 +66,7 @@ func build(base: Theme) -> void:
 		Settings.set_fullscreen(not Settings.fullscreen)
 		_label_full())
 	for bus in Settings.BUSES:
-		_pips({"Master": "Volume", "Sfx": "Sounds"}.get(bus, bus), bus)
+		_pips({"Master": "Volume", "Sfx": "Sounds", "Ambience": "Around the lake"}.get(bus, bus), bus)
 	if OS.has_feature("pc"):
 		_button("Quit", func(): get_tree().quit())
 	_panel.resized.connect(func(): _panel.position = ((Vector2(320, 180) - _panel.size) / 2).round())
@@ -116,7 +116,7 @@ func _draw_cursor() -> void:
 
 
 func _label_full() -> void:
-	_full.text = "Fullscreen    %s" % ("On" if Settings.fullscreen else "Off")
+	_full.text = "Fullscreen      %s" % ("On" if Settings.fullscreen else "Off")
 
 
 func _button(text: String, on_press: Callable) -> Button:
@@ -146,7 +146,7 @@ func _pips(text: String, bus: String) -> void:
 class Pips extends Control:
 	signal changed(value: int)
 	const PIP := Vector2(4, 5)
-	const LEFT := 58.0
+	const LEFT := 80.0
 	var label := ""
 	var value := 10
 

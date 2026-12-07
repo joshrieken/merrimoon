@@ -137,6 +137,7 @@ func _ready() -> void:
 	if OS.is_debug_build():
 		add_child(DebugOverlay.new(self))
 	_dress_spot()
+	Ambience.set_spot(int(spot["id"]))
 	home = Home.new(self)
 	add_child(home)
 	home.call_odile.connect(func(): _start_call("main"))
@@ -150,6 +151,7 @@ func _ready() -> void:
 		add_child(opening)
 	else:
 		Music.begin()
+		Ambience.begin()
 		_after_opening()
 
 
@@ -314,6 +316,7 @@ func open_map() -> void:
 ## Fishing at another spot: its look on the lake, its patches; remembered in the save.
 func set_spot(id: int) -> void:
 	spot = GameData.spot(id)
+	Ambience.set_spot(id)
 	Save.data["spot"] = id
 	Save.write()
 	_dress_spot()

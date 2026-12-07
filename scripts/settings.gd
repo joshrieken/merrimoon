@@ -5,12 +5,12 @@ extends Node
 
 const PATH := "user://settings.cfg"
 ## Volume sliders by bus, 0-100, heard on a square curve so the middle sounds like the middle (as the prototype).
-## The audio buses (PORT.md): Music, Sfx, and Ambience and Voice, which go through Sfx so the Sounds slider
-## covers them until they get sliders of their own.
-const BUSES := ["Master", "Music", "Sfx"]
-const SENDS := {"Music": "Master", "Sfx": "Master", "Ambience": "Sfx", "Voice": "Sfx"}
+## The audio buses (PORT.md): Music, Sfx, Ambience (the night around the lake), and Voice, which goes through Sfx
+## so the Sounds slider covers it until it gets a slider of its own.
+const BUSES := ["Master", "Music", "Sfx", "Ambience"]
+const SENDS := {"Music": "Master", "Sfx": "Master", "Ambience": "Master", "Voice": "Sfx"}
 
-var volume := {"Master": 80, "Music": 70, "Sfx": 100}
+var volume := {"Master": 80, "Music": 70, "Sfx": 100, "Ambience": 100}
 var fullscreen := false
 
 

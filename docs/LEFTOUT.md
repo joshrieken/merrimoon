@@ -6,7 +6,7 @@ Godot side is merrimoon/scripts or screens. Every item below was grepped in Godo
 
 ## Top 10 (most noticeable first)
 ~~1. Idle moves of the standing angler: stretch, shuffle, stargaze + streak, bucket peek, toss/stone skim, hands clasped/rub, plus the five cloak bits (fish peeks out, moth to lantern, biscuit, airing the cloak, checking the comm). Only blink exists. [large]~~ (done)
-2. Night ambience (breeze, pines, crickets, frog, owl; birds by day) under/between the music. Godot has only the opening's space hum. [large]
+~~2. Night ambience (breeze, pines, crickets, frog, owl; birds by day) under/between the music. Godot has only the opening's space hum. [large]~~ (done: recorded night loops, calm and open; no day birds, the game is night)
 ~~3. Trip countdown 3-2-1 with "count" sound, rod stowed/readied, cast on "1" (H:3326, 3220-3258). Godot casts, then you type at once. [medium]~~ (done)
 ~~4. Live trip counters WPM / Accuracy / Fish (trip_live.ex:150-153). Godot shows only passage, Line meter, Spares. [small]~~ (done)
 ~~5. Report: SUCCESS!/OUT OF LINE! banner, count-up of each number with "tick" sound, total XP row, "Your pace: N words a minute (up from M)", "Level N!" line (H:4286-4357, L/trip_live.ex:200-310). Godot report is static text; level-up is only a sound. [medium]~~ (done; the body scrolls when it would be taller than the screen)
@@ -64,7 +64,7 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 - Web Sfx names never played in Godot: count (countdown), idle* (12), pokeRustle/pokeRoar (spot scenes, not home). All have .ogg already except hatch/ramp (missing both file and effect). [small each]
 - Music ducks a little under every sound (H:752). Godot music does not duck. [small]
 - Music on/off switch and "Next song" with the name playing (layouts.ex:59-90). Godot: volumes only in menu.gd. [small]
-- Ambience volume slider (the night around the lake); Godot has an Ambience bus but no ambience. [small, with Top 10 #2]
+- ~~Ambience volume slider (the night around the lake); Godot has an Ambience bus but no ambience. [small, with Top 10 #2]~~ (done)
 
 ## Menu
 - Start over (with the fade to dark, Dialog H:4967-4985). Godot menu: Resume, Leave trip, Tune, Fullscreen, volumes, Quit. [small] (maybe deliberate: save reset)

@@ -27,6 +27,11 @@ func _ready() -> void:
 	add_child(_rest)
 
 
+## Whether a song is playing (not resting between songs, not stopped).
+func playing() -> bool:
+	return _player.playing
+
+
 ## Starts the music (once; later calls do nothing while it plays or rests).
 func begin() -> void:
 	if _player.playing or not _rest.is_stopped():
