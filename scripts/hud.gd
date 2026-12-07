@@ -160,7 +160,7 @@ func _draw_purse() -> void:
 	_purse.draw_rect(Rect2(x + 3, 5, 2, 3), Color("ef7d57"))
 	_purse.draw_rect(Rect2(x + 1, 7, 4, 1), Color("ef7d57"))
 	x += 7
-	var g := "$%d" % int(_shown_gold)
+	var g := Fmt.coins(int(_shown_gold))
 	shadow.call(g, Vector2(x, 9), 11, GOLD)
 	x += font.get_string_size(g, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 5
 	if level > 1:

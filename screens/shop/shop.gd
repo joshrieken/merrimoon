@@ -50,7 +50,7 @@ func _slot(u: Dictionary) -> Control:
 	col.add_child(label(desc, 10, DIM))
 	if cost >= 0:
 		var buy := Button.new()
-		buy.text = "Buy · $%d" % cost
+		buy.text = "Buy · " + Fmt.coins(cost)
 		buy.disabled = int(Save.data["gold"]) < cost
 		buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		buy.add_theme_color_override("font_color", GOLD)

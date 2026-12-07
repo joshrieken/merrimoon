@@ -19,7 +19,7 @@ func build() -> void:
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(h)
 	var all := Button.new()
-	all.text = "Sell everything · $%d" % Purse.bag_worth(Save.data)
+	all.text = "Sell everything · " + Fmt.coins(Purse.bag_worth(Save.data))
 	all.add_theme_color_override("font_color", GOLD)
 	all.pressed.connect(_sell.bind(""))
 	bar.add_child(all)
@@ -34,7 +34,7 @@ func build() -> void:
 		row.add_child(name)
 		row.add_child(label("x %d" % int(inv[f]), 10, DIM))
 		var one := Button.new()
-		one.text = "Sell one · $%d" % Rules.sell_price(f, level)
+		one.text = "Sell one · " + Fmt.coins(Rules.sell_price(f, level))
 		one.pressed.connect(_sell.bind(f))
 		row.add_child(one)
 		body.add_child(row)

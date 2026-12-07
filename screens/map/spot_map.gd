@@ -216,7 +216,7 @@ func _build_card(s: Dictionary) -> PanelContainer:
 				before = x
 		col.add_child(_note("A star at %s opens this." % before.get("name", "the spot before")))
 	else:
-		col.add_child(_note("Needs a permit: $%d." % int(s["permit"])))
+		col.add_child(_note("Needs a permit: %s." % Fmt.coins(int(s["permit"]))))
 	return card
 
 

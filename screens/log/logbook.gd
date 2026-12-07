@@ -13,7 +13,7 @@ func build() -> void:
 	var stats := HBoxContainer.new()
 	stats.add_theme_constant_override("separation", 10)
 	for st in [["Trips", str(int(d["trips"]))], ["Fish landed", str(int(d["fish_caught"]))],
-			["Money made", "$%d" % int(d.get("money_earned", 0))], ["Best WPM", str(int(d["best_wpm"]))]]:
+			["Money made", Fmt.coins(int(d.get("money_earned", 0)))], ["Best WPM", str(int(d["best_wpm"]))]]:
 		var c := VBoxContainer.new()
 		c.add_theme_constant_override("separation", -2)
 		c.add_child(label(st[0], 10, DIM))

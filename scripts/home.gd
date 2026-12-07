@@ -357,7 +357,7 @@ func _cast_step(delta: float) -> void:
 		Sfx.play("pokeDrop" if c["kind"] == "junk" else "catch")
 		var txt := "%s %s" % [c["icon"], c["name"]]
 		if c.has("lb"):
-			txt += " %s lb" % str(c["lb"])
+			txt += " " + Fmt.lb(float(c["lb"]))
 		_label = {"text": txt, "at": _tip() + Vector2(0, -4), "t": _t, "junk": c["kind"] == "junk"}
 	if _cast_t >= 3.6:
 		_cast_t = -1.0

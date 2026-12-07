@@ -720,7 +720,7 @@ func _float_fish(fish: Dictionary) -> void:
 	Sfx.play("catchLand", 0.9)
 	if fish["rarity"] != "common":
 		Sfx.play(fish["rarity"], 0.25)
-	_float_text("%s, %s lb" % [fish["name"], str(fish["lb"])], C_GOLD, fish["name"])
+	_float_text("%s, %s" % [fish["name"], Fmt.lb(float(fish["lb"]))], C_GOLD, fish["name"])
 
 
 func _float_text(text: String, color: String, fish_name := "") -> void:
@@ -847,7 +847,7 @@ func _show_report(score: Dictionary) -> void:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 3)
 		line.add_child(_fish_icon(c["name"]))
-		line.add_child(_label("%s  %s lb" % [c["name"], str(c["lb"])], 10, "eeebff"))
+		line.add_child(_label("%s  %s" % [c["name"], Fmt.lb(float(c["lb"]))], 10, "eeebff"))
 		bucket.add_child(line)
 	box.add_child(bucket)
 	var xp := HFlowContainer.new()
