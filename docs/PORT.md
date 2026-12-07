@@ -172,7 +172,7 @@ It's done when the owner plays it and it feels at least as good as the web game'
    the first two path spots, the shop, the bag, the log. Last, before the playtest build: a left-out check
    (go through the prototype's demo screen by screen, its STORY.md, CHANGELOG and hooks.js effects, and list
    anything the port dropped: small touches like idle moves, sounds, Odile's reactions, first-visit notes,
-   keyboard paths) and a polish pass (PROCESS.md pass 6) over the whole demo. Steam page and a playtest build.
+   keyboard paths; the list found is `docs/LEFTOUT.md`) and a polish pass (PROCESS.md pass 6) over the whole demo. Steam page and a playtest build.
 2. **The rest of Stillglass**, and mastery (every goal and every fish at a spot).
 3. **Online**: cloud saves, leaderboards, sign-in.
 4. **Steam release** of the demo, then the full game as planets and spots are built (WORLDS.md).
