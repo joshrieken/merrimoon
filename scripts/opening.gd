@@ -483,6 +483,7 @@ func _build_ui() -> void:
 	_ui.size = Vector2(320, 180)
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_ui)
+	Screen.attach(layer)
 	_cone = Node2D.new()
 	_cone.draw.connect(_draw_cone)
 	main.add_child(_cone)

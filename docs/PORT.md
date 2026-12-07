@@ -38,8 +38,16 @@ change their mind.
 - **Accessibility baseline**: reduced motion, no flashing, remappable keys, a slower-pace option,
   colorblind-safe patch and fish colors.
 - **Audio buses**: Master, then Music, Sfx, Ambience and Voice (Odile's blips), each with its own volume.
-- **16:10 screens** (Steam Deck 1280x800): the view grows to 320x200, showing more sky and water; the UI is
-  pinned to the edges, no black bars. Spot art layers are 200 tall, the 320x180 frame centered in them.
+- **Every screen shape, no black bars** (owner, 2026-12-07: "everything fits on 1 screen, no scrolling unless
+  it's absolutely necessary, all screen sizes, mobile too"). Stretch aspect "expand": the 320x180 picture scales
+  by whole steps and the view grows past it one way (16:10 Steam Deck 320x200, 4:3 tablets 320x240, 20:9 phones
+  390x180). The `Screen` autoload says where the picture sits (`Screen.frame`: centered across, on the bottom
+  edge, so a taller screen shows more sky and the water and dock stay down); screens laid out at 320x180 sit on
+  it (`Screen.attach`), veils cover the whole view (`Screen.cover`), the HUD, menu and pages use the whole view,
+  and lists scroll only when even that can't fit (the report and pages grow first). Until the art is drawn wider,
+  the lake layers carry their edge pixels on (the sky above filled with the back's top color, the stars mirrored
+  up). Next: a portrait layout for phones (picture on top, the passage and menus below) and the on-screen
+  keyboard (layout above it): landscape with a phone keyboard up leaves ~190 points, too thin.
 - **Godot owns `data/`** from now on: edited here, no more `mix typecast.export`.
 - **Passages are plain ASCII**: curly quotes and dashes normalized on load, no accented letters (any keyboard
   layout can type them).

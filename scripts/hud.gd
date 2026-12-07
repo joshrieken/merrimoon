@@ -131,9 +131,11 @@ func _init() -> void:
 func _ready() -> void:
 	_ui = Control.new()
 	_ui.theme = UiTheme.make()
-	_ui.size = Vector2(320, 180)
+	# The whole view: the purse in its top left corner, the dock centered on its bottom edge.
+	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ui)
+	Screen.changed.connect(_place_dock)
 	_purse = Control.new()
 	_purse.position = Vector2(4, 3)
 	_purse.size = Vector2(200, 12)
@@ -188,8 +190,12 @@ func show_for(on_lake: bool, on_page: bool) -> void:
 			# (Not with reduced motion: style.css .dock a.fresh.)
 			if Settings.motion_ok():
 				_pop(id)
+	_place_dock()
+
+
+func _place_dock() -> void:
 	_dock.reset_size()
-	_dock.position = Vector2(round(160 - _dock.size.x / 2.0), 180 - 25)
+	_dock.position = Vector2(round(Screen.size.x / 2.0 - _dock.size.x / 2.0), Screen.size.y - 25)
 
 
 func _tile_open(id: String) -> bool:

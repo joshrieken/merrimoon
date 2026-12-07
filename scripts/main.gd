@@ -29,6 +29,9 @@ var line_out := false
 ## Fish coming up on the line out of the water and over into the bucket (hooks.js reelIn): each {t, dur, w, col,
 ## from}; the newest has the line.
 var _flights: Array = []
+var _sky: Node2D
+var _stars_up: Sprite2D
+var _sky_color := Palette.SHADOW
 ## Drops thrown up at the bobber: the drops as a fish leaves the water, the splash (style.css drop, splash).
 var _drops: Array = []
 ## The quick cast back out after a catch: how far along (1 = the bobber is on the water).
@@ -91,6 +94,11 @@ func _ready() -> void:
 		s.centered = false
 		add_child(s)
 		_layer[name] = s
+	_sky = Node2D.new()
+	_sky.draw.connect(_draw_sky)
+	add_child(_sky)
+	# Over the back (its fill sits above the picture, where the back isn't), under the stars.
+	move_child(_sky, _layer["back"].get_index() + 1)
 	# The lily pads, over the water and under its shimmer: each bobs on its own slow swell.
 	_lilies = Node2D.new()
 	_lilies.draw.connect(_draw_lilies)
@@ -118,6 +126,10 @@ func _ready() -> void:
 	camera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
 	add_child(camera)
 	camera.make_current()
+	# The picture sits on Screen.frame; past it the back's edge pixels carry on, so a wide or tall screen shows
+	# more sky and water instead of bars (until the art is drawn wider).
+	_fit_screen()
+	Screen.changed.connect(_fit_screen)
 	_build_ui()
 	hud = Hud.new()
 	hud.pressed.connect(_on_dock)
@@ -322,8 +334,70 @@ func _dress_spot() -> void:
 	var id := int(spot["id"])
 	var own := "res://art/stillglass/back_%d.png" % id
 	_layer["back"].texture = load(own if ResourceLoader.exists(own) else "res://art/stillglass/back.png")
+	_sky_color = _top_color(_layer["back"].texture)
+	_sky.queue_redraw()
 	_features.spot_id = id
 	_features.queue_redraw()
+
+
+## The lake on the screen: the camera puts the picture on Screen.frame and the layers cover the whole view, until
+## the art is drawn wider: the back's edge columns carried on sideways, the sky above it filled with the color of
+## its top row (its median, so the ark's beam doesn't streak up), the water and the pier carried on, the stars
+## repeated sideways and mirrored upward. The ark and the bucket stay as drawn.
+func _fit_screen() -> void:
+	camera.offset = -Screen.frame.position
+	var r := Screen.rect()
+	for name: String in ["back", "stars", "shimmer", "pier"]:
+		var s: Sprite2D = _layer[name]
+		s.region_enabled = true
+		var sideways := name == "back" or name == "stars"
+		s.region_rect = Rect2(r.position.x, 0, r.size.x, 180) if sideways else r
+		s.position = s.region_rect.position
+		s.texture_repeat = (
+			CanvasItem.TEXTURE_REPEAT_ENABLED if name == "stars" else CanvasItem.TEXTURE_REPEAT_DISABLED
+		)
+	# The stars over a taller screen: their field mirrored upward (a child, so it twinkles with them).
+	var stars: Sprite2D = _layer["stars"]
+	if _stars_up == null:
+		_stars_up = Sprite2D.new()
+		_stars_up.texture = stars.texture
+		_stars_up.centered = false
+		_stars_up.flip_v = true
+		_stars_up.region_enabled = true
+		_stars_up.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		stars.add_child(_stars_up)
+	var up := -r.position.y
+	_stars_up.visible = up > 0.0
+	_stars_up.region_rect = Rect2(r.position.x, 0, r.size.x, up)
+	_stars_up.position = Vector2(0, -up)
+	_sky.queue_redraw()
+
+
+## The sky over the back on a taller screen, and the back's top fading into it.
+func _draw_sky() -> void:
+	var r := Screen.rect()
+	if r.position.y < 0.0:
+		_sky.draw_rect(Rect2(r.position.x, r.position.y, r.size.x, -r.position.y), _sky_color)
+		# The back's top fades into it, so no edge shows.
+		var x0 := r.position.x
+		var x1 := r.end.x
+		var clear := Color(_sky_color, 0.0)
+		_sky.draw_polygon(
+			PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, 24), Vector2(x0, 24)]),
+			PackedColorArray([_sky_color, _sky_color, clear, clear])
+		)
+
+
+## The median color of a back's top row (Rec. 601 brightness).
+static func _top_color(tex: Texture2D) -> Color:
+	var img := tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var row: Array[Color] = []
+	for x in img.get_width():
+		row.append(img.get_pixel(x, 0))
+	row.sort_custom(func(a: Color, b: Color) -> bool: return a.get_luminance() < b.get_luminance())
+	return Color(row[row.size() / 2], 1.0)
 
 
 ## Whether the lake is free for clicks and practice words: home, no call, the angler standing about.
@@ -811,6 +885,11 @@ func _input(event: InputEvent) -> void:
 func _fit_window() -> void:
 	if not OS.has_feature("pc") or DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
 		return
+	# A window sized on the command line (--resolution; test runs, small and off the screen) is left as it was put.
+	var start := DisplayServer.window_get_size()
+	var base := Vector2i(320, 180)
+	if start != base and start != Vector2i(Vector2(base) * DisplayServer.screen_get_scale()):
+		return
 	var screen := DisplayServer.window_get_current_screen()
 	var area := DisplayServer.screen_get_usable_rect(screen)
 	var scale := maxi(1, int(floor(minf(area.size.x / 320.0, area.size.y / 180.0) * 0.9)))
@@ -1149,6 +1228,7 @@ func _build_ui() -> void:
 	_ui.size = Vector2(320, 180)
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_ui)
+	Screen.attach(layer)
 
 	_go_fish = Button.new()
 	_go_fish.text = "Go fishing"

@@ -41,11 +41,12 @@ func _ready() -> void:
 	_ui.theme = UiTheme.make()
 	_ui.size = Vector2(320, 180)
 	add_child(_ui)
+	Screen.attach(self)
 	# The lake dimmed behind the window.
 	var veil := ColorRect.new()
 	veil.color = Color(Palette.VEIL, 0.45)
-	veil.size = Vector2(320, 180)
 	_ui.add_child(veil)
+	Screen.cover(veil)
 	var title := Label.new()
 	title.text = "Stillglass"
 	title.add_theme_font_size_override("font_size", 16)
@@ -128,6 +129,7 @@ func _show_odile() -> void:
 	var top := CanvasLayer.new()
 	top.layer = 6
 	add_child(top)
+	Screen.attach(top)
 	var holder := Control.new()
 	holder.theme = _ui.theme
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE

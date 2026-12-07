@@ -938,6 +938,7 @@ func _build_ui() -> void:
 	ui.size = Vector2(320, 180)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(ui)
+	Screen.attach(layer)
 	_ui = ui
 	_title = Control.new()
 	_title.size = Vector2(320, 80)

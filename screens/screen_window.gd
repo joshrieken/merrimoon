@@ -27,10 +27,11 @@ func _ready() -> void:
 	_ui.theme = UiTheme.make()
 	_ui.size = Vector2(320, 180)
 	add_child(_ui)
+	Screen.attach(self)
 	var veil := ColorRect.new()
 	veil.color = Color(Palette.VEIL, 0.45)
-	veil.size = Vector2(320, 180)
 	_ui.add_child(veil)
+	Screen.cover(veil)
 	var head := Label.new()
 	head.text = title
 	head.add_theme_font_size_override("font_size", 16)
@@ -38,7 +39,6 @@ func _ready() -> void:
 	head.add_theme_constant_override("shadow_offset_x", 1)
 	head.add_theme_constant_override("shadow_offset_y", 1)
 	# Under the purse, as the prototype's page title sits under its top row.
-	head.position = Vector2(10, 12)
 	_ui.add_child(head)
 	var x := Button.new()
 	x.text = "x"
@@ -46,11 +46,19 @@ func _ready() -> void:
 	x.focus_mode = Control.FOCUS_NONE
 	x.pressed.connect(close)
 	_ui.add_child(x)
-	x.position = Vector2(300, 15)
 	var panel := PanelContainer.new()
-	panel.position = Vector2(10, 31)
-	panel.size = Vector2(300, 121)
 	_ui.add_child(panel)
+	# The whole view: the title under the purse, x in the top right corner, the list down to just over the dock
+	# (a bigger screen shows more of it before it scrolls).
+	Screen.follow(
+		panel,
+		func() -> void:
+			var r := Screen.rect()
+			head.position = r.position + Vector2(10, 12)
+			x.position = Vector2(r.end.x - 20, r.position.y + 15)
+			panel.position = r.position + Vector2(10, 31)
+			panel.size = r.size - Vector2(20, 31 + 28)
+	)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel.add_child(_scroll)

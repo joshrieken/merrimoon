@@ -619,6 +619,7 @@ func _build() -> void:
 	_ui.size = Vector2(320, 180)
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ui)
+	Screen.attach(self)
 	var font: Font = main._theme.default_font
 	# The panel: as tall as her longest line at this width, so the buttons never move between lines.
 	var tallest := 0.0

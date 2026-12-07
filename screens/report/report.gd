@@ -46,8 +46,8 @@ func show_score(score: Dictionary) -> void:
 	head.add_theme_constant_override("separation", 8)
 	head.add_child(UiBits.label(tr("Passage cleared") if cleared else tr("Every spare line broke"), 10, Palette.DIM))
 	box.add_child(head)
-	# What's between the head and the button scrolls when the report would be taller than the screen (as the
-	# prototype's report-body).
+	# What's between the head and the button scrolls only when the report would be taller than the screen (as the
+	# prototype's report-body); a taller screen gives it more room first.
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
@@ -166,11 +166,12 @@ func show_score(score: Dictionary) -> void:
 	visible = true
 	await get_tree().process_frame
 	var inner := body.get_combined_minimum_size()
-	var room := 176.0 - (get_combined_minimum_size().y - scroll.get_combined_minimum_size().y)
+	var room := Screen.size.y - 4.0 - (get_combined_minimum_size().y - scroll.get_combined_minimum_size().y)
 	scroll.custom_minimum_size = Vector2(inner.x, minf(inner.y, room))
 	reset_size()
 	await get_tree().process_frame
-	var at := ((Vector2(320, 180) - size) / 2.0).round()
+	# Centered on the whole view (its layer sits on the picture's frame).
+	var at := (Screen.rect().position + (Screen.size - size) / 2.0).round()
 	# Reduced motion: all of it at once, faded in (hooks.js Report: finish()).
 	var still := not Settings.motion_ok()
 	if still:
@@ -302,5 +303,5 @@ func _demo_done() -> void:
 	get_parent().add_child(card)
 	card.reset_size()
 	await get_tree().process_frame
-	card.position = ((Vector2(320, 180) - card.size) / 2.0).round()
+	card.position = (Screen.rect().position + (Screen.size - card.size) / 2.0).round()
 	keep.grab_focus()

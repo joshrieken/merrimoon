@@ -8,7 +8,11 @@ The web prototype and the future online server live in `../typecast` (Phoenix; i
 `DEVELOPING.md` hold what the prototype taught). Port from it; don't add features there.
 
 Rules for this repo:
-- **The look**: 320x180 viewport, integer scaling, nearest filtering, pixel snapping (`project.godot`). Pixel art
+- **The look**: 320x180 viewport, integer scaling, nearest filtering, pixel snapping (`project.godot`). Any screen
+  shape, no black bars (stretch aspect expand; PORT.md "Every screen shape"): `Screen.frame` is where the 320x180
+  picture sits; a layer laid out at 320x180 calls `Screen.attach(layer)`, a veil `Screen.cover(control)`, anything
+  pinned to the real edges uses `Screen.size`/`Screen.rect()` and `Screen.follow()`. Never assume the view is
+  320x180, and fit before scrolling. Pixel art
   only, on a 16 px grid (8 px for UI; PROCESS.md "The pixel grid"), the palette and moon energy in STORY.md. Text is VT323 throughout (`UiTheme.font()`, ligatures off; the owner picked it over
   Pixelify Sans, unreadable at 320x180), at 10 or 11. Fonts are in `fonts/` (OFL, licenses beside them).
 - **How it's built** (PORT.md "how the game is built", 2026-12-07): one scene per screen, the `Palette` names
@@ -34,7 +38,10 @@ Rules for this repo:
   prototype's `mix typecast.export` is retired). Passages plain ASCII. JSON numbers load as floats: `int()` them.
 - **Look at a frame**: `SHOT=/tmp/x.png /Applications/Godot.app/Contents/MacOS/Godot --path . --disable-vsync
   --audio-driver Dummy --position 9000,9000 -s tools/screenshot.gd` (a silent window off the screen: headless
-  draws nothing, and macOS draws nothing for a minimized window, so the run would hang). Every test run with a
+  draws nothing, and macOS draws nothing for a minimized window, so the run would hang). Add `--resolution 704x396`
+  (16:9), `640x400` (16:10), `640x480` (4:3) or `780x360` (20:9) to see another shape: a window sized on the command
+  line keeps its size and place; without it the game sizes the window to 90% of the screen and centers it (don't
+  use 640x360, the default size, which it would fit too). Every test run with a
   window uses those flags, so it never plays sound or covers the owner's screen. `tools/playthrough.gd` tunes the reel and plays a first
   trip by itself and saves a frame at each stage (`OUT=/dir/`, `SPEED=4` to run it four times faster, `SPOT=7` at another spot, `SKILLS=1` owning skills and using one), on its own save.
 - **Exports**: `export_presets.cfg` has Windows, macOS (universal, ad-hoc signed) and Web (no threads):

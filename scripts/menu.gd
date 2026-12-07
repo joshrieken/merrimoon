@@ -41,15 +41,20 @@ func _init() -> void:
 	visible = false
 
 
+func _center_panel() -> void:
+	_panel.position = ((Screen.size - _panel.size) / 2).round()
+
+
 func build(base: Theme) -> void:
 	# (Menu items are text, not boxes: the MenuItem variation; the cursor shows focus.)
 	var root := Control.new()
 	root.theme = base
-	root.size = Vector2(320, 180)
+	# The whole view (not the picture's frame): the menu centers on the screen.
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
 	var dim := ColorRect.new()
 	dim.color = Color(Palette.SHADOW, 0.55)
-	dim.size = Vector2(320, 180)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
 	_panel = PanelContainer.new()
 	root.add_child(_panel)
@@ -95,7 +100,8 @@ func build(base: Theme) -> void:
 	if OS.has_feature("pc"):
 		_button(tr("Quit"), func() -> void: get_tree().quit())
 	_build_access()
-	_panel.resized.connect(func() -> void: _panel.position = ((Vector2(320, 180) - _panel.size) / 2).round())
+	_panel.resized.connect(_center_panel)
+	Screen.changed.connect(_center_panel)
 	_cursor = Node2D.new()
 	_cursor.draw.connect(_draw_cursor)
 	root.add_child(_cursor)
@@ -234,7 +240,7 @@ func _ask_start_over() -> void:
 	go.pressed.connect(_start_over)
 	row.add_child(go)
 	_confirm.reset_size()
-	_confirm.position = ((Vector2(320, 180) - _confirm.size) / 2).round()
+	_confirm.position = ((Screen.size - _confirm.size) / 2).round()
 	Sfx.play("click")
 	keep.grab_focus()
 
@@ -253,7 +259,7 @@ func _start_over() -> void:
 	_confirm = null
 	var curtain := ColorRect.new()
 	curtain.color = Color(Palette.SHADOW, 0.0)
-	curtain.size = Vector2(320, 180)
+	curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_panel.get_parent().add_child(curtain)
 	Music.restart()
 	Ambience.to(0.0, 0.9)
