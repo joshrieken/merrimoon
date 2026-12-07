@@ -125,3 +125,10 @@ const LEAF := Color("4f8264")
 
 ## Stone: grey tones in the home scene and the mast tip.
 const STONE := Color("9aa2b0")
+
+## Colorblind-safe: stand-ins for the colors that tell things apart (Okabe and Ito's set, apart in lightness as
+## well as hue), used through Settings.safe() when colorblind-safe colors are on.
+const SAFE_SKY := Color("56b4e9")
+const SAFE_ORANGE := Color("e69f00")
+const SAFE_YELLOW := Color("f0e442")
+

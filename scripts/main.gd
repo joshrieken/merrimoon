@@ -86,8 +86,6 @@ var _cast_target := Vector2.ZERO
 ## The countdown over the passage (the prototype's .countdown): a dark veil and a big gold number.
 var _count_box: ColorRect
 var _count: Label
-const SKILL_KEYS := [KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_BACKSLASH]
-const SKILL_KEY_LABELS := ["[", "]", "\\"]
 var _tip: PanelContainer
 var _tip_text: RichTextLabel
 var _report: PanelContainer
@@ -805,8 +803,13 @@ func _input(event: InputEvent) -> void:
 	if state != State.TRIP or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	get_viewport().set_input_as_handled()
-	# Skill keys: [ ] \\ by position (never in a passage, so never typing), or Alt+1/2/3.
-	var k: int = SKILL_KEYS.find(event.physical_keycode) if not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed) else -1
+	# Skill keys: the skill_1-3 actions ([ ] \\ by position unless remapped; never keys a passage types), or
+	# Alt+1/2/3.
+	var k := -1
+	if not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed):
+		for i in 3:
+			if event.is_action_pressed("skill_%d" % (i + 1)):
+				k = i
 	if k < 0 and event.alt_pressed and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_3:
 		k = event.physical_keycode - KEY_1
 	if k >= 0:
@@ -945,7 +948,7 @@ func _float_fish(fish: Dictionary) -> void:
 	# Out of the water on the line and into the bucket, a splash, the box flashing its rarity's color; a rarer
 	# fish gets its own fanfare (hooks.js landFight).
 	var rarity: String = fish["rarity"]
-	var col: Color = {"common": Palette.GOOD, "uncommon": Palette.PINK}.get(rarity, Palette.GOLD)
+	var col: Color = Settings.safe({"common": Palette.GOOD, "uncommon": Palette.PINK}.get(rarity, Palette.GOLD))
 	# Reduced motion: no ride up the line (hooks.js reelIn), the fish just goes in the bucket.
 	if Settings.motion_ok():
 		_reel_in(0.25 + 0.75 * float(fish.get("size", 0.3)), col)
@@ -1136,7 +1139,7 @@ func _build_skills() -> void:
 	for i in list.size():
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.tooltip_text = "%s (%s or Alt+%d)" % [list[i]["name"], SKILL_KEY_LABELS[i], i + 1]
+		b.tooltip_text = "%s (%s or Alt+%d)" % [list[i]["name"], Settings.key_label("skill_%d" % (i + 1)), i + 1]
 		b.add_theme_font_size_override("font_size", 10)
 		b.pressed.connect(_use_skill.bind(i))
 		# While it rests a shade covers it, shrinking down to its foot as the rest runs out (style.css rest).
@@ -1171,7 +1174,7 @@ func _paint_skills() -> void:
 		var b: Button = _skills.get_child(i)
 		var left := fight.rest_left(list[i]["id"], _now()) if fight else 0
 		b.queue_redraw()
-		b.text = "%s %s" % [list[i]["icon"], ("%ds" % ceili(left / 1000.0)) if left > 0 else SKILL_KEY_LABELS[i]]
+		b.text = "%s %s" % [list[i]["icon"], ("%ds" % ceili(left / 1000.0)) if left > 0 else Settings.key_label("skill_%d" % (i + 1))]
 		b.disabled = left > 0
 
 
@@ -1190,7 +1193,7 @@ func _paint_tension() -> void:
 	# The music builds with a fish on, a heartbeat when the line is tight, open hats in a streak.
 	Music.set_mood(0 if fight.fight.is_empty() else (2 if hot else 1))
 	Music.set_rush(fight.rush)
-	_tension.theme_type_variation = "TensionBarHot" if hot else "TensionBar"
+	_tension.theme_type_variation = ("TensionBarHotSafe" if Settings.safe_colors else "TensionBarHot") if hot else "TensionBar"
 	if trip.params["snap"] != false:
 		var left := maxi(0, int(trip.params["snaps"]) - fight.snaps)
 		_spares.text = "Spares " + "🧵".repeat(left)

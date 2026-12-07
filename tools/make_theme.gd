@@ -126,7 +126,8 @@ func make() -> Theme:
 	t.set_type_variation("DeviceScreen", "PanelContainer")
 	t.set_stylebox("panel", "DeviceScreen", _flat(Palette.DEVICE_PANEL, Color(0, 0, 0, 0), 0, 0, [3, 3, 3, 3]))
 	# --- the trip and the report (main.gd): the line's meter (pink when hot), the level badge.
-	for v in [["TensionBar", Palette.BLUE], ["TensionBarHot", Palette.PINK], ["TuningClock", Palette.GOLD]]:
+	for v in [["TensionBar", Palette.BLUE], ["TensionBarHot", Palette.PINK], ["TensionBarHotSafe", Palette.SAFE_ORANGE],
+			["TuningClock", Palette.GOLD]]:
 		t.set_type_variation(v[0], "ProgressBar")
 		t.set_stylebox("background", v[0], _flat(Palette.WINDOW, Color(0, 0, 0, 0), 0, 0))
 		t.set_stylebox("fill", v[0], _flat(v[1], Color(0, 0, 0, 0), 0, 0))

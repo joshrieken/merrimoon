@@ -73,7 +73,7 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 ## Accessibility
 - ~~Reduced motion everywhere (motionOk, ~40 call sites; S:1881 and others). Godot has no reduced-motion setting (PORT.md:35 lists it as baseline, not built). [medium]~~ (done: Settings.motion, Auto follows the device; the pause menu's Motion)
 - Screen-reader announcements (this.announce: bites, landings, snaps, briefing; H:3371-3441, 3639, 3699). [large]
-- Remappable keys, slower-pace option, colorblind-safe colors (PORT.md:35): none in code. [medium]
+- ~~Remappable keys, slower-pace option, colorblind-safe colors (PORT.md:35): none in code. [medium]~~ (done: the pause menu's Accessibility page: Fish pull 100/80/60%, Colors Standard/Colorblind-safe, a row per key)
 - Phone rule (relaxed case, skip punctuation) is touch-only; ignore.
 
 ## Unverified / maybe fine

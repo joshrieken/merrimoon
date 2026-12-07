@@ -4,7 +4,8 @@ extends CanvasLayer
 ## tweens and typing all wait) and the menu runs on its own. Items are plain text; the focused one turns gold
 ## with a bobber beside it. Up and down (arrows, d-pad) move, Enter or A picks, left and right set a volume
 ## (or a click on its pips). Resume, leave a trip (dropped, as the prototype's Leave: no fish, no pay), tune the
-## reel again, fullscreen, the volumes, quit (desktop only).
+## reel again, fullscreen, the music and volumes, Accessibility (its own page: motion, Odile's text speed, fish
+## pull, colorblind-safe colors, the keys), Start over, quit (desktop only).
 
 signal leave_trip
 signal tune
@@ -21,6 +22,14 @@ var _song: Button
 var _speed: Button
 var _over: Button
 var _motion: Button
+var _pull: Button
+var _colors: Button
+var _access: VBoxContainer
+var _access_btn: Button
+var _key_rows := {}
+## The action waiting for its new key, and why the last one was turned down.
+var _capturing := ""
+var _refused := {}
 var _confirm: PanelContainer
 var _cursor: Node2D
 var _t := 0.0
@@ -63,12 +72,6 @@ func build(base: Theme) -> void:
 	_full = _button("", func():
 		Settings.set_fullscreen(not Settings.fullscreen)
 		_label_full())
-	_motion = _button("", func():
-		Settings.next_motion()
-		_label_speed())
-	_speed = _button("", func():
-		Settings.next_text_speed()
-		_label_speed())
 	_music = _button("", func():
 		Music.set_on(not Settings.music_on)
 		_label_music())
@@ -76,13 +79,69 @@ func build(base: Theme) -> void:
 		Music.next())
 	for bus in Settings.BUSES:
 		_pips({"Master": "Volume", "Sfx": "Sounds", "Ambience": "Around the lake"}.get(bus, bus), bus)
+	_access_btn = _button("Accessibility", func(): _show(_access))
 	_over = _button("Start over", _ask_start_over)
 	if OS.has_feature("pc"):
 		_button("Quit", func(): get_tree().quit())
+	_build_access()
 	_panel.resized.connect(func(): _panel.position = ((Vector2(320, 180) - _panel.size) / 2).round())
 	_cursor = Node2D.new()
 	_cursor.draw.connect(_draw_cursor)
 	root.add_child(_cursor)
+
+
+## The Accessibility page, in the same panel: Motion, Odile's text, Fish pull, Colors, then a row per key (Enter
+## or a click, then the new key), Default keys and Back.
+func _build_access() -> void:
+	_access = VBoxContainer.new()
+	_access.add_theme_constant_override("separation", 0)
+	_access.visible = false
+	# Wide enough for its longest value, so the panel never moves as values change.
+	_access.custom_minimum_size = Vector2(162, 0)
+	_panel.add_child(_access)
+	var title := Label.new()
+	title.text = "Accessibility"
+	title.add_theme_color_override("font_color", UiTheme.GOLD)
+	title.add_theme_font_size_override("font_size", 11)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_access.add_child(title)
+	_motion = _button("", func():
+		Settings.next_motion()
+		_label_speed(), _access)
+	_speed = _button("", func():
+		Settings.next_text_speed()
+		_label_speed(), _access)
+	_pull = _button("", func():
+		Settings.next_pull()
+		_label_speed(), _access)
+	_colors = _button("", func():
+		Settings.set_safe_colors(not Settings.safe_colors)
+		_label_speed(), _access)
+	for action in Settings.KEYS:
+		_key_rows[action] = _button("", func():
+			_capturing = action
+			_refused.erase(action)
+			_label_keys(), _access)
+	_button("Default keys", func():
+		Settings.reset_keys()
+		_refused.clear()
+		_label_keys(), _access)
+	_button("Back", func(): _show(_box), _access)
+
+
+## Shows a page of the menu and focuses its first item (the Accessibility row on the way back).
+func _show(page: VBoxContainer) -> void:
+	_capturing = ""
+	_refused.clear()
+	_box.visible = page == _box
+	_access.visible = page == _access
+	_label_speed()
+	_label_keys()
+	_panel.reset_size()
+	if page == _box:
+		_access_btn.grab_focus()
+	else:
+		page.get_child(1).grab_focus()
 
 
 func open() -> void:
@@ -93,7 +152,7 @@ func open() -> void:
 	_over.visible = not in_trip and (Hud.stage() > 0 or d["tutorial_done"] or not d["pace"].is_empty() or not d["notes_seen"].is_empty())
 	_label_full()
 	_label_music()
-	_label_speed()
+	_show(_box)
 	visible = true
 	get_tree().paused = true
 	Sfx.play("click")
@@ -186,14 +245,37 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if is_instance_valid(_confirm):
 			_keep_playing()
+		elif _access.visible:
+			_show(_box)
 		else:
 			close()
+
+
+## Waiting for a key: the next key pressed goes to that action (Esc puts it back as it was, unless it's Pause
+## being set).
+func _input(event: InputEvent) -> void:
+	if not visible or _capturing == "" or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	get_viewport().set_input_as_handled()
+	var action := _capturing
+	_capturing = ""
+	if event.physical_keycode == KEY_ESCAPE and action != "pause":
+		Sfx.play("close")
+	else:
+		var why := Settings.set_key(action, event)
+		if why == "":
+			_refused.erase(action)
+			Sfx.play("click")
+		else:
+			_refused[action] = why
+			Sfx.play("tick")
+	_label_keys()
 
 
 ## The cursor: a little bobber floating beside the focused item.
 func _draw_cursor() -> void:
 	var f := _cursor.get_viewport().gui_get_focus_owner()
-	if not visible or f == null or not _box.is_ancestor_of(f):
+	if not visible or f == null or not _panel.is_ancestor_of(f):
 		return
 	var r := f.get_global_rect()
 	var at := Vector2(r.position.x + 2, round(r.position.y + r.size.y / 2.0 - 2 + sin(_t * 4.0) * 0.6))
@@ -205,6 +287,19 @@ func _draw_cursor() -> void:
 func _label_speed() -> void:
 	_motion.text = "Motion          %s" % {"auto": "Auto", "full": "Full", "reduced": "Reduced"}[Settings.motion]
 	_speed.text = "Odile's text    %s" % Settings.text_speed.capitalize()
+	_pull.text = "Fish pull       %d%%" % Settings.pull
+	_colors.text = "Colors          %s" % ("Colorblind-safe" if Settings.safe_colors else "Standard")
+
+
+## Each key row: the action and its key, "press a key" while it waits, or why the last key was turned down.
+func _label_keys() -> void:
+	for action in _key_rows:
+		var shown: String = Settings.key_label(action)
+		if action == _capturing:
+			shown = "press a key"
+		elif _refused.has(action):
+			shown = _refused[action]
+		_key_rows[action].text = "%s%s" % [String(Settings.KEYS[action][0]).rpad(16), shown]
 
 
 func _label_music() -> void:
@@ -217,7 +312,7 @@ func _label_full() -> void:
 	_full.text = "Fullscreen      %s" % ("On" if Settings.fullscreen else "Off")
 
 
-func _button(text: String, on_press: Callable) -> Button:
+func _button(text: String, on_press: Callable, box: VBoxContainer = null) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.theme_type_variation = "MenuItem"
@@ -226,7 +321,7 @@ func _button(text: String, on_press: Callable) -> Button:
 	b.pressed.connect(func():
 		Sfx.play("click")
 		on_press.call())
-	_box.add_child(b)
+	(box if box != null else _box).add_child(b)
 	return b
 
 

@@ -35,7 +35,7 @@ func build() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 5)
 		row.add_child(fish_icon(f))
-		var name := label(f, 11, _rarity_color(f))
+		var name := label(f, 11, Settings.safe(_rarity_color(f)))
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name)
 		row.add_child(label("x %d" % int(inv[f]), 10, DIM))

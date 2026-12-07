@@ -45,7 +45,8 @@ static func begin(save: Dictionary, spot_id: int, patch_id: String, pace_wpm: in
 	t.bite_spot = s.duplicate()
 	t.bite_spot["trophy"] = p["trophy"]
 	t.bites = Rules.plan_bites(t.passage.split(" ").size(), rand_int, t.bite_spot)
-	t.params = Rules.trip_params(s, t.upgrades, pace_wpm)
+	# (Fish pull, the slower-pace setting: the line pulls as at that share of your pace.)
+	t.params = Rules.trip_params(s, t.upgrades, pace_wpm * Settings.pull / 100.0)
 	t.notes = {} if str(spot_id) in save["notes_seen"] else s["notes"]
 	return t
 

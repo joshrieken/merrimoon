@@ -537,15 +537,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_answer_it()
 			return
-		if event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		if event.is_action("comm_next") and (_phase == "open" or not event.keycode == KEY_RIGHT):
 			get_viewport().set_input_as_handled()
 			advance(1)
-		elif event.keycode == KEY_LEFT and _phase == "open":
+		elif event.is_action("comm_back") and _phase == "open":
 			get_viewport().set_input_as_handled()
 			advance(-1)
-		elif event.keycode == KEY_RIGHT and _phase == "open":
-			get_viewport().set_input_as_handled()
-			advance(1)
 		elif _phase in ["greet", "ring"]:
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

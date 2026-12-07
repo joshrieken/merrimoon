@@ -1,9 +1,11 @@
 extends Node
 ## The device's settings (not the save, which a cloud save may carry elsewhere): fullscreen and the volume of each
-## audio bus, kept in user://settings.cfg and applied at launch. Also owns the input actions every screen shares:
-## `pause` (Esc, a controller's Start) and F11 for fullscreen. Runs while the game is paused.
+## audio bus, the accessibility choices, kept in user://settings.cfg and applied at launch. Also owns the input
+## actions every screen shares and their keys (KEYS, remappable in the pause menu), and F11 for fullscreen. Runs
+## while the game is paused.
 
-const PATH := "user://settings.cfg"
+## Where they live (tests point it elsewhere).
+var path := "user://settings.cfg"
 ## Volume sliders by bus, 0-100, heard on a square curve so the middle sounds like the middle (as the prototype).
 ## The audio buses (PORT.md): Music, Sfx, Ambience (the night around the lake), and Voice, which goes through Sfx
 ## so the Sounds slider covers it until it gets a slider of its own.
@@ -22,6 +24,27 @@ var text_speed := "normal"
 ## report's count, the fish riding the line, idle moves, leaps, shakes, pops.
 const MOTIONS := ["auto", "full", "reduced"]
 var motion := "auto"
+## How hard a fish pulls, as a share of your pace (the accessibility baseline's slower-pace option): at 80 the
+## line holds steady typing at four fifths of your pace. The pace itself and its goals stay yours.
+const PULLS := [100, 80, 60]
+var pull := 100
+## Colorblind-safe colors for the things a color tells apart (rarities, the line's strain): Palette.safe().
+var safe_colors := false
+## The remappable actions: their name in the menu and their key by position (a physical keycode), and the keys
+## and buttons that always work as well. Typing is never an action: every letter types.
+const KEYS := {
+	"pause": ["Pause", KEY_ESCAPE],
+	"skill_1": ["Skill 1", KEY_BRACKETLEFT],
+	"skill_2": ["Skill 2", KEY_BRACKETRIGHT],
+	"skill_3": ["Skill 3", KEY_BACKSLASH],
+	"comm_next": ["Odile next", KEY_ENTER],
+	"comm_back": ["Odile back", KEY_LEFT],
+}
+const ALSO := {"comm_next": [KEY_KP_ENTER, KEY_SPACE, KEY_RIGHT]}
+## Actions used while typing a passage: their keys can't be ones that type its letters.
+const WHILE_TYPING := ["pause", "skill_1", "skill_2", "skill_3"]
+var keys := {}
+var _typed := ""
 
 
 func _ready() -> void:
@@ -31,9 +54,16 @@ func _ready() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, SENDS[bus])
-	_action("pause", [_key(KEY_ESCAPE), _pad(JOY_BUTTON_START)])
+	for a in KEYS:
+		keys[a] = KEYS[a][1]
 	var cfg := ConfigFile.new()
-	if cfg.load(PATH) == OK:
+	if cfg.load(path) == OK:
+		pull = int(cfg.get_value("play", "pull", 100))
+		if not pull in PULLS:
+			pull = 100
+		safe_colors = bool(cfg.get_value("display", "safe_colors", false))
+		for a in KEYS:
+			keys[a] = int(cfg.get_value("keys", a, keys[a]))
 		for bus in BUSES:
 			# Settings from before the buses were renamed kept the Sfx slider as "Sounds".
 			var was: Variant = cfg.get_value("volume", "Sounds", volume[bus]) if bus == "Sfx" else volume[bus]
@@ -46,6 +76,8 @@ func _ready() -> void:
 			motion = "auto"
 		if not text_speed in TEXT_SPEEDS:
 			text_speed = "normal"
+	for a in KEYS:
+		_bind(a)
 	for bus in BUSES:
 		_apply_volume(bus)
 	if fullscreen:
@@ -88,6 +120,67 @@ func next_text_speed() -> void:
 	_write()
 
 
+func next_pull() -> void:
+	pull = PULLS[(PULLS.find(pull) + 1) % PULLS.size()]
+	_write()
+
+
+## A color that tells something apart (a rarity, the line's strain), swapped for its colorblind-safe stand-in
+## when that's chosen: GOOD becomes sky blue, PINK orange, GOLD yellow.
+func safe(c: Color) -> Color:
+	if not safe_colors:
+		return c
+	match c:
+		Palette.GOOD:
+			return Palette.SAFE_SKY
+		Palette.PINK:
+			return Palette.SAFE_ORANGE
+		Palette.GOLD:
+			return Palette.SAFE_YELLOW
+	return c
+
+
+func set_safe_colors(on: bool) -> void:
+	safe_colors = on
+	_write()
+
+
+## The key an action is on, as the keyboard in use labels it ("[" or "Escape").
+func key_label(action: String) -> String:
+	# (Headless has no keyboard layout: the position's own code, as on a US keyboard.)
+	var code := int(keys[action])
+	if DisplayServer.get_name() != "headless":
+		code = int(DisplayServer.keyboard_get_keycode_from_physical(keys[action] as Key))
+	# A key that types a mark shows the mark ("[", not "BracketLeft").
+	if code > 32 and code < 127:
+		return String.chr(code)
+	return OS.get_keycode_string(code as Key)
+
+
+## Puts an action on the key pressed in `event`. Returns why not, or "": a key another action is on, or one
+## that types a passage's letters for pausing or a skill.
+func set_key(action: String, event: InputEventKey) -> String:
+	var code := int(event.physical_keycode)
+	if code == 0:
+		return "can't use that"
+	if action in WHILE_TYPING and event.unicode >= 32 and String.chr(event.unicode).to_lower() in _passage_letters():
+		return "that key types"
+	for other in keys:
+		if other != action and keys[other] == code:
+			return "already %s" % KEYS[other][0]
+	keys[action] = code
+	_bind(action)
+	_write()
+	return ""
+
+
+func reset_keys() -> void:
+	for a in KEYS:
+		keys[a] = KEYS[a][1]
+		_bind(a)
+	_write()
+
+
 func set_music_on(on: bool) -> void:
 	music_on = on
 	_write()
@@ -108,20 +201,39 @@ func _write() -> void:
 	cfg.set_value("display", "motion", motion)
 	cfg.set_value("audio", "music_on", music_on)
 	cfg.set_value("text", "speed", text_speed)
-	cfg.save(PATH)
+	cfg.set_value("play", "pull", pull)
+	cfg.set_value("display", "safe_colors", safe_colors)
+	for a in KEYS:
+		cfg.set_value("keys", a, keys[a])
+	cfg.save(path)
 
 
-func _action(name: String, events: Array) -> void:
-	if not InputMap.has_action(name):
-		InputMap.add_action(name)
-	for e in events:
-		InputMap.action_add_event(name, e)
+## An action on its key (by position) and the ones that always work with it.
+func _bind(action: String) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	InputMap.action_erase_events(action)
+	var main := InputEventKey.new()
+	main.physical_keycode = keys[action] as Key
+	InputMap.action_add_event(action, main)
+	for code in ALSO.get(action, []):
+		var e := InputEventKey.new()
+		e.keycode = code
+		InputMap.action_add_event(action, e)
+	if action == "pause":
+		InputMap.action_add_event(action, _pad(JOY_BUTTON_START))
 
 
-func _key(code: Key) -> InputEventKey:
-	var e := InputEventKey.new()
-	e.keycode = code
-	return e
+## Every letter and mark the passages use, lowercase.
+func _passage_letters() -> String:
+	if _typed == "":
+		var seen := {}
+		for spot in GameData.spots:
+			for passage in GameData.passages(int(spot["id"])):
+				for ch in String(passage).to_lower():
+					seen[ch] = true
+		_typed = "".join(seen.keys())
+	return _typed
 
 
 func _pad(button: JoyButton) -> InputEventJoypadButton:
