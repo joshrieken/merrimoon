@@ -112,6 +112,8 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.pressed.connect(_on_dock)
 	add_child(hud)
+	if OS.is_debug_build():
+		add_child(DebugOverlay.new(self))
 	_dress_spot()
 	home = Home.new(self)
 	add_child(home)
