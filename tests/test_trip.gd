@@ -146,3 +146,15 @@ func test_trips_move_the_pace_from_the_tuning():
 func test_the_tuning_text_is_the_galley_notes():
 	var text := Rules.tuning_text(false)
 	assert_true(text.begins_with(GameData.tuning_notes()[0]))
+
+
+func test_an_old_save_without_a_tuning_tunes_again_and_trips_still_finish():
+	var save := Save.fresh()
+	save["pace"] = {"key": {"wpm": 30, "best": 30, "samples": []}}
+	var was: Dictionary = Save.data
+	Save.data = save
+	assert_false(Save.tuned())
+	Save.data = was
+	var t := Trip.begin(save, 0, "p1", 30, first(), zero_int(), half())
+	t.finish(save, {"cleared": true, "snaps": 0, "keys": 100, "errors": 0, "ms": 30000, "flow": 0, "words": clean_words(3)})
+	assert_eq(save["trips"], 1)

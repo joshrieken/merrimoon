@@ -112,7 +112,7 @@ func finish(save: Dictionary, report: Dictionary) -> Dictionary:
 	# The pace follows the calm typing of the last ten trips, never below 80% of the best.
 	var entry: Dictionary = save["pace"].get("key", {})
 	var after := int(entry.get("wpm", pace))
-	if calm > 0 and not entry.is_empty():
+	if calm > 0 and entry.has("tuned"):
 		var samples: Array = entry["samples"]
 		samples.push_front(calm)
 		entry["samples"] = samples.slice(0, 10)

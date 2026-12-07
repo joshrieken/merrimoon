@@ -65,7 +65,8 @@ func pace(kind := "key") -> int:
 
 ## Whether this input has been tuned.
 func tuned(kind := "key") -> bool:
-	return data["pace"].has(kind)
+	# Saves from before the tuning have a pace entry without "tuned": those tune again.
+	return data["pace"].get(kind, {}).has("tuned")
 
 
 ## A tuning's result into the save: the pace starts again from it (a retune moves it to the new result).
