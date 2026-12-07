@@ -17,7 +17,8 @@ var text := ""
 var index := 0
 var keys := 0
 var errors := 0
-var started_ms := 0
+## Time typed so far, counted in _process so it stops while the game is paused.
+var elapsed_ms := 0.0
 var timing := false
 var done := true
 var _slip_ms := -1
@@ -114,12 +115,12 @@ func _say(line: String) -> void:
 	_odile.text = "[color=#%s]Odile[/color]  %s" % [C_GOLD, line]
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if done or not timing:
 		return
-	var ms := Time.get_ticks_msec() - started_ms
-	_clock.value = ms
-	if ms >= Rules.TUNING_MS:
+	elapsed_ms += delta * 1000.0
+	_clock.value = elapsed_ms
+	if elapsed_ms >= Rules.TUNING_MS:
 		_finish()
 
 
@@ -132,7 +133,7 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if not timing:
 		timing = true
-		started_ms = Time.get_ticks_msec()
+		elapsed_ms = 0.0
 		_hint.text = "Keep going: normal speed."
 	if char(code) == text[index]:
 		index += 1
@@ -148,7 +149,7 @@ func _input(event: InputEvent) -> void:
 
 func _finish() -> void:
 	done = true
-	var ms := maxi(Rules.TUNING_MS, Time.get_ticks_msec() - started_ms)
+	var ms := maxi(Rules.TUNING_MS, int(elapsed_ms))
 	var r := Rules.tune_result(keys, errors, ms)
 	if r.is_empty():
 		start(true)

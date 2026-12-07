@@ -24,6 +24,8 @@ func wait(s: float) -> void:
 
 func _initialize() -> void:
 	create_timer(60).timeout.connect(quit)
+	# SPEED=4 runs the whole game (clock, tweens, waits) four times faster for a quick check.
+	Engine.time_scale = float(OS.get_environment("SPEED")) if OS.get_environment("SPEED") != "" else 1.0
 	await process_frame
 	var save = root.get_node_or_null("Save")
 	save.path = "user://play_save.json"
@@ -41,7 +43,7 @@ func _initialize() -> void:
 		tune._input(ev)
 	await wait(0.2)
 	await shot("0b_tuning")
-	tune.started_ms -= 30000
+	tune.elapsed_ms += 30000
 	await wait(0.3)
 	await shot("0c_tuned")
 	tune._go.pressed.emit()
@@ -51,7 +53,8 @@ func _initialize() -> void:
 	await wait(0.3)
 	await shot("2_card")
 	main._cast()
-	await wait(1.2)
+	# The angler walks out, sits and casts: about three seconds.
+	await wait(3.6)
 	await shot("3_note")
 	while main._note_up:
 		key("x")

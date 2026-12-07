@@ -17,6 +17,9 @@ const HIPS := Vector2(70, 110)
 const HAND := Vector2(83, 101)
 const TIP := Vector2(128, 70)
 const EYES := [Vector2(69, 91), Vector2(72, 91)]
+## Where the angler stands between trips: back along the pier by the bucket. The edge is x = 0.
+const HOME_X := -26.0
+const WALK_SPEED := 24.0
 
 var seated := false
 var mood := ""
@@ -26,6 +29,7 @@ var _blink_at := 3.0
 var _blink_until := 0.0
 var _head_tween: Tween
 var _eyes: Node2D
+var walking := false
 
 
 func _ready() -> void:
@@ -60,6 +64,13 @@ func _process(delta: float) -> void:
 	if seated and mood == "":
 		# The legs swing gently over the water.
 		_parts["shin"].rotation_degrees = sin(_t * 1.6) * 4.0
+	if walking:
+		# A step every 0.15 s: one leg lifts, the body rises a pixel with it.
+		var step := int(_t / 0.15) % 2
+		_parts["leg_a"].position.y = -1 if step == 0 else 0
+		_parts["leg_b"].position.y = -1 if step == 1 else 0
+		_parts["stand_body"].position.y = -1 if step == 0 else 0
+		_parts["head"].position.y = NECK.y + STAND_OFFSET.y + _parts["stand_body"].position.y
 	_eyes.queue_redraw()
 
 
@@ -80,7 +91,7 @@ func _draw_eyes() -> void:
 func stand() -> void:
 	seated = false
 	mood = ""
-	position = Vector2.ZERO
+	position.y = 0
 	for n in ["leg_a", "leg_b", "stand_body"]:
 		_parts[n].visible = true
 	for n in ["sit_body", "shin"]:
@@ -88,6 +99,19 @@ func stand() -> void:
 	_parts["head"].position = NECK + STAND_OFFSET
 	_parts["head"].rotation = 0.0
 	_parts["sit_body"].rotation = 0.0
+
+
+## Walks along the pier to `x` (the edge is 0, home HOME_X); the tween's `finished` says when they're there.
+func walk_to(x: float) -> Tween:
+	walking = true
+	var tw := create_tween()
+	tw.tween_property(self, "position:x", x, absf(position.x - x) / WALK_SPEED)
+	tw.tween_callback(func():
+		walking = false
+		for n in ["leg_a", "leg_b", "stand_body"]:
+			_parts[n].position.y = 0
+		_parts["head"].position = NECK + STAND_OFFSET)
+	return tw
 
 
 ## Sitting down on the edge of the planks: lowered (no hop), the legs swinging out from tucked to hanging.
@@ -100,6 +124,7 @@ func sit() -> Tween:
 		_parts[n].visible = true
 	_parts["head"].position = NECK
 	position = Vector2(0, -4)
+	walking = false
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(self, "position:y", 0.5, 0.38).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	tw.chain().tween_property(self, "position:y", 0.0, 0.17)

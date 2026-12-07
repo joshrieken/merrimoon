@@ -1,0 +1,83 @@
+extends Node
+## The device's settings (not the save, which a cloud save may carry elsewhere): fullscreen and the volume of each
+## audio bus, kept in user://settings.cfg and applied at launch. Also owns the input actions every screen shares:
+## `pause` (Esc, a controller's Start) and F11 for fullscreen. Runs while the game is paused.
+
+const PATH := "user://settings.cfg"
+## Volume sliders by bus, 0-100, heard on a square curve so the middle sounds like the middle (as the prototype).
+const BUSES := ["Master", "Sounds"]
+
+var volume := {"Master": 80, "Sounds": 100}
+var fullscreen := false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for bus in BUSES:
+		if AudioServer.get_bus_index(bus) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+	_action("pause", [_key(KEY_ESCAPE), _pad(JOY_BUTTON_START)])
+	var cfg := ConfigFile.new()
+	if cfg.load(PATH) == OK:
+		for bus in BUSES:
+			volume[bus] = int(cfg.get_value("volume", bus, volume[bus]))
+		fullscreen = bool(cfg.get_value("display", "fullscreen", false))
+	for bus in BUSES:
+		_apply_volume(bus)
+	if fullscreen:
+		set_fullscreen.call_deferred(true)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F11:
+		set_fullscreen(not fullscreen)
+		get_viewport().set_input_as_handled()
+
+
+func set_volume(bus: String, v: int) -> void:
+	volume[bus] = clampi(v, 0, 100)
+	_apply_volume(bus)
+	_write()
+
+
+func set_fullscreen(on: bool) -> void:
+	fullscreen = on
+	if OS.has_feature("pc") or OS.has_feature("web"):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+	_write()
+
+
+func _apply_volume(bus: String) -> void:
+	var i := AudioServer.get_bus_index(bus)
+	var k := pow(volume[bus] / 100.0, 2.0)
+	AudioServer.set_bus_mute(i, k <= 0.0)
+	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(k, 0.0001)))
+
+
+func _write() -> void:
+	var cfg := ConfigFile.new()
+	for bus in BUSES:
+		cfg.set_value("volume", bus, volume[bus])
+	cfg.set_value("display", "fullscreen", fullscreen)
+	cfg.save(PATH)
+
+
+func _action(name: String, events: Array) -> void:
+	if not InputMap.has_action(name):
+		InputMap.add_action(name)
+	for e in events:
+		InputMap.action_add_event(name, e)
+
+
+func _key(code: Key) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.keycode = code
+	return e
+
+
+func _pad(button: JoyButton) -> InputEventJoypadButton:
+	var e := InputEventJoypadButton.new()
+	e.button_index = button
+	return e

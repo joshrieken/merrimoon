@@ -26,15 +26,16 @@ Rules for this repo:
 - **Look at a frame**: `SHOT=/tmp/x.png /Applications/Godot.app/Contents/MacOS/Godot --path . --disable-vsync
   --always-on-top -s tools/screenshot.gd` (opens a window for a moment; headless draws nothing, and macOS skips
   drawing a hidden window, so frames come out stale without those flags). `tools/playthrough.gd` tunes the reel and plays a first
-  trip by itself and saves a frame at each stage (`OUT=/dir/`), on its own save.
+  trip by itself and saves a frame at each stage (`OUT=/dir/`, `SPEED=4` to run it four times faster), on its own save.
 - **Exports**: `export_presets.cfg` has Windows, macOS (universal, ad-hoc signed) and Web (no threads):
   `Godot --headless --path . --export-release macOS` (or Windows, Web) into `build/` (ignored by git and by
   Godot via `build/.gdignore`). Templates for 4.7.2 are installed on the Mac.
 - **The screen** (for now one scene, `scripts/main.gd`): the lake layers, the tuning (`Tuning`, before the first trip: half a
-  minute of Odile's galley notes sets the pace), the angler (`Angler`: parts rendered from the prototype, posed
+  minute of Odile's galley notes sets the pace), the pause menu (`Menu`: Esc or Start; pauses the tree, so a trip's
+  game clock stops), the angler (`Angler`: parts rendered from the prototype, posed
   and moved as its style.css did), the patches (`PatchMarker`), the card and
   Cast, the trip (Odile's first-visit notes, the guide tip on the very first trip, the passage, the line's
-  tension), the report. `Sfx` plays `audio/sfx/*.ogg` (recorded from the
+  tension), the report. `Settings` keeps device settings (fullscreen, bus volumes) in `user://settings.cfg`. `Sfx` plays `audio/sfx/*.ogg` (recorded from the
   prototype's synth as placeholders). `Trip` does the bookkeeping, `Fight` the typing, `Rules` the numbers, `Save` the file.
 - Run headless checks with `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --quit-after 5`.
 - Commits: Conventional Commits; no model names or Co-Authored-By lines. Never push unless the owner asks.

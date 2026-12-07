@@ -52,6 +52,9 @@ var _tip: PanelContainer
 var _tip_text: RichTextLabel
 var _report: PanelContainer
 var _tuning: Tuning
+var _menu: Menu
+## The game's clock in ms: it stops while the menu has the game paused, so a trip waits too.
+var _clock := 0.0
 
 
 func _ready() -> void:
@@ -68,6 +71,7 @@ func _ready() -> void:
 	move_child(_patches_root, LAYERS.find("pier"))
 	angler = Angler.new()
 	add_child(angler)
+	angler.position.x = Angler.HOME_X
 	# The rod, line and bobber, above the pier and the angler.
 	_line = Node2D.new()
 	_line.draw.connect(_draw_line)
@@ -92,6 +96,7 @@ func open_tuning() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_clock += delta * 1000.0
 	_layer["stars"].modulate.a = 0.75 + 0.25 * sin(_t * 1.3)
 	_layer["shimmer"].modulate.a = 0.7 + 0.3 * sin(_t * 2.1)
 	_layer["fireflies"].position = Vector2(round(sin(_t * 0.4) * 2.0), round(sin(_t * 0.7) * 1.0))
@@ -102,7 +107,7 @@ func _process(delta: float) -> void:
 		tick_left += delta * 1000.0
 		while tick_left >= Fight.TICK_MS and fight and fight.active:
 			tick_left -= Fight.TICK_MS
-			fight.tick(Time.get_ticks_msec())
+			fight.tick(_now())
 		_paint_tension()
 	bob_dip = move_toward(bob_dip, 0.0, delta * 6.0)
 	_line.queue_redraw()
@@ -241,7 +246,9 @@ func _cast() -> void:
 	_card.visible = false
 	_hint.visible = false
 	var target: Vector2 = _patches_root.get_child(selected).position + Vector2(0, 1)
-	# Sit down on the pier's edge, then lean into the cast as the line flies out.
+	# Walk out to the end of the pier, sit down on its edge, then lean into the cast as the line flies out.
+	if angler.position.x != 0.0:
+		await angler.walk_to(0.0).finished
 	await angler.sit().finished
 	angler.cast()
 	await get_tree().create_timer(0.3).timeout
@@ -261,7 +268,7 @@ func _begin_trip() -> void:
 	fight.fight_won.connect(_on_fight_won)
 	fight.snapped.connect(_on_snap)
 	fight.slipped.connect(func():
-		slip_ms = Time.get_ticks_msec()
+		slip_ms = _now()
 		Sfx.play("miss")
 		angler.flinch())
 	fight.run_started.connect(func(): Sfx.play("run"))
@@ -293,7 +300,13 @@ func _next_note() -> void:
 	_tip_text.text = "[color=#%s]Odile[/color]  %s\n[color=#6e68a0]Press any key[/color]" % [C_GOLD, Odile.markup(notes_queue.pop_front())]
 
 
+func _now() -> int:
+	return int(_clock)
+
+
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		return
 	if state != State.TRIP or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	get_viewport().set_input_as_handled()
@@ -303,7 +316,7 @@ func _input(event: InputEvent) -> void:
 	var code: int = event.unicode
 	if code < 32:
 		return
-	var now := Time.get_ticks_msec()
+	var now := _now()
 	if not fight.active and not fight.done:
 		fight.start(now)
 		tick_left = 0.0
@@ -331,10 +344,17 @@ func _fit_window() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F11:
-		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	# Esc (or Start) backs out of a card or the report; anywhere else it opens the menu.
+	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
+		if state == State.CARD:
+			_unpick()
+		elif state == State.REPORT:
+			_close_report()
+		else:
+			_menu.in_trip = state == State.TRIP
+			_menu.can_tune = state == State.PICK
+			_menu.open()
 		return
 	match state:
 		State.PICK:
@@ -440,7 +460,7 @@ func _paint_passage() -> void:
 			end += words[w].length() + 1
 		fight_from = start
 		fight_to = end - 1
-	var slip := slip_ms >= 0 and Time.get_ticks_msec() - slip_ms < 400
+	var slip := slip_ms >= 0 and _now() - slip_ms < 400
 	var out := ""
 	for i in text.length():
 		var ch := text[i].replace("[", "[lb]")
@@ -468,7 +488,7 @@ func _paint_tension() -> void:
 	if trip.params["snap"] != false:
 		var left := maxi(0, int(trip.params["snaps"]) - fight.snaps)
 		_spares.text = "Spares " + "|".repeat(left)
-	if slip_ms >= 0 and Time.get_ticks_msec() - slip_ms >= 400:
+	if slip_ms >= 0 and _now() - slip_ms >= 400:
 		slip_ms = -1
 		_paint_passage()
 
@@ -528,12 +548,28 @@ func _show_report(score: Dictionary) -> void:
 	back.grab_focus()
 
 
+## Leaving partway (the menu): the trip is dropped, as the prototype's Leave: no fish, no pay, nothing saved.
+func _leave_trip() -> void:
+	fight = null
+	trip = null
+	notes_queue = []
+	_note_up = false
+	guiding = false
+	line_out = false
+	_passage_box.visible = false
+	_tip.visible = false
+	angler.stand()
+	angler.walk_to(Angler.HOME_X)
+	_show_patches()
+
+
 func _close_report() -> void:
 	Sfx.play("click")
 	_report.visible = false
 	fight = null
 	trip = null
 	angler.stand()
+	angler.walk_to(Angler.HOME_X)
 	_show_patches()
 
 
@@ -619,6 +655,12 @@ func _build_ui() -> void:
 		_tuning.visible = false
 		_show_patches())
 	_ui.add_child(_tuning)
+
+	_menu = Menu.new()
+	add_child(_menu)
+	_menu.build(_theme)
+	_menu.leave_trip.connect(_leave_trip)
+	_menu.tune.connect(open_tuning)
 
 
 ## A fish's sprite (art/fish, 16x12), or its emoji if it has none yet.

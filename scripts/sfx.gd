@@ -12,8 +12,11 @@ var _next := 0
 
 
 func _ready() -> void:
+	# The menu's own clicks play while the game is paused.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
+		p.bus = "Sounds"
 		add_child(p)
 		_players.append(p)
 
