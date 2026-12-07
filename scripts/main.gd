@@ -32,6 +32,7 @@ var _flights: Array = []
 var _sky: Node2D
 var _stars_up: Sprite2D
 var _sky_color := Palette.SHADOW
+var _water_color := Palette.SHADOW
 ## Drops thrown up at the bobber: the drops as a fish leaves the water, the splash (style.css drop, splash).
 var _drops: Array = []
 ## The quick cast back out after a catch: how far along (1 = the bobber is on the water).
@@ -334,24 +335,24 @@ func _dress_spot() -> void:
 	var id := int(spot["id"])
 	var own := "res://art/stillglass/back_%d.png" % id
 	_layer["back"].texture = load(own if ResourceLoader.exists(own) else "res://art/stillglass/back.png")
-	_sky_color = _top_color(_layer["back"].texture)
+	_sky_color = _row_color(_layer["back"].texture, 0)
+	_water_color = _row_color(_layer["back"].texture, 179)
 	_sky.queue_redraw()
 	_features.spot_id = id
 	_features.queue_redraw()
 
 
 ## The lake on the screen: the camera puts the picture on Screen.frame and the layers cover the whole view, until
-## the art is drawn wider: the back's edge columns carried on sideways, the sky above it filled with the color of
-## its top row (its median, so the ark's beam doesn't streak up), the water and the pier carried on, the stars
-## repeated sideways and mirrored upward. The ark and the bucket stay as drawn.
+## the art is drawn wider: each layer's edge columns carried on sideways, the sky above filled with the color of
+## the back's top row (its median, so the ark's beam doesn't streak up) and the water below with its bottom row's,
+## the stars repeated sideways and mirrored upward. The ark and the bucket stay as drawn.
 func _fit_screen() -> void:
 	camera.offset = -Screen.frame.position
 	var r := Screen.rect()
 	for name: String in ["back", "stars", "shimmer", "pier"]:
 		var s: Sprite2D = _layer[name]
 		s.region_enabled = true
-		var sideways := name == "back" or name == "stars"
-		s.region_rect = Rect2(r.position.x, 0, r.size.x, 180) if sideways else r
+		s.region_rect = Rect2(r.position.x, 0, r.size.x, 180)
 		s.position = s.region_rect.position
 		s.texture_repeat = (
 			CanvasItem.TEXTURE_REPEAT_ENABLED if name == "stars" else CanvasItem.TEXTURE_REPEAT_DISABLED
@@ -373,29 +374,37 @@ func _fit_screen() -> void:
 	_sky.queue_redraw()
 
 
-## The sky over the back on a taller screen, and the back's top fading into it.
+## The sky over the back on a taller screen and the water under it (a phone held upright), the back's edges
+## fading into them so no line shows.
 func _draw_sky() -> void:
 	var r := Screen.rect()
+	var x0 := r.position.x
+	var x1 := r.end.x
 	if r.position.y < 0.0:
-		_sky.draw_rect(Rect2(r.position.x, r.position.y, r.size.x, -r.position.y), _sky_color)
-		# The back's top fades into it, so no edge shows.
-		var x0 := r.position.x
-		var x1 := r.end.x
-		var clear := Color(_sky_color, 0.0)
-		_sky.draw_polygon(
-			PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, 24), Vector2(x0, 24)]),
-			PackedColorArray([_sky_color, _sky_color, clear, clear])
-		)
+		_sky.draw_rect(Rect2(x0, r.position.y, r.size.x, -r.position.y), _sky_color)
+		_fade(x0, x1, 0.0, 24.0, _sky_color)
+	if r.end.y > 180.0:
+		_sky.draw_rect(Rect2(x0, 180, r.size.x, r.end.y - 180.0), _water_color)
+		_fade(x0, x1, 180.0, 156.0, _water_color)
 
 
-## The median color of a back's top row (Rec. 601 brightness).
-static func _top_color(tex: Texture2D) -> Color:
+## A band from `from` (solid) to `to` (clear) across the view.
+func _fade(x0: float, x1: float, from: float, to: float, col: Color) -> void:
+	var clear := Color(col, 0.0)
+	_sky.draw_polygon(
+		PackedVector2Array([Vector2(x0, from), Vector2(x1, from), Vector2(x1, to), Vector2(x0, to)]),
+		PackedColorArray([col, col, clear, clear])
+	)
+
+
+## The median color of a row of a back (Rec. 601 brightness).
+static func _row_color(tex: Texture2D, y: int) -> Color:
 	var img := tex.get_image()
 	if img.is_compressed():
 		img.decompress()
 	var row: Array[Color] = []
 	for x in img.get_width():
-		row.append(img.get_pixel(x, 0))
+		row.append(img.get_pixel(x, y))
 	row.sort_custom(func(a: Color, b: Color) -> bool: return a.get_luminance() < b.get_luminance())
 	return Color(row[row.size() / 2], 1.0)
 
@@ -823,6 +832,8 @@ func _begin_trip() -> void:
 ## On the very first trip, the guide tip under the passage until the first few letters are in.
 func _show_guide() -> void:
 	_tip.visible = guiding
+	# Over the water; on a portrait screen, under the passage box.
+	_tip.position = Vector2(40, 140) if not Screen.portrait else Screen.under_at(240, _passage_box.size.y + 8)
 	if guiding:
 		_tip_text.text = (
 			tr("[center]Type the [color=#%s]glowing letter[/color] to reel. Keep going, word by word.[/center]")

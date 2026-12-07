@@ -195,7 +195,9 @@ func show_for(on_lake: bool, on_page: bool) -> void:
 
 func _place_dock() -> void:
 	_dock.reset_size()
-	_dock.position = Vector2(round(Screen.size.x / 2.0 - _dock.size.x / 2.0), Screen.size.y - 25)
+	# (Clear of a phone's notch and home bar: the safe area.)
+	_purse.position = Screen.safe.position + Vector2(4, 3)
+	_dock.position = Vector2(round(Screen.safe.get_center().x - _dock.size.x / 2.0), Screen.safe.end.y - 25)
 
 
 func _tile_open(id: String) -> bool:

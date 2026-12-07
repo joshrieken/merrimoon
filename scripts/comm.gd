@@ -638,8 +638,13 @@ func _build() -> void:
 	_panel = Panel.new()
 	_panel.theme_type_variation = "CommPanel"
 	_panel.size = Vector2(PANEL_W, h)
-	# As the prototype: the panel's bottom at 146, so it sits over the water, clear of the bottom edge.
-	_panel.position = Vector2(PANEL_X, 146.0 - h)
+	# As the prototype: the panel's bottom at 146, so it sits over the water, clear of the bottom edge; on a portrait
+	# screen, under the picture.
+	Screen.follow(
+		_panel,
+		func() -> void:
+			_panel.position = Screen.under_at(PANEL_W, 8) if Screen.portrait else Vector2(PANEL_X, 146.0 - h)
+	)
 	_panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	_panel.visible = false
 	_ui.add_child(_panel)

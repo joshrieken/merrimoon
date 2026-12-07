@@ -53,4 +53,9 @@ func show_patch(p: Dictionary, at: Vector2) -> void:
 	size = Vector2.ZERO
 	await get_tree().process_frame
 	reset_size()
-	position = Vector2(clampf(at.x - size.x / 2.0, 4, 316 - size.x), at.y - size.y - 8)
+	# Over its patch; on a portrait screen, under the picture.
+	position = (
+		Screen.under_at(size.x)
+		if Screen.portrait
+		else Vector2(clampf(at.x - size.x / 2.0, 4, 316 - size.x), at.y - size.y - 8)
+	)

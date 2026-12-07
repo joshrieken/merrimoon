@@ -46,8 +46,12 @@ change their mind.
   it (`Screen.attach`), veils cover the whole view (`Screen.cover`), the HUD, menu and pages use the whole view,
   and lists scroll only when even that can't fit (the report and pages grow first). Until the art is drawn wider,
   the lake layers carry their edge pixels on (the sky above filled with the back's top color, the stars mirrored
-  up). Next: a portrait layout for phones (picture on top, the passage and menus below) and the on-screen
-  keyboard (layout above it): landscape with a phone keyboard up leaves ~190 points, too thin.
+  up). **Portrait** (a phone held upright, `Screen.portrait`): the picture at the top under the notch
+  (`Screen.safe`), the lake's water carrying on below it, and the boxes that sit over the picture in landscape
+  (the passage box and Odile's brief, the tuning, the guide tip, the patch card, Odile's call panel) move into the
+  room under it (`Screen.under_at`); the HUD keeps to the safe area. Text stays the same size (a phone's width
+  allows one whole step of scale either way). Next: the on-screen keyboard (layout above it): landscape with a
+  phone keyboard up leaves ~190 points, too thin, so typing on a phone is portrait first.
 - **Godot owns `data/`** from now on: edited here, no more `mix typecast.export`.
 - **Passages are plain ASCII**: curly quotes and dashes normalized on load, no accented letters (any keyboard
   layout can type them).

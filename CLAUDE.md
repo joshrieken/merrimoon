@@ -11,8 +11,9 @@ Rules for this repo:
 - **The look**: 320x180 viewport, integer scaling, nearest filtering, pixel snapping (`project.godot`). Any screen
   shape, no black bars (stretch aspect expand; PORT.md "Every screen shape"): `Screen.frame` is where the 320x180
   picture sits; a layer laid out at 320x180 calls `Screen.attach(layer)`, a veil `Screen.cover(control)`, anything
-  pinned to the real edges uses `Screen.size`/`Screen.rect()` and `Screen.follow()`. Never assume the view is
-  320x180, and fit before scrolling. Pixel art
+  pinned to the real edges uses `Screen.size`/`Screen.rect()`/`Screen.safe` and `Screen.follow()`. On a portrait
+  screen (`Screen.portrait`) the picture is on top and a box that sits over it goes under it (`Screen.under_at`).
+  Never assume the view is 320x180, and fit before scrolling. Portrait test sizes: `--resolution 390x844`, `375x667`. Pixel art
   only, on a 16 px grid (8 px for UI; PROCESS.md "The pixel grid"), the palette and moon energy in STORY.md. Text is VT323 throughout (`UiTheme.font()`, ligatures off; the owner picked it over
   Pixelify Sans, unreadable at 320x180), at 10 or 11. Fonts are in `fonts/` (OFL, licenses beside them).
 - **How it's built** (PORT.md "how the game is built", 2026-12-07): one scene per screen, the `Palette` names

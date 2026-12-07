@@ -26,8 +26,9 @@ var _land_flash: Panel
 
 
 func _init() -> void:
-	position = Vector2(8, 6)
 	custom_minimum_size = Vector2(304, 0)
+	# Over the sky; on a portrait screen, under the picture.
+	Screen.follow(self, func() -> void: position = Screen.under_at(304) if Screen.portrait else Vector2(8, 6))
 	visible = false
 	var pv := VBoxContainer.new()
 	add_child(pv)
