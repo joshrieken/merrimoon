@@ -1123,6 +1123,15 @@ func _build_skills() -> void:
 		b.tooltip_text = "%s (%s or Alt+%d)" % [list[i]["name"], SKILL_KEY_LABELS[i], i + 1]
 		b.add_theme_font_size_override("font_size", 10)
 		b.pressed.connect(_use_skill.bind(i))
+		# While it rests a shade covers it, shrinking down to its foot as the rest runs out (style.css rest).
+		var skill: Dictionary = list[i]
+		b.draw.connect(func():
+			if not fight:
+				return
+			var k := fight.rest_left(skill["id"], _now()) / (float(skill["cooldown"]) * 1000.0)
+			if k > 0.0:
+				var h := roundf(b.size.y * minf(1.0, k))
+				b.draw_rect(Rect2(0, b.size.y - h, b.size.x, h), Color(Palette.SHADOW, 0.75)))
 		_skills.add_child(b)
 	_paint_skills()
 
@@ -1133,6 +1142,7 @@ func _use_skill(i: int) -> void:
 		return
 	if fight.use_skill(list[i], _now()):
 		Sfx.play("skill")
+		_float_text(str(list[i]["icon"]), Palette.GOOD)
 		_paint_passage()
 		_paint_tension()
 	else:
@@ -1144,6 +1154,7 @@ func _paint_skills() -> void:
 	for i in mini(list.size(), _skills.get_child_count()):
 		var b: Button = _skills.get_child(i)
 		var left := fight.rest_left(list[i]["id"], _now()) if fight else 0
+		b.queue_redraw()
 		b.text = "%s %s" % [list[i]["icon"], ("%ds" % ceili(left / 1000.0)) if left > 0 else SKILL_KEY_LABELS[i]]
 		b.disabled = left > 0
 

@@ -55,7 +55,7 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 - ~~Typo feedback: water "slipped" shake, head flinch, eyes "hurt" (H:3537-3547). Godot has angler.flinch and a bad-color highlight but no eyes-hurt/water slip. [small]~~ (done)
 - ~~Bite feedback: bobber 'bite' plunge exists (bob_dip); scene 'bit' flash, "fish-on" scene state and rod bend (H:3590-3594) unverified. [small]~~ (done)
 - Snap (spot 7): recoil, eyes hurt, "snapped" state for 2 s with the line locked, announce text (H:3676-3705). Godot shows "Snap!" float and sound; lock/recoil unverified. [small]
-- Skill button: cooldown sweep animation (--rest) and 💥/icon float on use (H:3707-3731); Godot shows seconds on the button, no float. [small]
+- ~~Skill button: cooldown sweep animation (--rest) and 💥/icon float on use (H:3707-3731); Godot shows seconds on the button, no float. [small]~~ (done)
 - ~~Report close: ✕ and Esc close; Cast again / Sell the catch / Other spots buttons (trip_live.ex:290-295). Godot has one "Back to the water" button. [small]~~ (done)
 - Trophy line "The Stillfin is in the register" (not in demo spots, ignore).
 - "Click or tap the water to keep typing" focus hint: not needed on desktop.
