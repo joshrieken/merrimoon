@@ -3,7 +3,10 @@ extends Node2D
 ## The hooded angler, rigged from parts rendered from the web prototype's scene (art/angler, full 320x180 frames
 ## in scene coordinates) and moved the way its style.css moves them: standing about (blinking), sitting down on
 ## the pier's edge with the legs swinging over the water, leaning into a cast, nodding at a bite, flinching at a
-## slip, cheering a cleared passage, slumping when the line runs out.
+## slip, cheering a cleared passage, slumping when the line runs out; and, standing about between trips, the
+## prototype's idle moves (move(), started by Home): hands clasped or rubbed warm, an arm stretched up, the weight
+## shifted, a gaze up at the sky, a look down at the bucket, a pebble skimmed, the cloak opened (the comm checked
+## inside it, the head bent to it and shaken) or flapped to air it.
 ##
 ## The main scene draws the rod and line from rod_hand() to rod_tip().
 
@@ -52,6 +55,12 @@ var call_pose := "":
 		call_pose = v
 		_pose_t = 0.0
 var _pose_t := 0.0
+## The idle moves going on: {name: [seconds in, seconds long]} (style.css "Idle"; several at once, as clasped
+## with rub, or cloak with cloak_glow and peek_in). Names: clasped, rub, stretch, toss, shuffle, gaze, bucket,
+## peek_in, no_news, cloak_part, cloak, cloak_glow, flap.
+var _moves := {}
+var _eye_off := Vector2.ZERO
+var _body_off := Vector2.ZERO
 ## Reacting to a line of Odile's (react()): eyes, a mark over the hood, and nudges, as the prototype's REACTIONS.
 var rx_eyes := ""
 var rx_mark := ""
@@ -105,10 +114,11 @@ func _process(delta: float) -> void:
 		var step := int(_t / 0.15) % 2 if walking else -1
 		_parts["leg_a"].position.y = -1 if step == 0 else 0
 		_parts["leg_b"].position.y = -1 if step == 1 else 0
-		_parts["stand_body"].position.y = (-1 if step == 0 else 0) + round(crouch)
-		_parts["head"].position = NECK + STAND_OFFSET + Vector2(0, _parts["stand_body"].position.y) + _rx_head
+		_parts["stand_body"].position = Vector2(_body_off.x, (-1 if step == 0 else 0) + round(crouch) + _body_off.y)
+		_parts["head"].position = NECK + STAND_OFFSET + _parts["stand_body"].position + _rx_head
 		_parts["head"].set_meta("rx", _rx_head)
 	_pose_t += delta
+	_idle_step(delta)
 	_rx_step(delta)
 	_parts["head"].position += _rx_head - _parts["head"].get_meta("rx", Vector2.ZERO)
 	_parts["head"].set_meta("rx", _rx_head)
@@ -148,9 +158,11 @@ const RX_MARKS := {
 
 func _draw_eyes() -> void:
 	var head: Sprite2D = _parts["head"]
-	var at := func(p: Vector2) -> Vector2: return head.position + (p - NECK).rotated(head.rotation)
+	var at := func(p: Vector2) -> Vector2: return head.position + (p - NECK).rotated(head.rotation) + _eye_off
 	var standing := not seated
 	var off := STAND_OFFSET if standing else Vector2.ZERO
+	if standing:
+		_draw_arms(off + _parts["stand_body"].position)
 	if call_pose == "call" and standing:
 		# The Earshell's screen lighting the hood, flickering a little (style.css ft-flicker).
 		var k := fmod(_t, 2.8) / 2.8
@@ -388,3 +400,146 @@ func rod_hand() -> Vector2:
 
 func rod_tip(dip: float = 0.0) -> Vector2:
 	return TIP + position + Vector2(0, dip)
+
+
+
+# --- standing about: the idle moves ---------------------------------------------------------------------
+
+## The arms while standing (scene.ex): one hand holding the cloak shut at the chest (stand-arms), the hands
+## clasped in front, the near arm stretched up beside the hood, or out in front skimming a pebble.
+const ARMS := {
+	"stand": [[Rect2(70, 99, 2, 2), "hand"], [Rect2(72, 100, 1, 1), "dark"], [Rect2(73, 101, 1, 1), "dark"],
+		[Rect2(74, 102, 1, 1), "dark"]],
+	"clasped": [[Rect2(66, 100, 1, 1), "lit"], [Rect2(67, 101, 1, 1), "lit"], [Rect2(73, 100, 1, 1), "lit"],
+		[Rect2(72, 101, 1, 1), "lit"], [Rect2(64, 102, 11, 2), "cloak"], [Rect2(64, 104, 11, 1), "dark"],
+		[Rect2(68, 102, 1, 2), "dark"], [Rect2(71, 102, 1, 2), "dark"], [Rect2(69, 102, 2, 2), "far"],
+		[Rect2(69, 102, 1, 1), "hand"]],
+	"stretch": [[Rect2(75, 91, 2, 8), "lit"], [Rect2(77, 92, 1, 6), "dark"], [Rect2(75, 89, 2, 2), "hand"]],
+	"toss": [[Rect2(74, 99, 2, 2), "lit"], [Rect2(76, 98, 2, 2), "lit"], [Rect2(78, 97, 1, 2), "lit"],
+		[Rect2(74, 101, 3, 1), "dark"], [Rect2(79, 96, 2, 2), "hand"]],
+}
+const ARM_COLORS := {"hand": Palette.DIM, "far": Palette.FRAME_DIM, "lit": Palette.CLOAK_LIT, "cloak": Palette.CLOAK,
+	"dark": Palette.DEEP_NIGHT}
+
+
+## Starts an idle move for `secs` (or holds an arm pose, as the practice cast's toss).
+func move(name: String, secs: float) -> void:
+	_moves[name] = [0.0, secs]
+
+
+func moving() -> bool:
+	return not _moves.is_empty()
+
+
+func stop_moves() -> void:
+	_moves.clear()
+	_eye_off = Vector2.ZERO
+	_body_off = Vector2.ZERO
+	if not seated:
+		_parts["head"].rotation = 0.0
+
+
+## How far into a move, 0-1, or -1 when it isn't going.
+func _k(name: String) -> float:
+	if not _moves.has(name):
+		return -1.0
+	return clampf(_moves[name][0] / _moves[name][1], 0.0, 1.0)
+
+
+## A keyframe that eases to 1 by `a`, holds to `b` and eases back to 0 (style.css `a%, b% { ... }`).
+static func _plateau(k: float, a: float, b: float) -> float:
+	if k < 0.0:
+		return 0.0
+	var u := k / a if k < a else (1.0 if k < b else (1.0 - k) / (1.0 - b))
+	return u * u * (3.0 - 2.0 * u)
+
+
+func _idle_step(delta: float) -> void:
+	if _moves.is_empty():
+		return
+	for n in _moves.keys():
+		_moves[n][0] += delta
+		if _moves[n][0] >= _moves[n][1]:
+			_moves.erase(n)
+	var head: Sprite2D = _parts["head"]
+	var rot := 0.0
+	_eye_off = Vector2.ZERO
+	_body_off = Vector2.ZERO
+	# Stretching: the body up a pixel, the head back.
+	_body_off.y -= _plateau(_k("stretch"), 0.2, 0.75)
+	rot += -6.0 * _plateau(_k("stretch"), 0.25, 0.7)
+	# Gazing up; looking at the bucket; bent to the comm inside the cloak.
+	rot += -9.0 * _plateau(_k("gaze"), 0.15, 0.85)
+	_eye_off += Vector2(1, -1) * _plateau(_k("gaze"), 0.15, 0.85)
+	rot += 7.0 * _plateau(_k("bucket"), 0.2, 0.8)
+	_eye_off += Vector2(-2, 0.5) * _plateau(_k("bucket"), 0.2, 0.8)
+	rot += 11.0 * _plateau(_k("peek_in"), 0.15, 0.85)
+	_eye_off += Vector2(0.5, 1) * _plateau(_k("peek_in"), 0.15, 0.85)
+	# Nothing on the comm: a little shake of the head.
+	var nn := _k("no_news")
+	if nn >= 0.0:
+		var keys := [[0.0, 0.0], [0.2, -4.0], [0.45, 4.0], [0.7, -3.0], [1.0, 0.0]]
+		for i in 4:
+			if nn <= keys[i + 1][0]:
+				var u: float = (nn - keys[i][0]) / (keys[i + 1][0] - keys[i][0])
+				rot += lerpf(keys[i][1], keys[i + 1][1], u * u * (3.0 - 2.0 * u))
+				break
+	# Shifting weight: a step on each foot (the second 0.5 s later), the body over a pixel and back.
+	var sh := _k("shuffle")
+	if sh >= 0.0:
+		var t: float = _moves["shuffle"][0]
+		_parts["leg_a"].position.y = -1 if t >= 0.14 and t < 0.42 else 0
+		_parts["leg_b"].position.y = -1 if t >= 0.64 and t < 0.92 else 0
+		_body_off.x = 1 if sh >= 0.15 and sh < 0.6 else 0
+	if not seated and mood == "" and (_head_tween == null or not _head_tween.is_running()):
+		head.rotation_degrees = rot
+
+
+func _draw_arms(off: Vector2) -> void:
+	if call_pose not in ["", "ring"] or _moves.has("cloak") or _moves.has("cloak_part") or _moves.has("flap"):
+		_draw_cloak(off)
+		return
+	var arm := "stand"
+	for a in ["toss", "stretch", "clasped"]:
+		if _moves.has(a):
+			arm = a
+			break
+	var shift := Vector2.ZERO
+	if arm == "clasped" and _moves.has("rub") and int(_t / 0.15) % 2 == 1:
+		shift.x = 0.5
+	var turn := 0.0
+	if arm == "toss":
+		# Swung back and through from the shoulder (style.css idle-toss: 25deg, -10deg at 40%, then rest).
+		var k := minf(1.0, float(_moves["toss"][0]) / 0.9)
+		turn = deg_to_rad(lerpf(25.0, -10.0, k / 0.4) if k < 0.4 else lerpf(-10.0, 0.0, (k - 0.4) / 0.6))
+	for rc in ARMS[arm]:
+		var r: Rect2 = rc[0]
+		var p := r.position
+		if turn != 0.0:
+			p = Vector2(74, 100) + (p - Vector2(74, 100)).rotated(turn)
+		_eyes.draw_rect(Rect2((p + off + shift).round() if shift == Vector2.ZERO else p + off + shift, r.size), ARM_COLORS[rc[1]])
+
+
+## The cloak opened while standing about (Idle's CLOAK): eased open, then open, the comm glowing inside when it's
+## checked; flapped open and shut to air it.
+func _draw_cloak(off: Vector2) -> void:
+	var c := call_pose
+	if c in ["", "ring"]:
+		if _moves.has("flap"):
+			c = "open_dark" if int(_moves["flap"][0] / 0.225) % 2 == 0 else ""
+		elif _moves.has("cloak"):
+			c = "open_glow" if _moves.has("cloak_glow") else "open_dark"
+		elif _moves.has("cloak_part"):
+			c = "part_dark"
+	match c:
+		"part_dark":
+			for rc in [[Rect2(71, 101, 2, 7), C_CLOAK_DARK], [Rect2(73, 100, 2, 9), C_CLOAK], [Rect2(74, 101, 1, 6), C_CLOAK_LIT],
+					[Rect2(73, 99, 2, 1), C_CLOAK_LIT], [Rect2(74, 100, 2, 2), C_HAND]]:
+				_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), rc[1])
+		"open_dark", "open_glow":
+			for rc in [[Rect2(70, 100, 4, 9), C_CLOAK_DARK], [Rect2(71, 109, 3, 2), C_CLOAK_DARK],
+					[Rect2(74, 99, 3, 10), C_CLOAK], [Rect2(76, 100, 1, 8), C_CLOAK_LIT], [Rect2(74, 109, 3, 1), C_CLOAK_DARK],
+					[Rect2(74, 98, 2, 1), C_CLOAK_LIT], [Rect2(77, 100, 2, 2), C_HAND]]:
+				_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), rc[1])
+			if c == "open_glow":
+				_eyes.draw_rect(Rect2(Vector2(72, 104) + off, Vector2(1, 2)), Color(C_HS_LIT, 0.9))

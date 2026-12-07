@@ -142,6 +142,12 @@ func _process(delta: float) -> void:
 				_offer_in = 4.0
 	if _cast_t >= 0.0:
 		_cast_step(delta)
+	# Standing about: every 8 to 15 s the angler does something (the prototype's Idle).
+	_idle_in -= delta
+	if _idle_in <= 0.0:
+		_idle_in = 8.0 + randf() * 7.0
+		if _free() and _cast_t < 0.0 and not main.angler.moving() and not main.angler.walking:
+			_idle()
 	_tackle.queue_redraw()
 	_fx.queue_redraw()
 
@@ -195,6 +201,107 @@ func poke(p: Vector2) -> void:
 
 
 var _angler_last := -1
+var _idle_in := 7.0
+var _idle_last := -1
+
+
+## One idle move, never the same twice running (hooks.js IDLE and CLOAK), with what goes with it: a shooting
+## star, a fish peeking out of the bucket, a pebble skimmed, and from the cloak a fish, a moth off to the lantern,
+## a biscuit, a puff of dust, or the comm checked with nothing on it.
+func _idle(pick := -1) -> void:
+	var a: Angler = main.angler
+	var o := a.position + Angler.STAND_OFFSET
+	var i := randi() % 12 if pick < 0 else pick
+	if i == _idle_last and pick < 0:
+		i = (i + 1) % 12
+	_idle_last = i
+	match i:
+		0:
+			a.move("clasped", 3.5 + randf() * 3.0)
+		1:
+			a.move("stretch", 2.6)
+			Sfx.play("idleStretch")
+		2:
+			a.move("shuffle", 1.4)
+			Sfx.play("idleStep")
+		3:
+			a.move("gaze", 5.0)
+			if randf() < 0.5:
+				_later(1.8, func():
+					_bit("streak", Vector2(150 + randf() * 60, 20 + randf() * 15) + Vector2(30, -18), 1.0)
+					Sfx.play("idleStar"))
+		4:
+			a.move("bucket", 2.8)
+			_later(0.9, func():
+				_bit("peek", Vector2(53, 103), 1.5)
+				_later(0.45, func(): Sfx.play("idleBlub")))
+		5:
+			a.move("toss", 0.9)
+			_later(0.38, func():
+				Sfx.play("idleToss")
+				_skim(o + Vector2(80, 97)))
+		6:
+			a.move("clasped", 2.6)
+			a.move("rub", 2.6)
+			_later(0.3, func(): Sfx.play("idleRub"))
+		7:
+			_cloak(2.2)
+			_later(0.6, func():
+				_bit("cloak_fish", o + Vector2(71, 103), 1.5)
+				_later(0.45, func(): Sfx.play("idleBlub")))
+		8:
+			_cloak(1.6)
+			_later(0.5, func():
+				var from := o + Vector2(72, 104.5)
+				_bits.append({"kind": "moth", "p": from, "life": 0.0, "max": 4.1, "move": LANTERN - from})
+				Sfx.play("idleMoth"))
+		9:
+			_cloak(2.9)
+			_later(0.45, func():
+				var hand := o + Vector2(78, 101)
+				var mouth := o + Vector2(71.5, 94)
+				_bits.append({"kind": "snack", "p": hand, "life": 0.0, "max": 2.3, "move": mouth - hand})
+				for k in 3:
+					_later(0.25 + k * 0.5, func():
+						_bit("crumb", mouth + Vector2(0, 1), 0.85, Vector2((k - 1) * 2, 12))
+						Sfx.play("idleCrunch")))
+		10:
+			a.move("flap", 1.5)
+			Sfx.play("idleFlap")
+			for t in [0.2, 0.65, 1.1]:
+				_later(t, func():
+					for k in 3:
+						_bit("mote", o + Vector2(66.5 + 4 + (k - 1) * 3, 103.5 - k), 1.8, Vector2((k - 1) * 4, -22)))
+		11:
+			_cloak(2.4)
+			_later(0.26, func():
+				a.move("cloak_glow", 2.4)
+				a.move("peek_in", 2.4))
+			_later(0.9, func(): Sfx.play("idleComm"))
+			_later(2.0, func(): a.move("no_news", 0.7))
+
+
+## The cloak eased open, held open `secs`, and let fall shut.
+func _cloak(secs: float) -> void:
+	var a: Angler = main.angler
+	a.move("cloak_part", 0.26)
+	Sfx.play("idleCloak")
+	_later(0.26, func(): a.move("cloak", secs))
+	_later(0.26 + secs, func(): Sfx.play("idleCloakShut"))
+
+
+## A pebble from the hand out over the end of the pier, skipping once to three times before it sinks.
+func _skim(from: Vector2) -> void:
+	var to := Vector2(from.x + 46 + randf() * 16, 108 + randf() * 5)
+	_bits.append({"kind": "pebble", "p": from, "life": 0.0, "max": 0.7, "move": to - from})
+	for i in 1 + randi() % 3:
+		_later(0.7 + i * 0.26, func():
+			_bit("ring", to + Vector2(i * 11, -i), 1.6)
+			Sfx.play(["idleSkip", "idleSkip1", "idleSkip2"][i]))
+
+
+func _later(secs: float, f: Callable) -> void:
+	get_tree().create_timer(secs).timeout.connect(f)
 
 
 ## The angler, poked: a hop, a nod, a look round, or a moment with a "hm" mark; never the same twice running.
@@ -334,6 +441,8 @@ func type_char(ch: String) -> bool:
 	_practiced += 1
 	_cast_to = _word_pos
 	_cast_t = 0.0
+	# The arm out in front for the whole cast (the prototype holds `toss` 3.6 s).
+	main.angler.move("toss", 3.6)
 	_cast_catch = {}
 	get_tree().create_timer(1.0).timeout.connect(_drop_word)
 	_did("cast")
@@ -423,10 +532,43 @@ func _draw_fx() -> void:
 				_fx.draw_rect(Rect2(p.round() - Vector2(0, 1), Vector2(1, 3)), Color(1, 0.95, 0.8, 1.0 - k))
 			"streak":
 				_fx.draw_rect(Rect2((p + Vector2(-30 * k, 18 * k)).round(), Vector2(6, 1)), Color(1, 1, 1, 1.0 - k))
-			"peek":
-				if k > 0.15 and k < 0.75:
-					_fx.draw_rect(Rect2(53, 103, 3, 2), Palette.WARN)
-					_fx.draw_rect(Rect2(55, 103, 1, 1), Palette.SHADOW)
+			"peek", "cloak_fish":
+				# A fish's head up out of the bucket (or the cloak), blinking, and back down (style.css bucket-peek).
+				var up := _plateau3(k, 0.18, 0.3, 0.72, 0.84)
+				if up > 0.0:
+					var at: Vector2 = (b["p"] + Vector2(0, 2.0 * (1.0 - up))).round()
+					_fx.draw_rect(Rect2(at, Vector2(3, 2)), Color(Palette.GOOD, up))
+					if k < 0.45 or k > 0.55:
+						_fx.draw_rect(Rect2(at + Vector2(2, 0), Vector2(1, 1)), Color(Palette.SHADOW, up))
+			"pebble":
+				var pp: Vector2 = b["p"] + b["move"] * k + Vector2(0, -18.0 * 4.0 * k * (1.0 - k))
+				_fx.draw_rect(Rect2(pp.round() - Vector2(1, 1), Vector2(3, 3)), Color(Palette.INK, 0.25))
+				_fx.draw_rect(Rect2(pp.round(), Vector2(1, 1)), Palette.INK)
+			"moth":
+				# Wobbling off to the lantern, round it twice, and away up (hooks.js CLOAK).
+				var d: Vector2 = b["move"]
+				var way := [Vector2.ZERO, Vector2(d.x * 0.2, d.y * 0.2 - 6), Vector2(d.x * 0.45, d.y * 0.4 + 2),
+					Vector2(d.x * 0.7, d.y * 0.7 - 7), d + Vector2(0, -4), d + Vector2(4, -1), d + Vector2(0, 2),
+					d + Vector2(-4, -1), d + Vector2(0, -4), d + Vector2(4, -1), d + Vector2(10, -14)]
+				var f := k * (way.size() - 1)
+				var seg := mini(int(f), way.size() - 2)
+				var mp: Vector2 = b["p"] + way[seg].lerp(way[seg + 1], f - seg)
+				var fade := 1.0 - maxf(0.0, (k - 0.9) / 0.1)
+				_fx.draw_rect(Rect2(mp.round(), Vector2(2, 2 if int(b["life"] / 0.06) % 2 == 0 else 1)), Color(Palette.CREAM, fade))
+			"snack":
+				var life: float = b["life"]
+				var sp: Vector2 = b["p"] + b["move"] * (1.0 - pow(1.0 - minf(1.0, life / 0.4), 2.0))
+				var w := 2.0 - 0.7 * float(int(life > 0.25) + int(life > 0.75) + int(life > 1.25))
+				if w > 0.6:
+					_fx.draw_rect(Rect2(sp.round() - Vector2(1, 1), Vector2(round(w), 2)), Palette.LOCK)
+			"crumb":
+				var cp: Vector2 = b["p"] + b["move"] * k * k
+				_fx.draw_rect(Rect2(cp.round(), Vector2(1, 1)), Color(Palette.LOCK, 1.0 - k))
+			"mote":
+				var ma := minf(1.0, k / 0.2) * (1.0 - k)
+				var mo: Vector2 = b["p"] + b["move"] * (1.0 - pow(1.0 - k, 2.0))
+				_fx.draw_rect(Rect2(mo.round() - Vector2(1, 1), Vector2(3, 3)), Color(Palette.EYE, 0.25 * ma))
+				_fx.draw_rect(Rect2(mo.round(), Vector2(1, 1)), Color(Palette.EYE, ma))
 			"word_out":
 				_fx.draw_string(font, p + Vector2(-12, -6 - 4 * k), b["word"], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(C_INK, 1.0 - k))
 	# The word on the water, swaying letter by letter; the typed part lit gold.
@@ -638,3 +780,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _tackle_open and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause")):
 		get_viewport().set_input_as_handled()
 		_close_tackle()
+
+
+## 0 until `a`, easing up to 1 by `b`, held to `c`, easing back to 0 by `d`.
+static func _plateau3(k: float, a: float, b: float, c: float, d: float) -> float:
+	var u := 0.0
+	if k >= a and k < b:
+		u = (k - a) / (b - a)
+	elif k >= b and k < c:
+		u = 1.0
+	elif k >= c and k < d:
+		u = 1.0 - (k - c) / (d - c)
+	return u * u * (3.0 - 2.0 * u)

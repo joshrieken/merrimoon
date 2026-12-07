@@ -5,7 +5,7 @@ Found 2026-12-07 by going through the web prototype screen by screen against the
 Godot side is merrimoon/scripts or screens. Every item below was grepped in Godot and found absent unless marked "unverified".
 
 ## Top 10 (most noticeable first)
-1. Idle moves of the standing angler: stretch, shuffle, stargaze + streak, bucket peek, toss/stone skim, hands clasped/rub, plus the five cloak bits (fish peeks out, moth to lantern, biscuit, airing the cloak, checking the comm). Only blink exists. [large]
+~~1. Idle moves of the standing angler: stretch, shuffle, stargaze + streak, bucket peek, toss/stone skim, hands clasped/rub, plus the five cloak bits (fish peeks out, moth to lantern, biscuit, airing the cloak, checking the comm). Only blink exists. [large]~~ (done)
 2. Night ambience (breeze, pines, crickets, frog, owl; birds by day) under/between the music. Godot has only the opening's space hum. [large]
 3. Trip countdown 3-2-1 with "count" sound, rod stowed/readied, cast on "1" (H:3326, 3220-3258). Godot casts, then you type at once. [medium]
 ~~4. Live trip counters WPM / Accuracy / Fish (trip_live.ex:150-153). Godot shows only passage, Line meter, Spares. [small]~~ (done)
