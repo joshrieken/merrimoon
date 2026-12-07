@@ -622,10 +622,16 @@ func _build() -> void:
 	name.text = "Odile"
 	name.add_theme_color_override("font_color", DARK)
 	name.add_theme_font_size_override("font_size", 10)
-	name.position = Vector2(11, 0)
+	var line_h: float = name.get_combined_minimum_size().y
+	name.size = Vector2(25, line_h)
+	name.position = Vector2(11, (10.0 - line_h) / 2.0)
+	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tab.add_child(name)
 	_skip = _button("Skip >>", false)
-	_skip.add_theme_stylebox_override("normal", _box(Palette.DEVICE_PANEL, EDGE, 1, 1))
+	var skip_box := _box(Palette.DEVICE_PANEL, EDGE, 1, 1)
+	skip_box.content_margin_left = 5
+	skip_box.content_margin_right = 5
+	_skip.add_theme_stylebox_override("normal", skip_box)
 	_skip.pressed.connect(hang_up)
 	_panel.add_child(_skip)
 	_skip.size = _skip.get_combined_minimum_size()
