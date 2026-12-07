@@ -149,16 +149,32 @@ func _fill_card() -> void:
 	var p: Dictionary = patch_list[selected]
 	var box: VBoxContainer = _card.get_child(0)
 	for c in box.get_children():
+		box.remove_child(c)
 		c.queue_free()
 	box.add_child(_label(p["name"], 8, C_GOLD))
+	# The fish here: each a dark silhouette with a "?" until caught, then itself.
+	var names := Rules.patch_fish(p)
+	var found := names.filter(func(n): return n in Save.data["collection"]).size()
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 3)
-	for name in Rules.patch_fish(p):
+	row.add_theme_constant_override("separation", 4)
+	for name in names:
 		var caught: bool = name in Save.data["collection"]
-		var l := _label(GameData.fish[name]["icon"] if caught else "?", 9, "eeebff" if caught else "6e68a0")
-		l.tooltip_text = name if caught else "Not caught yet"
-		row.add_child(l)
+		var slot := Control.new()
+		slot.custom_minimum_size = Vector2(12, 12)
+		slot.tooltip_text = name if caught else "Not caught yet"
+		var icon := _label(GameData.fish[name]["icon"], 10, "eeebff")
+		icon.position = Vector2(0, -1)
+		if not caught:
+			icon.modulate = Color(0.16, 0.14, 0.32)
+			var q := _label("?", 7, "b6b0dc")
+			q.position = Vector2(7, 4)
+			slot.add_child(icon)
+			slot.add_child(q)
+		else:
+			slot.add_child(icon)
+		row.add_child(slot)
 	box.add_child(row)
+	box.add_child(_label("%d of %d found" % [found, names.size()], 6, "b6b0dc"))
 	if Rules.patch_open(p, Save.data["upgrades"]):
 		var cast := Button.new()
 		cast.text = "Cast"
@@ -169,8 +185,9 @@ func _fill_card() -> void:
 		box.add_child(_label(Rules.patch_needs(p), 6, "b6b0dc"))
 	var m: Node2D = _patches_root.get_child(selected)
 	_card.visible = true
-	_card.reset_size()
+	_card.size = Vector2.ZERO
 	await get_tree().process_frame
+	_card.reset_size()
 	var size := _card.size
 	_card.position = Vector2(clampf(m.position.x - size.x / 2.0, 4, 316 - size.x), m.position.y - size.y - 8)
 
@@ -396,6 +413,7 @@ func _show_report(score: Dictionary) -> void:
 	state = State.REPORT
 	var box: VBoxContainer = _report.get_child(0)
 	for c in box.get_children():
+		box.remove_child(c)
 		c.queue_free()
 	box.add_child(_label("Passage cleared" if score["cleared"] else "Out of line", 10, C_GOLD))
 	var catches: Array = score["catch_list"]
@@ -459,7 +477,9 @@ func _build_ui() -> void:
 	_ui.add_child(_hint)
 
 	_card = PanelContainer.new()
-	_card.add_child(VBoxContainer.new())
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 2)
+	_card.add_child(cv)
 	_card.visible = false
 	_ui.add_child(_card)
 
