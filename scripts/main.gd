@@ -60,7 +60,7 @@ var camera: Camera2D
 var opening: Opening
 var home: Home
 var comm: Comm
-var _card: PanelContainer
+var _card: PatchCard
 var _hint: Label
 var _passage_box: PassageBox
 ## The trip's skill buttons, in key order ([ ] \\, or Alt+1/2/3).
@@ -575,47 +575,7 @@ func pick_patch(i: int) -> void:
 
 
 func _fill_card() -> void:
-	var p: Dictionary = patch_list[selected]
-	var box: VBoxContainer = _card.get_child(0)
-	for c in box.get_children():
-		box.remove_child(c)
-		c.queue_free()
-	box.add_child(UiBits.label(p["name"], 11, C_GOLD))
-	# The fish here: each a dark silhouette with a "?" until caught, then itself.
-	var names := Rules.patch_fish(p)
-	var found := names.filter(func(n: String) -> bool: return n in Save.data["collection"]).size()
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	for name: String in names:
-		var caught: bool = name in Save.data["collection"]
-		var slot := Control.new()
-		slot.custom_minimum_size = Vector2(16, 12)
-		slot.tooltip_text = name if caught else tr("Not caught yet")
-		var icon := UiBits.fish_icon(name)
-		slot.add_child(icon)
-		if not caught:
-			icon.modulate = Palette.ICON_DIM
-			var q := UiBits.label("?", 10, Palette.DIM)
-			q.position = Vector2(6, 2)
-			slot.add_child(q)
-		row.add_child(slot)
-	box.add_child(row)
-	box.add_child(UiBits.label(tr("%d of %d found") % [found, names.size()], 10, Palette.DIM))
-	if Rules.patch_open(p, Save.data["upgrades"]):
-		var cast := Button.new()
-		cast.text = "Cast"
-		cast.pressed.connect(_cast)
-		box.add_child(cast)
-		cast.call_deferred("grab_focus")
-	else:
-		box.add_child(UiBits.label(Rules.patch_needs(p), 10, Palette.DIM))
-	var m: Node2D = _patches_root.get_child(selected)
-	_card.visible = true
-	_card.size = Vector2.ZERO
-	await get_tree().process_frame
-	_card.reset_size()
-	var size := _card.size
-	_card.position = Vector2(clampf(m.position.x - size.x / 2.0, 4, 316 - size.x), m.position.y - size.y - 8)
+	_card.show_patch(patch_list[selected], _patches_root.get_child(selected).position)
 
 
 func _unpick() -> void:
@@ -1168,11 +1128,8 @@ func _build_ui() -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_ui.add_child(_hint)
 
-	_card = PanelContainer.new()
-	var cv := VBoxContainer.new()
-	cv.add_theme_constant_override("separation", 2)
-	_card.add_child(cv)
-	_card.visible = false
+	_card = PatchCard.new()
+	_card.cast.connect(_cast)
 	_ui.add_child(_card)
 
 	_passage_box = PassageBox.new()
