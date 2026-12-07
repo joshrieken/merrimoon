@@ -1286,17 +1286,28 @@ func _show_report(score: Dictionary) -> void:
 		line.add_child(_label("%s  %s" % [c["name"], Fmt.lb(float(c["lb"]))], 10, Palette.INK))
 		bucket.add_child(line)
 	later.append(bucket)
-	var back := Button.new()
-	back.text = "Back to the water"
-	back.pressed.connect(_close_report)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	back.disabled = true
-	# Up and down scroll the body (the button keeps the focus).
-	back.gui_input.connect(func(e: InputEvent):
-		for a in [["ui_up", -12], ["ui_down", 12]]:
-			if e.is_action_pressed(a[0], true):
-				scroll.scroll_vertical += a[1]
-				back.accept_event())
+	# The foot (trip_live.ex report-foot): Cast again here, Sell the catch in the bag, Other spots on the map; the
+	# last two once the dock and the map are open.
+	var back := HBoxContainer.new()
+	back.alignment = BoxContainer.ALIGNMENT_CENTER
+	back.add_theme_constant_override("separation", 4)
+	var buttons: Array[Button] = []
+	for b in [["Cast again", "", true], ["Sell the catch", "bag", Hud.is_open("home")], ["Other spots", "fish", Hud.is_open("fish")]]:
+		if not b[2]:
+			continue
+		var btn := Button.new()
+		btn.text = b[0]
+		btn.disabled = true
+		var then: String = b[1]
+		btn.pressed.connect(func(): _close_report(then))
+		# Up and down scroll the body (the buttons keep the focus).
+		btn.gui_input.connect(func(e: InputEvent):
+			for a in [["ui_up", -12], ["ui_down", 12]]:
+				if e.is_action_pressed(a[0], true):
+					scroll.scroll_vertical += a[1]
+					btn.accept_event())
+		back.add_child(btn)
+		buttons.append(btn)
 	for c in later:
 		body.add_child(c)
 	later.append(back)
@@ -1339,8 +1350,9 @@ func _show_report(score: Dictionary) -> void:
 	for c in later:
 		var tw := create_tween()
 		tw.tween_property(c, "modulate:a", 1.0, 0.5).set_ease(Tween.EASE_OUT)
-	back.disabled = false
-	back.grab_focus()
+	for btn in buttons:
+		btn.disabled = false
+	buttons[0].grab_focus()
 	Sfx.play("cleared" if cleared else "failed")
 	if level_up != null:
 		create_tween().tween_property(level_up.get_parent(), "modulate:a", 1.0, 0.5)
@@ -1433,7 +1445,8 @@ func _demo_done() -> void:
 	keep.grab_focus()
 
 
-func _close_report() -> void:
+## Off the report: back to this spot's water, or on to the bag ("bag") or the map ("fish").
+func _close_report(then := "") -> void:
 	Sfx.play("click")
 	_report.visible = false
 	fight = null
@@ -1441,6 +1454,10 @@ func _close_report() -> void:
 	angler.get_up()
 	angler.walk_to(Angler.HOME_X)
 	_show_patches()
+	if then == "bag":
+		open_page("bag")
+	elif then == "fish":
+		open_map()
 
 
 # --- building the UI ----------------------------------------------------------------------------------
