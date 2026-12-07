@@ -22,5 +22,7 @@ Rules for this repo:
   `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s addons/gut/gut_cmdln.gd`.
 - **Data**: `data/*.json`, loaded by the `GameData` autoload. Regenerate from the prototype with
   `cd ../typecast && mix typecast.export` until Godot owns the data. JSON numbers load as floats: `int()` them.
+- **Look at a frame**: `SHOT=/tmp/x.png /Applications/Godot.app/Contents/MacOS/Godot --path . -s tools/screenshot.gd`
+  (opens a window for a moment; headless draws nothing).
 - Run headless checks with `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --quit-after 5`.
 - Commits: Conventional Commits; no model names or Co-Authored-By lines. Never push unless the owner asks.

@@ -22,7 +22,7 @@ replacement.
 | Story and world (STORY.md, WORLDS.md) | `docs/` | AI draft | design docs, not shipped; the in-game text from them is what counts |
 | UI text (buttons, guide, labels) | prototype `GuideLive`, layouts | AI draft | |
 | Fish, spot, upgrade names | prototype `Typecast.Game` | AI draft | |
-| Scene art (the lake, the angler, the ark) | prototype `TypecastWeb.Scene` | AI draft | made in code; redraw as sprites |
+| Scene art (the lake, the angler, the ark) | `art/stillglass/*.png`, rendered from prototype `TypecastWeb.Scene` | AI draft | layers: back, stars, shimmer, ark, fireflies, pier, angler; redraw as sprites |
 | Odile's portrait and poses | prototype `GameComponents.odile_face` | AI draft | |
 | Sound effects and music | prototype hooks.js `Sfx` | AI draft | to be replaced by new recordings |
 | Fonts | `fonts/` | third party (OFL) | not AI; credit in README |

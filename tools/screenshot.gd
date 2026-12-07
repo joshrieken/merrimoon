@@ -1,0 +1,10 @@
+extends SceneTree
+## Renders the main scene for half a second and saves one frame (320x180): SHOT=/path/out.png
+## Godot --path . -s tools/screenshot.gd. Needs a window (not --headless, which draws nothing).
+func _initialize() -> void:
+	var main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	for i in 30:
+		await process_frame
+	root.get_texture().get_image().save_png(OS.get_environment("SHOT") if OS.has_environment("SHOT") else "user://shot.png")
+	quit()
