@@ -18,7 +18,7 @@ func fixed(x: float) -> Callable:
 	return func() -> float: return x
 
 
-func test_levels_cost_one_and_a_half_times_the_last_and_xp_carries_over():
+func test_levels_cost_one_and_a_half_times_the_last_and_xp_carries_over() -> void:
 	assert_eq(Rules.xp_to_next(1), 300)
 	assert_eq(Rules.xp_to_next(2), 450)
 	assert_eq(Rules.add_xp(1, 0, 299), [1, 299])
@@ -26,20 +26,20 @@ func test_levels_cost_one_and_a_half_times_the_last_and_xp_carries_over():
 	assert_eq(Rules.xp_to_next(12), int(GameData.constants["xp_to_next"][11]))
 
 
-func test_sale_price_rises_ten_percent_a_level_rounded_up():
+func test_sale_price_rises_ten_percent_a_level_rounded_up() -> void:
 	assert_eq(Rules.sell_price("Minnow", 1), 10)
 	assert_eq(Rules.sell_price("Minnow", 2), 11)
 	assert_eq(Rules.sell_price("Bass", 11), 240)
 
 
-func test_upgrade_cost_grows_and_stops_at_max():
+func test_upgrade_cost_grows_and_stops_at_max() -> void:
 	var reel := GameData.upgrade("reel")
 	assert_eq(Rules.upgrade_cost(reel, 0), 100)
 	assert_eq(Rules.upgrade_cost(reel, 1), 150)
 	assert_eq(Rules.upgrade_cost(reel, 5), -1)
 
 
-func test_the_pull_follows_stretch_and_pace_and_carbon_drag():
+func test_the_pull_follows_stretch_and_pace_and_carbon_drag() -> void:
 	var abyss := GameData.spot(6)
 	assert_almost_eq(Rules.trip_params(abyss, {}, 48)["drag"], 2.3, 0.0001)
 	assert_almost_eq(Rules.trip_params(abyss, {"reel": 5}, 48)["drag"], 1.15, 0.0001)
@@ -49,7 +49,7 @@ func test_the_pull_follows_stretch_and_pace_and_carbon_drag():
 	assert_almost_eq(Rules.trip_params(abyss, {"line": 10}, 48)["typo"], 22.5, 0.0001)
 
 
-func test_the_path_opens_a_spot_at_a_time_and_side_spots_by_permit():
+func test_the_path_opens_a_spot_at_a_time_and_side_spots_by_permit() -> void:
 	var path := GameData.path()
 	var first: Dictionary = path[0]
 	var second: Dictionary = path[1]
@@ -64,7 +64,7 @@ func test_the_path_opens_a_spot_at_a_time_and_side_spots_by_permit():
 	assert_eq(int(Rules.next_on_path(first)["id"]), 7)
 
 
-func test_goals():
+func test_goals() -> void:
 	var score := {"cleared": true, "haul": ["Minnow", "Stillfin"], "accuracy": 96, "wpm": 42}
 	assert_true(Rules.goal_met(["fish", 2], score, 40, false))
 	assert_false(Rules.goal_met(["fish", 3], score, 40, false))
@@ -80,13 +80,13 @@ func test_goals():
 	assert_eq(Rules.goal_text(["pace", 100.0]), "Clear it at your pace")
 
 
-func test_the_pace_is_the_median_never_below_eighty_percent_of_the_best():
+func test_the_pace_is_the_median_never_below_eighty_percent_of_the_best() -> void:
 	assert_eq(Rules.pace_from([40, 50, 45], 40), [45, 45])
 	assert_eq(Rules.pace_from([40, 50], 40), [45, 45])
 	assert_eq(Rules.pace_from([20, 22, 30], 60), [48, 60])
 
 
-func test_calm_speed_leaves_out_the_fights_and_the_net():
+func test_calm_speed_leaves_out_the_fights_and_the_net() -> void:
 	var words := []
 	for i in 10:
 		words.append(word({"ms": 100 if i in [2, 3, 4] else 1200, "net": i == 9}))
@@ -94,14 +94,14 @@ func test_calm_speed_leaves_out_the_fights_and_the_net():
 	assert_eq(Rules.calm_wpm(words.slice(0, 2), []), -1)
 
 
-func test_a_spot_caps_its_bites_and_a_trophy_fight_is_longer():
+func test_a_spot_caps_its_bites_and_a_trophy_fight_is_longer() -> void:
 	var rand := func(n: int) -> int: return 3 % n
 	assert_eq(Rules.plan_bites(40, rand, GameData.spot(0)).size(), 1)
 	assert_lte(Rules.plan_bites(40, rand, GameData.spot(7)).size(), 2)
 	assert_eq(Rules.plan_bites(45, rand, GameData.spot(10))[-1]["len"], 9)
 
 
-func test_the_gyroscope_softens_hazards_and_skills_show_only_when_owned():
+func test_the_gyroscope_softens_hazards_and_skills_show_only_when_owned() -> void:
 	var river := GameData.spot(3)
 	assert_almost_eq(Rules.trip_params(river, {}, 40)["hazard_hit"]["damage"], 5.0, 0.0001)
 	assert_almost_eq(Rules.trip_params(river, {"stab": 5}, 40)["hazard_hit"]["damage"], 0.0, 0.0001)
@@ -111,7 +111,7 @@ func test_the_gyroscope_softens_hazards_and_skills_show_only_when_owned():
 	assert_eq(skills[0]["id"], "net")
 
 
-func test_a_clean_quick_word_in_a_streak_tilts_the_roll():
+func test_a_clean_quick_word_in_a_streak_tilts_the_roll() -> void:
 	assert_eq(Rules.boost(word({"errors": 1}), 0), 0.0)
 	assert_eq(Rules.boost(word({"net": true}), 0), 0.0)
 	var slow := Rules.boost(word({"ms": 60000}), 0)
@@ -121,7 +121,7 @@ func test_a_clean_quick_word_in_a_streak_tilts_the_roll():
 	assert_almost_eq(Rules.boost(word({"errors": 1}), 10), 1.0, 0.0001)
 
 
-func test_the_golden_lure_makes_rare_fish_more_likely():
+func test_the_golden_lure_makes_rare_fish_more_likely() -> void:
 	var pool: Dictionary = GameData.spot(1)["pool"]
 	var share := func(by: float) -> float:
 		var n := 2000
@@ -134,21 +134,21 @@ func test_the_golden_lure_makes_rare_fish_more_likely():
 	assert_gt(share.call(1.0), share.call(0.0))
 
 
-func test_bites_are_two_to_five_fights_with_calm_words_between():
-	for count in [30, 38, 45, 52]:
+func test_bites_are_two_to_five_fights_with_calm_words_between() -> void:
+	for count: int in [30, 38, 45, 52]:
 		for seed in 21:
 			var rand := func(n: int) -> int: return (seed * 7 + count) % n
 			var bites := Rules.plan_bites(count, rand)
 			assert_between(bites.size(), 2, 5, "%d words: %s" % [count, bites])
 			assert_gte(bites[0]["at"], 2)
-			for b in bites:
+			for b: Dictionary in bites:
 				assert_between(b["len"], 5, 7)
 				assert_lte(b["at"] + b["len"], count)
 			for i in bites.size() - 1:
 				assert_gte(bites[i + 1]["at"], bites[i]["at"] + bites[i]["len"] + 3)
 
 
-func test_a_better_fight_lands_rarer_heavier_fish():
+func test_a_better_fight_lands_rarer_heavier_fish() -> void:
 	var clean := []
 	var sloppy := []
 	for i in 6:
@@ -165,12 +165,12 @@ func test_a_better_fight_lands_rarer_heavier_fish():
 	assert_has(["common", "uncommon", "rare", "legendary"], good["rarity"])
 
 
-func test_a_patch_pool_overrides_the_spot_pool():
+func test_a_patch_pool_overrides_the_spot_pool() -> void:
 	var fish := Rules.land_fish(GameData.spot(0), {}, [], fixed(0.5), {"Sardine": 1})
 	assert_eq(fish["name"], "Sardine")
 
 
-func test_xp_from_the_fish_form_and_the_clear():
+func test_xp_from_the_fish_form_and_the_clear() -> void:
 	var landed := [{"name": "Minnow", "lb": 0.4}, {"name": "Sardine", "lb": 0.6}]
 	var s := Rules.score_trip(GameData.spot(0), report(), landed)
 	assert_true(s["cleared"])
@@ -183,24 +183,24 @@ func test_xp_from_the_fish_form_and_the_clear():
 	assert_eq(s["xp"], 200)
 
 
-func test_running_out_of_line_keeps_the_fish_without_the_clear_bonus():
+func test_running_out_of_line_keeps_the_fish_without_the_clear_bonus() -> void:
 	var s := Rules.score_trip(GameData.spot(0), report({"cleared": false, "snaps": 4}), [{"name": "Minnow", "lb": 0.1}])
 	assert_false(s["cleared"])
 	assert_eq(s["haul"], ["Minnow"])
 	assert_has(s["lines"], ["Passage cleared", 0])
 
 
-func test_accuracy_counts_every_key():
+func test_accuracy_counts_every_key() -> void:
 	assert_eq(Rules.score_trip(GameData.spot(0), report({"keys": 10, "errors": 30}), [])["accuracy"], 25)
 
 
-func test_spot_xp_scales_the_fish_line():
+func test_spot_xp_scales_the_fish_line() -> void:
 	var landed := [{"name": "Minnow", "lb": 0.4}]
 	assert_has(Rules.score_trip(GameData.spot(0), report(), landed)["lines"], ["Fish", 30])
 	assert_has(Rules.score_trip(GameData.spot(6), report(), landed)["lines"], ["Fish", 300])
 
 
-func test_a_bonus_fish_is_due_when_nothing_landed_in_the_last_third():
+func test_a_bonus_fish_is_due_when_nothing_landed_in_the_last_third() -> void:
 	var passage := " ".join(PackedStringArray(["word", "word", "word", "word", "word", "word", "word", "word", "word", "word", "word", "word"]))
 	var bites := [{"at": 1, "len": 3}, {"at": 9, "len": 3}]
 	assert_true(Rules.bonus_due(passage, bites, []))

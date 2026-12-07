@@ -97,7 +97,7 @@ func tick(now: int, rand: Callable = Rules.default_rand()) -> void:
 		var idle := now - _last_input
 		var idle_mult := 1.0 + minf(3.0, maxf(0.0, idle - 800) / 500.0)
 		_pull(float(params["drag"]) * (3.5 if running(now) else 1.0) * idle_mult, now)
-		var h = params.get("hazard_hit")
+		var h: Variant = params.get("hazard_hit")
 		if active and h != null and float(rand.call()) < float(h["chance"]) and float(h["damage"]) > 0:
 			_pull(float(h["damage"]), now)
 			hazard_hit.emit(h["icon"])

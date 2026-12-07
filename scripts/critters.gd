@@ -38,9 +38,9 @@ func _process(delta: float) -> void:
 		# (None drifting about with reduced motion.)
 		if _flies.size() < 5 and randf() < 0.35 and Settings.motion_ok():
 			_flies.append(_new_fly())
-	for f in _flies:
+	for f: Dictionary in _flies:
 		f["age"] += delta
-	_flies = _flies.filter(func(f): return f["age"] < f["ms"])
+	_flies = _flies.filter(func(f: Dictionary) -> bool: return f["age"] < f["ms"])
 	queue_redraw()
 
 
@@ -68,7 +68,7 @@ func _new_fly() -> Dictionary:
 
 
 ## Along evenly spaced keyframes, eased in and out between each pair (the Web Animations `ease-in-out`).
-static func _along(keys: Array, k: float):
+static func _along(keys: Array, k: float) -> Variant:
 	var n := keys.size() - 1
 	var at := clampf(k, 0.0, 1.0) * n
 	var i := mini(int(at), n - 1)
@@ -78,17 +78,17 @@ static func _along(keys: Array, k: float):
 
 
 func _draw() -> void:
-	for f in _flies:
+	for f: Dictionary in _flies:
 		var k: float = f["age"] / f["ms"]
 		var p: Vector2 = (_along(f["pts"], k) as Vector2).round()
 		var a: float = _along(f["glow"], k)
 		var c: Array = HUES[f["hue"]]
 		var glow: Color = c[1]
 		glow.a *= a
-		for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+		for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
 			draw_rect(Rect2(p + d, Vector2.ONE), glow)
 		draw_rect(Rect2(p, Vector2.ONE), Color(c[0], a))
-	for m in _moths:
+	for m: Dictionary in _moths:
 		var k: float = fmod(_t, m["ms"]) / m["ms"]
 		var pts: Array = m["pts"]
 		var at: float = k * 12.0

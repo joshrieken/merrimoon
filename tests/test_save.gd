@@ -4,19 +4,19 @@ extends GutTest
 var _was := ""
 
 
-func before_each():
+func before_each() -> void:
 	_was = Save.path
 	Save.path = "user://test_save_file.json"
 	Save.reset()
 
 
-func after_each():
+func after_each() -> void:
 	Save.reset()
 	Save.path = _was
 	Save.load_save()
 
 
-func test_a_version_1_save_is_migrated_and_marked_current():
+func test_a_version_1_save_is_migrated_and_marked_current() -> void:
 	var f := FileAccess.open(Save.path, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"version": 1, "trips": 3, "gold": 40, "notes_seen": []}))
 	f.close()
@@ -29,8 +29,8 @@ func test_a_version_1_save_is_migrated_and_marked_current():
 	assert_eq(Save.data["log"], [], "newer fields come with their defaults")
 
 
-func test_writes_keep_three_backups_and_a_broken_save_falls_back():
-	for g in [1, 2, 3, 4, 5]:
+func test_writes_keep_three_backups_and_a_broken_save_falls_back() -> void:
+	for g: int in [1, 2, 3, 4, 5]:
 		Save.data["gold"] = g
 		Save.write()
 	assert_false(FileAccess.file_exists(Save.path + ".tmp"))

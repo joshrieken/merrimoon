@@ -63,28 +63,28 @@ func build(base: Theme) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(title)
 	_button(tr("Resume"), close)
-	_leave = _button(tr("Leave this trip"), func():
+	_leave = _button(tr("Leave this trip"), func() -> void:
 		close()
 		leave_trip.emit())
-	_tune = _button(tr("Tune your reel"), func():
+	_tune = _button(tr("Tune your reel"), func() -> void:
 		close()
 		tune.emit())
-	_full = _button("", func():
+	_full = _button("", func() -> void:
 		Settings.set_fullscreen(not Settings.fullscreen)
 		_label_full())
-	_music = _button("", func():
+	_music = _button("", func() -> void:
 		Music.set_on(not Settings.music_on)
 		_label_music())
-	_song = _button("", func():
+	_song = _button("", func() -> void:
 		Music.next())
-	for bus in Settings.BUSES:
+	for bus: String in Settings.BUSES:
 		_pips({"Master": tr("Volume"), "Sfx": tr("Sounds"), "Ambience": tr("Around the lake")}.get(bus, bus), bus)
-	_access_btn = _button(tr("Accessibility"), func(): _show(_access))
+	_access_btn = _button(tr("Accessibility"), func() -> void: _show(_access))
 	_over = _button(tr("Start over"), _ask_start_over)
 	if OS.has_feature("pc"):
-		_button(tr("Quit"), func(): get_tree().quit())
+		_button(tr("Quit"), func() -> void: get_tree().quit())
 	_build_access()
-	_panel.resized.connect(func(): _panel.position = ((Vector2(320, 180) - _panel.size) / 2).round())
+	_panel.resized.connect(func() -> void: _panel.position = ((Vector2(320, 180) - _panel.size) / 2).round())
 	_cursor = Node2D.new()
 	_cursor.draw.connect(_draw_cursor)
 	root.add_child(_cursor)
@@ -105,28 +105,28 @@ func _build_access() -> void:
 	title.add_theme_font_size_override("font_size", 11)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_access.add_child(title)
-	_motion = _button("", func():
+	_motion = _button("", func() -> void:
 		Settings.next_motion()
 		_label_speed(), _access)
-	_speed = _button("", func():
+	_speed = _button("", func() -> void:
 		Settings.next_text_speed()
 		_label_speed(), _access)
-	_pull = _button("", func():
+	_pull = _button("", func() -> void:
 		Settings.next_pull()
 		_label_speed(), _access)
-	_colors = _button("", func():
+	_colors = _button("", func() -> void:
 		Settings.set_safe_colors(not Settings.safe_colors)
 		_label_speed(), _access)
-	for action in Settings.KEYS:
-		_key_rows[action] = _button("", func():
+	for action: String in Settings.KEYS:
+		_key_rows[action] = _button("", func() -> void:
 			_capturing = action
 			_refused.erase(action)
 			_label_keys(), _access)
-	_button(tr("Default keys"), func():
+	_button(tr("Default keys"), func() -> void:
 		Settings.reset_keys()
 		_refused.clear()
 		_label_keys(), _access)
-	_button(tr("Back"), func(): _show(_box), _access)
+	_button(tr("Back"), func() -> void: _show(_box), _access)
 
 
 ## Shows a page of the menu and focuses its first item (the Accessibility row on the way back).
@@ -220,7 +220,7 @@ func _start_over() -> void:
 	Ambience.to(0.0, 0.9)
 	var tw := curtain.create_tween()
 	tw.tween_property(curtain, "color:a", 1.0, 0.9)
-	tw.tween_callback(func():
+	tw.tween_callback(func() -> void:
 		Sfx.cut()
 		Save.start_over()
 		get_tree().paused = false
@@ -293,7 +293,7 @@ func _label_speed() -> void:
 
 ## Each key row: the action and its key, "press a key" while it waits, or why the last key was turned down.
 func _label_keys() -> void:
-	for action in _key_rows:
+	for action: String in _key_rows:
 		var shown: String = Settings.key_label(action)
 		if action == _capturing:
 			shown = tr("press a key")
@@ -317,8 +317,8 @@ func _button(text: String, on_press: Callable, box: VBoxContainer = null) -> But
 	b.text = text
 	b.theme_type_variation = "MenuItem"
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.focus_entered.connect(func(): Sfx.play("blip"))
-	b.pressed.connect(func():
+	b.focus_entered.connect(func() -> void: Sfx.play("blip"))
+	b.pressed.connect(func() -> void:
 		Sfx.play("click")
 		on_press.call())
 	(box if box != null else _box).add_child(b)
@@ -329,10 +329,10 @@ func _pips(text: String, bus: String) -> void:
 	var p := Pips.new()
 	p.label = text
 	p.value = int(Settings.volume[bus] / 10)
-	p.changed.connect(func(v: int):
+	p.changed.connect(func(v: int) -> void:
 		Settings.set_volume(bus, v * 10)
 		Sfx.play("tick"))
-	p.focus_entered.connect(func(): Sfx.play("blip"))
+	p.focus_entered.connect(func() -> void: Sfx.play("blip"))
 	_box.add_child(p)
 
 

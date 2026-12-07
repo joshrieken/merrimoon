@@ -56,7 +56,7 @@ func show_score(score: Dictionary) -> void:
 	var stats := HBoxContainer.new()
 	stats.alignment = BoxContainer.ALIGNMENT_CENTER
 	stats.add_theme_constant_override("separation", 14)
-	for st in [[tr("WPM"), int(score["wpm"]), ""], [tr("Accuracy"), int(score["accuracy"]), "%"], [tr("Fish kept"), score["haul"].size(), ""]]:
+	for st: Array in [[tr("WPM"), int(score["wpm"]), ""], [tr("Accuracy"), int(score["accuracy"]), "%"], [tr("Fish kept"), score["haul"].size(), ""]]:
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 3)
 		cell.add_child(UiBits.label(st[0], 10, Palette.DIM))
@@ -69,9 +69,9 @@ func show_score(score: Dictionary) -> void:
 	ledger.columns = 2
 	ledger.add_theme_constant_override("h_separation", 12)
 	ledger.add_theme_constant_override("v_separation", 0)
-	var rows: Array = score["lines"].filter(func(l): return int(l[1]) > 0)
+	var rows: Array = score["lines"].filter(func(l: Array) -> bool: return int(l[1]) > 0)
 	rows.append([tr("XP"), int(score["xp"])])
-	for l in rows:
+	for l: Array in rows:
 		var total: bool = l == rows.back()
 		var row := HBoxContainer.new()
 		row.custom_minimum_size = Vector2(120, 0)
@@ -84,7 +84,7 @@ func show_score(score: Dictionary) -> void:
 		counts.append([n, int(l[1]), "+", ""])
 		ledger.add_child(row)
 	body.add_child(ledger)
-	for g in score["goals"]:
+	for g: Dictionary in score["goals"]:
 		var mark := "[x]" if g["met"] else "[ ]"
 		var col := Palette.GOLD if g["new"] else (Palette.INK if g["met"] else Palette.FRAME_DIM)
 		later.append(UiBits.label("%s %s%s" % [mark, g["text"], tr("  new!") if g["new"] else ""], 10, col))
@@ -98,7 +98,7 @@ func show_score(score: Dictionary) -> void:
 		later.append(UiBits.label(tr("%s is open.") % score["opened"], 10, Palette.GOLD))
 	if score.get("demo_end", false):
 		later.append(UiBits.label(tr("That's the end of the demo. More of Stillglass is on the way!"), 10, Palette.GOLD))
-	for n in score["odile"]:
+	for n: String in score["odile"]:
 		later.append(Odile.note(n))
 	var level_up: Label = null
 	if score.get("level_up", false):
@@ -114,7 +114,7 @@ func show_score(score: Dictionary) -> void:
 	bucket.add_theme_constant_override("h_separation", 8)
 	if catches.is_empty():
 		bucket.add_child(UiBits.label(tr("Nothing this time."), 10, Palette.DIM))
-	for c in catches:
+	for c: Dictionary in catches:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 3)
 		line.add_child(UiBits.fish_icon(c["name"]))
@@ -127,17 +127,17 @@ func show_score(score: Dictionary) -> void:
 	back.alignment = BoxContainer.ALIGNMENT_CENTER
 	back.add_theme_constant_override("separation", 4)
 	var buttons: Array[Button] = []
-	for b in [[tr("Cast again"), "", true], [tr("Sell the catch"), "bag", Hud.is_open("home")], [tr("Other spots"), "fish", Hud.is_open("fish")]]:
+	for b: Array in [[tr("Cast again"), "", true], [tr("Sell the catch"), "bag", Hud.is_open("home")], [tr("Other spots"), "fish", Hud.is_open("fish")]]:
 		if not b[2]:
 			continue
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.disabled = true
 		var then: String = b[1]
-		btn.pressed.connect(func(): _close(then))
+		btn.pressed.connect(func() -> void: _close(then))
 		# Up and down scroll the body (the buttons keep the focus).
-		btn.gui_input.connect(func(e: InputEvent):
-			for a in [["ui_up", -12], ["ui_down", 12]]:
+		btn.gui_input.connect(func(e: InputEvent) -> void:
+			for a: Array in [["ui_up", -12], ["ui_down", 12]]:
 				if e.is_action_pressed(a[0], true):
 					scroll.scroll_vertical += a[1]
 					btn.accept_event())
@@ -164,7 +164,7 @@ func show_score(score: Dictionary) -> void:
 		modulate.a = 0.0
 		create_tween().tween_property(self, "modulate:a", 1.0, 0.3)
 		banner.modulate.a = 1.0
-		for c in counts:
+		for c: Array in counts:
 			c[0].text = "%s%d%s" % [c[2], c[1], c[3]]
 	# Up from below, settling with a little overshoot (style.css report-up).
 	pivot_offset = size / 2.0
@@ -195,14 +195,14 @@ func _rise(at: Vector2, banner: Control, counts: Array) -> void:
 	st.tween_property(banner, "rotation_degrees", 0.0, 0.5)
 	st.tween_property(banner, "modulate:a", 1.0, 0.2)
 	await get_tree().create_timer(0.1).timeout
-	for c in counts:
+	for c: Array in counts:
 		await _count_up(c[0], c[1], c[2], c[3])
 	await get_tree().create_timer(0.25).timeout
 
 
 ## Then the rest fades in, the buttons wake and the jingles play.
 func _rest(later: Array, buttons: Array[Button], cleared: bool, level_up: Label, catches: Array, score: Dictionary, still: bool) -> void:
-	for c in later:
+	for c: Control in later:
 		var tw := create_tween()
 		tw.tween_property(c, "modulate:a", 1.0, 0.5).set_ease(Tween.EASE_OUT)
 		if c.has_meta("pop"):
@@ -221,8 +221,8 @@ func _rest(later: Array, buttons: Array[Button], cleared: bool, level_up: Label,
 		var ch := create_tween().set_loops(4)
 		ch.tween_property(badge, "scale", Vector2(1.06, 1.06), 0.25).set_trans(Tween.TRANS_SINE)
 		ch.tween_property(badge, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_SINE)
-	var tiers: Array = catches.map(func(c): return String(c["rarity"]))
-	for best in ["legendary", "rare", "uncommon"]:
+	var tiers: Array = catches.map(func(c: Dictionary) -> String: return String(c["rarity"]))
+	for best: String in ["legendary", "rare", "uncommon"]:
 		if best in tiers:
 			Sfx.play(best, 1.9 if level_up != null else 0.9)
 			break
@@ -267,7 +267,7 @@ func _demo_done() -> void:
 	var head := UiBits.label(tr("That's the demo"), 16, Palette.GOLD)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(head)
-	for t in [tr("Every star at Stillglass Lake and the Reedbed is yours. That's all there is to fish in the demo."),
+	for t: String in [tr("Every star at Stillglass Lake and the Reedbed is yours. That's all there is to fish in the demo."),
 			tr("Thanks for playing! The full game is in the works, with the rest of the lake and the worlds past it.")]:
 		var l := UiBits.label(t, 10, Palette.INK)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -276,7 +276,7 @@ func _demo_done() -> void:
 	var keep := Button.new()
 	keep.text = "Keep fishing"
 	keep.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	keep.pressed.connect(func():
+	keep.pressed.connect(func() -> void:
 		Sfx.play("click")
 		card.queue_free())
 	v.add_child(keep)

@@ -3,7 +3,7 @@ extends GutTest
 
 
 func first() -> Callable:
-	return func(a: Array): return a[0]
+	return func(a: Array) -> Variant: return a[0]
 
 
 func zero_int() -> Callable:
@@ -21,7 +21,7 @@ func clean_words(n: int) -> Array:
 	return ws
 
 
-func test_patches_share_the_fish_out_near_to_far():
+func test_patches_share_the_fish_out_near_to_far() -> void:
 	var lake := Rules.patches(GameData.spot(0))
 	assert_eq(lake.size(), 2)
 	assert_true(lake[0]["short"])
@@ -37,13 +37,13 @@ func test_patches_share_the_fish_out_near_to_far():
 		assert_eq(Rules.patch_needs(far[2]), "Needs a Titanium Line")
 
 
-func test_a_short_cast_is_whole_sentences_up_to_about_half():
+func test_a_short_cast_is_whole_sentences_up_to_about_half() -> void:
 	var p := "One two three. Four five six seven. Eight nine ten eleven twelve."
 	assert_eq(Rules.short_passage(p), "One two three. Four five six seven.")
 	assert_eq(Rules.short_passage("Just one sentence here"), "Just one sentence here")
 
 
-func test_a_trip_reads_the_next_passage_and_moves_on_when_cleared():
+func test_a_trip_reads_the_next_passage_and_moves_on_when_cleared() -> void:
 	var save := Save.fresh()
 	var t := Trip.begin(save, 0, "p1", 30, first(), zero_int(), half())
 	assert_eq(t.passage, GameData.passages(0)[0])
@@ -63,7 +63,7 @@ func test_a_trip_reads_the_next_passage_and_moves_on_when_cleared():
 	assert_eq(Trip.begin(save, 0, "p1", 30, first(), zero_int(), half()).passage, GameData.passages(0)[1])
 
 
-func test_a_short_cast_keeps_the_story_where_it_is():
+func test_a_short_cast_keeps_the_story_where_it_is() -> void:
 	var save := Save.fresh()
 	var t := Trip.begin(save, 0, "p0", 30, first(), zero_int(), half())
 	assert_eq(t.passage, Rules.short_passage(GameData.passages(0)[0]))
@@ -71,7 +71,7 @@ func test_a_short_cast_keeps_the_story_where_it_is():
 	assert_false(save["read"].has("0"))
 
 
-func test_a_locked_spot_or_patch_has_no_trip():
+func test_a_locked_spot_or_patch_has_no_trip() -> void:
 	assert_null(Trip.begin(Save.fresh(), 7, "p0", 30))
 	var far := Rules.patches(GameData.spot(10))
 	if far.size() == 3:
@@ -81,12 +81,12 @@ func test_a_locked_spot_or_patch_has_no_trip():
 		assert_null(Trip.begin(save, 10, "p2", 30))
 
 
-func test_the_trophy_bites_last_in_the_furthest_patch_only():
+func test_the_trophy_bites_last_in_the_furthest_patch_only() -> void:
 	var spot := GameData.spot(10)
 	var ps := Rules.patches(spot)
 	var save := Save.fresh()
 	save["upgrades"] = {"line": 1}
-	for s in GameData.path():
+	for s: Dictionary in GameData.path():
 		save["stars"][str(int(s["id"]))] = [0]
 	var t := Trip.begin(save, 10, ps[-1]["id"], 30, first(), zero_int(), half())
 	var last := t.bites.size() - 1
@@ -95,7 +95,7 @@ func test_the_trophy_bites_last_in_the_furthest_patch_only():
 	assert_eq(near.bite_spot["trophy"], null)
 
 
-func test_the_save_writes_and_reads_back():
+func test_the_save_writes_and_reads_back() -> void:
 	Save.path = "user://test_save.json"
 	Save.reset()
 	Save.data["gold"] = 42
@@ -111,12 +111,12 @@ func test_the_save_writes_and_reads_back():
 	Save.load_save()
 
 
-func test_odile_markup_keeps_the_emoji_and_marks_emphasis():
+func test_odile_markup_keeps_the_emoji_and_marks_emphasis() -> void:
 	assert_eq(Odile.markup("{calm 🤫} Type *at an even pace*."), "🤫 Type [color=#ffd98a]at an even pace[/color].")
 	assert_eq(Odile.markup("{🍪} keep the _underlined words_"), "🍪 keep the [u]underlined words[/u]")
 
 
-func test_the_tuning_sets_the_pace_a_little_under_the_speed_typed():
+func test_the_tuning_sets_the_pace_a_little_under_the_speed_typed() -> void:
 	assert_eq(Rules.tune_result(5, 0, 30000), {}, "too little to tell")
 	var r := Rules.tune_result(250, 10, 30000)
 	assert_eq(r["wpm"], 100)
@@ -131,7 +131,7 @@ func test_the_tuning_sets_the_pace_a_little_under_the_speed_typed():
 	assert_eq(save["pace"]["key"]["best"], 85)
 
 
-func test_trips_move_the_pace_from_the_tuning():
+func test_trips_move_the_pace_from_the_tuning() -> void:
 	var save := Save.fresh()
 	Save.apply_tuning(save, {"pace": 40})
 	var t := Trip.begin(save, 0, "p1", 40, first(), zero_int(), half())
@@ -143,12 +143,12 @@ func test_trips_move_the_pace_from_the_tuning():
 	assert_eq(save["pace"]["key"]["wpm"], 50, "the median of the tuning and the trip")
 
 
-func test_the_tuning_text_is_the_galley_notes():
+func test_the_tuning_text_is_the_galley_notes() -> void:
 	var text := Rules.tuning_text(false)
 	assert_true(text.begins_with(GameData.tuning_notes()[0]))
 
 
-func test_an_old_save_without_a_tuning_tunes_again_and_trips_still_finish():
+func test_an_old_save_without_a_tuning_tunes_again_and_trips_still_finish() -> void:
 	var save := Save.fresh()
 	save["pace"] = {"key": {"wpm": 30, "best": 30, "samples": []}}
 	var was: Dictionary = Save.data
@@ -160,7 +160,7 @@ func test_an_old_save_without_a_tuning_tunes_again_and_trips_still_finish():
 	assert_eq(save["trips"], 1)
 
 
-func test_the_opening_keyframes_play_as_a_browser_would():
+func test_the_opening_keyframes_play_as_a_browser_would() -> void:
 	assert_almost_eq(Keyframes.value("shuttle-fly", "x", 0.0), 88.0, 0.001)
 	assert_almost_eq(Keyframes.value("shuttle-fly", "x", 0.2719), 101.0, 0.001)
 	assert_almost_eq(Keyframes.value("shuttle-ramp", "sx", 0.5), 1.0, 0.001, "out while parked")
@@ -170,7 +170,7 @@ func test_the_opening_keyframes_play_as_a_browser_would():
 	assert_almost_eq(Keyframes.value("disembark-face", "sx", 0.5), -1.0, 0.001, "facing the way they walk")
 
 
-func test_the_opening_plays_once_for_a_new_save_and_not_for_an_old_one():
+func test_the_opening_plays_once_for_a_new_save_and_not_for_an_old_one() -> void:
 	assert_false(Save.fresh()["opened"], "a new save opens in space")
 	Save.path = "user://test_save.json"
 	var f := FileAccess.open(Save.path, FileAccess.WRITE)
@@ -183,13 +183,13 @@ func test_the_opening_plays_once_for_a_new_save_and_not_for_an_old_one():
 	Save.load_save()
 
 
-func test_the_opening_eases_as_the_prototype():
+func test_the_opening_eases_as_the_prototype() -> void:
 	assert_almost_eq(Opening._ease(0.25), 0.125, 0.0001)
 	assert_almost_eq(Opening._ease(0.75), 0.875, 0.0001)
 	assert_almost_eq(Opening._ease(1.0), 1.0, 0.0001)
 
 
-func test_the_demo_keeps_to_two_spots_and_ends_when_their_stars_are_won():
+func test_the_demo_keeps_to_two_spots_and_ends_when_their_stars_are_won() -> void:
 	assert_true(Rules.in_build(GameData.spot(0)))
 	assert_true(Rules.in_build(GameData.spot(7)))
 	assert_false(Rules.in_build(GameData.spot(8)), "Lantern Shallows waits for the full game")
@@ -214,7 +214,7 @@ func test_the_demo_keeps_to_two_spots_and_ends_when_their_stars_are_won():
 	assert_false(again.finish(save, report)["demo_done"], "only once")
 
 
-func test_the_first_star_at_the_demos_last_spot_says_the_demo_ends_there():
+func test_the_first_star_at_the_demos_last_spot_says_the_demo_ends_there() -> void:
 	var save := Save.fresh()
 	save["stars"] = {"0": [0]}
 	var t := Trip.begin(save, 7, "p1", 30, first(), zero_int(), half())

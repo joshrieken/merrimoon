@@ -71,13 +71,13 @@ func _init() -> void:
 	_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	_go = Button.new()
 	_go.text = "Go fishing"
-	_go.pressed.connect(func():
+	_go.pressed.connect(func() -> void:
 		Sfx.play("click")
 		closed.emit())
 	_buttons.add_child(_go)
 	var again := Button.new()
 	again.text = "Tune again"
-	again.pressed.connect(func():
+	again.pressed.connect(func() -> void:
 		Sfx.play("click")
 		start())
 	_buttons.add_child(again)

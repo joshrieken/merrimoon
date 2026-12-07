@@ -94,7 +94,7 @@ func _ready() -> void:
 
 func _cue(after: float, f: Callable) -> void:
 	_cues.append([_t + after, f])
-	_cues.sort_custom(func(a, b): return a[0] < b[0])
+	_cues.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 
 func _process(delta: float) -> void:
@@ -137,12 +137,12 @@ func _ring() -> void:
 	if first:
 		_ring_again()
 	var times := [1.4, 2.1, 3.1] if first else [0.7, 0.9, 1.5]
-	_cue(times[0], func(): Sfx.play("cloth"))
-	_cue(times[1], func():
+	_cue(times[0], func() -> void: Sfx.play("cloth"))
+	_cue(times[1], func() -> void:
 		Sfx.play("cloth")
 		_angler.call_pose = "part")
-	_cue(lerpf(times[1], times[2], 0.45), func(): _angler.call_pose = "open")
-	_cue(times[2], func():
+	_cue(lerpf(times[1], times[2], 0.45), func() -> void: _angler.call_pose = "open")
+	_cue(times[2], func() -> void:
 		Sfx.play("click")
 		_angler.call_pose = "held")
 	_cue(times[2] + 0.2, _in_hand)
@@ -153,17 +153,17 @@ func _ring_again() -> void:
 	if _phase != "ring":
 		return
 	Sfx.play("call")
-	_cue(1.5, func(): if _phase == "ring": Sfx.play("call2"))
+	_cue(1.5, func() -> void: if _phase == "ring": Sfx.play("call2"))
 	_cue(3.6, _ring_again)
 
 
 func _in_hand() -> void:
 	if not first:
 		# Calling her: it dials, rings out twice at her end, and she picks up.
-		_cue(0.2, func(): Sfx.play("dial"))
+		_cue(0.2, func() -> void: Sfx.play("dial"))
 		_cue(1.25, _show_caller)
-		_cue(1.7, func(): Sfx.play("ringback"))
-		_cue(2.7, func(): Sfx.play("ringback"))
+		_cue(1.7, func() -> void: Sfx.play("ringback"))
+		_cue(2.7, func() -> void: Sfx.play("ringback"))
 		_cue(3.7, _answer_it)
 		return
 	_show_caller()
@@ -230,7 +230,7 @@ func _answer_it() -> void:
 	_answer.visible = false
 	var tw := create_tween()
 	tw.tween_property(_caller, "modulate:a", 0.0, 0.3)
-	tw.tween_callback(func(): _caller.visible = false)
+	tw.tween_callback(func() -> void: _caller.visible = false)
 	_angler.call_pose = "call"
 	Sfx.play("click")
 	# Reduced motion: no big hello, the comm just opens (hooks.js greet).
@@ -251,7 +251,7 @@ func _open_plain() -> void:
 func _greet() -> void:
 	var hellos: Array = GameData.odile.get("hellos", [["👋", "HIIII!!!!"]])
 	# Any but the day's (the game is always night; hooks.js picks by the theme), said out loud as hello_<i>.
-	var fits: Array = range(hellos.size()).filter(func(k): return hellos[k].size() < 3 or hellos[k][2] != "day")
+	var fits: Array = range(hellos.size()).filter(func(k: int) -> bool: return hellos[k].size() < 3 or hellos[k][2] != "day")
 	var i: int = 0 if first else fits.pick_random()
 	_hi_hand = hellos[i][0]
 	_hi_word = hellos[i][1]
@@ -265,8 +265,8 @@ func _greet() -> void:
 	_big.scale = Vector2.ONE
 	_hi.visible = true
 	_hi_t = 0.0
-	for at in [0.65, 1.35]:
-		_cue(at, func(): if _phase == "greet": _big.flash_eyes("shut", 0.14))
+	for at: float in [0.65, 1.35]:
+		_cue(at, func() -> void: if _phase == "greet": _big.flash_eyes("shut", 0.14))
 	_cue(1.8, _settle.bind(0.65))
 
 
@@ -284,11 +284,11 @@ func _settle(wait: float) -> void:
 	_open_k = 0.0
 	var on := create_tween()
 	on.tween_method(_switch_on, 0.0, 1.0, 0.45)
-	_cue(0.36, func():
+	_cue(0.36, func() -> void:
 		_big.visible = false
 		_hi.visible = false
 		_hi_t = -1.0)
-	_cue(wait, func():
+	_cue(wait, func() -> void:
 		_phase = "open"
 		_mood()
 		_type_start(0.2))
@@ -311,7 +311,7 @@ func _load_line() -> void:
 	_plain = ""
 	_marks = []
 	var bb := ""
-	for g in _segs:
+	for g: Array in _segs:
 		if g[1].begins_with("mood-"):
 			_marks.append([_plain.length(), g[1].substr(5)])
 			continue
@@ -394,7 +394,7 @@ func _type_start(after: float) -> void:
 
 func _type_step() -> void:
 	if Settings.text_speed == "instant":
-		for k in _marks:
+		for k: Array in _marks:
 			if k.size() == 2:
 				k.append(true)
 				_face.mood = k[1]
@@ -409,7 +409,7 @@ func _type_step() -> void:
 		_shown += 1
 		_since_blip += 1
 	_text.visible_characters = _shown
-	for k in _marks:
+	for k: Array in _marks:
 		if k[0] <= _shown and k.size() == 2:
 			k.append(true)
 			_mood_back = -1.0
@@ -443,7 +443,7 @@ func _finish() -> void:
 	_shown = _plain.length()
 	_text.visible_characters = -1
 	_pop_emote()
-	for k in _marks:
+	for k: Array in _marks:
 		if k.size() == 2:
 			k.append(true)
 			_face.mood = k[1]
@@ -508,18 +508,18 @@ func hang_up() -> void:
 	# The panel switching off: squashing to a bright line, then out.
 	var tw := create_tween()
 	tw.tween_method(_switch_on, 1.0, 0.0, 0.4)
-	tw.tween_callback(func(): _panel.visible = false)
+	tw.tween_callback(func() -> void: _panel.visible = false)
 	# Lowered to the side, the cloak pulled open, tucked inside, the cloak let fall closed.
 	var was := _angler.call_pose
 	if was == "":
 		_cue(0.45, _done)
 		return
 	_angler.call_pose = "held"
-	_cue(0.38, func():
+	_cue(0.38, func() -> void:
 		_angler.call_pose = "open"
 		Sfx.play("cloth"))
-	_cue(0.85, func(): _angler.call_pose = "part")
-	_cue(1.15, func():
+	_cue(0.85, func() -> void: _angler.call_pose = "part")
+	_cue(1.15, func() -> void:
 		_angler.call_pose = ""
 		Sfx.play("cloth"))
 	_cue(1.25, _done)
@@ -581,9 +581,9 @@ func _build() -> void:
 	var font: Font = main._theme.default_font
 	# The panel: as tall as her longest line at this width, so the buttons never move between lines.
 	var tallest := 0.0
-	for l in lines:
+	for l: String in lines:
 		var plain := ""
-		for g in _segments(l):
+		for g: Array in _segments(l):
 			plain += g[0]
 		var rows := roundi(font.get_multiline_string_size(plain, HORIZONTAL_ALIGNMENT_LEFT, PANEL_W - TEXT_X - 8, 10).y / font.get_height(10))
 		tallest = maxf(tallest, rows * (font.get_height(10) + LINE_GAP))
@@ -604,7 +604,7 @@ func _build() -> void:
 	tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(tab)
 	var bars := Control.new()
-	bars.draw.connect(func():
+	bars.draw.connect(func() -> void:
 		for i in 3:
 			var bh: int = [2, 4, 6][i]
 			if i == 2 and fmod(_t, 2.4) / 2.4 > 0.4 and fmod(_t, 2.4) / 2.4 < 0.46:
@@ -660,7 +660,7 @@ func _build() -> void:
 	_dots = Control.new()
 	_dots.position = Vector2(TEXT_X, h - 9)
 	_dots.size = Vector2(80, 3)
-	_dots.draw.connect(func():
+	_dots.draw.connect(func() -> void:
 		for i in lines.size():
 			_dots.draw_rect(Rect2(i * 4, 0, 3, 3), GLOW if i <= idx else Color(GLOW, 0.22)))
 	_dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -673,7 +673,7 @@ func _build() -> void:
 	_next.pressed.connect(advance.bind(1))
 	_panel.add_child(_next)
 	_next.size = _next.get_combined_minimum_size()
-	for b in [_back, _next]:
+	for b: Button in [_back, _next]:
 		b.position.y = h - 4 - b.size.y
 	# The caller card (her contact photo, who it is) and Answer, in the middle of the screen.
 	_caller = Control.new()

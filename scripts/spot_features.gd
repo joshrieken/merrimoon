@@ -20,7 +20,7 @@ var _stems: Array = []
 
 
 func _ready() -> void:
-	for c in REED_CLUMPS:
+	for c: Array in REED_CLUMPS:
 		for i in int(c[1]):
 			var h: int = c[3]
 			var top: int = c[2] - h + (i * 7) % 5 * (h / 6)
@@ -61,7 +61,7 @@ func _draw() -> void:
 ## Each wisp out 14 px right and 6 up and back over its period, eased; its glow at 0 at the ends, 0.9 at a fifth
 ## and four fifths, 0.4 at the far point.
 func _draw_wisps() -> void:
-	for w in WISPS:
+	for w: Array in WISPS:
 		var k := fmod(_t + float(w[3]), float(w[2])) / float(w[2])
 		var half := k * 2.0 if k < 0.5 else (1.0 - k) * 2.0
 		var e := half * half * (3.0 - 2.0 * half)

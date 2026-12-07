@@ -31,7 +31,7 @@ func build() -> void:
 	body.add_child(bar)
 	var level := int(Save.data["level"])
 	_rows.clear()
-	for f in fish:
+	for f: String in fish:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 5)
 		row.add_child(fish_icon(f))
@@ -62,7 +62,7 @@ func _sell(what: String) -> void:
 		return
 	# Sold out: the row fades and sinks away (0.25 s), then the bag is rebuilt.
 	var tw := create_tween().set_parallel(true)
-	for f in gone:
+	for f: String in gone:
 		if _rows.has(f):
 			tw.tween_property(_rows[f], "modulate:a", 0.0, 0.25).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
 	tw.chain().tween_callback(refresh)

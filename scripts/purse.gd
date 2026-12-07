@@ -25,7 +25,7 @@ static func sell(save: Dictionary, what: String = "") -> int:
 	var inv: Dictionary = save["inventory"]
 	var names: Array = inv.keys() if what == "" else ([what] if inv.has(what) else [])
 	var money := 0
-	for name in names:
+	for name: String in names:
 		var n := int(inv[name])
 		if n <= 0 or not GameData.fish.has(name):
 			continue
@@ -43,13 +43,13 @@ static func sell(save: Dictionary, what: String = "") -> int:
 ## What the whole bag sells for now.
 static func bag_worth(save: Dictionary) -> int:
 	var total := 0
-	for name in save["inventory"]:
+	for name: String in save["inventory"]:
 		total += int(save["inventory"][name]) * Rules.sell_price(name, int(save["level"]))
 	return total
 
 
 static func upgrade(id: String) -> Dictionary:
-	for u in GameData.upgrades:
+	for u: Dictionary in GameData.upgrades:
 		if u["id"] == id:
 			return u
 	return {}
@@ -61,7 +61,7 @@ static func sort_fish(names: Array) -> Array:
 		var f: Dictionary = GameData.fish[n]
 		return [-int(GameData.constants["tiers"][f["rarity"]]), -float(f["value"]), n]
 	var out := names.duplicate()
-	out.sort_custom(func(a, b):
+	out.sort_custom(func(a: String, b: String) -> bool:
 		var ka: Array = key.call(a)
 		var kb: Array = key.call(b)
 		for i in 3:

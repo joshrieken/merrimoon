@@ -11,7 +11,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	Settings.pull = _was["pull"]
-	for a in _was["keys"]:
+	for a: String in _was["keys"]:
 		Settings.keys[a] = _was["keys"][a]
 		Settings._bind(a)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))

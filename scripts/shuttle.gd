@@ -102,9 +102,9 @@ func _layer(name: String, parent: Node2D, at: Vector2) -> Sprite2D:
 
 
 func _process(delta: float) -> void:
-	for s in _specks:
+	for s: Dictionary in _specks:
 		s["life"] += delta
-	_specks = _specks.filter(func(s): return s["life"] < s["max"])
+	_specks = _specks.filter(func(s: Dictionary) -> bool: return s["life"] < s["max"])
 	trail.queue_redraw()
 	if _flight.is_empty():
 		return
@@ -157,7 +157,7 @@ func _draw_trail() -> void:
 	# (style.css trail-fade, ease-out).
 	var warm := Palette.GOLD
 	var glow := Color(0.66, 0.96, 0.89)
-	for s in _specks:
+	for s: Dictionary in _specks:
 		var k: float = s["life"] / s["max"]
 		var e := 1.0 - pow(1.0 - k, 2.0)
 		var col := warm.lerp(glow, minf(1.0, e / 0.3))

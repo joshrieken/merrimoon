@@ -23,7 +23,7 @@ func _init() -> void:
 
 ## A spot by its id, or an empty Dictionary.
 func spot(id: int) -> Dictionary:
-	for s in spots:
+	for s: Dictionary in spots:
 		if int(s["id"]) == id:
 			return s
 	return {}
@@ -31,8 +31,8 @@ func spot(id: int) -> Dictionary:
 
 ## Stillglass's main path, in order.
 func path() -> Array:
-	var p := spots.filter(func(s): return s["path"] != null)
-	p.sort_custom(func(a, b): return a["path"] < b["path"])
+	var p := spots.filter(func(s: Dictionary) -> bool: return s["path"] != null)
+	p.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["path"] < b["path"])
 	return p
 
 
@@ -47,7 +47,7 @@ func tuning_notes() -> Array:
 
 
 func upgrade(id: String) -> Dictionary:
-	for u in upgrades:
+	for u: Dictionary in upgrades:
 		if u["id"] == id:
 			return u
 	return {}
@@ -56,6 +56,6 @@ func upgrade(id: String) -> Dictionary:
 func _load(name: String) -> Variant:
 	var path := "res://data/%s.json" % name
 	var text := FileAccess.get_file_as_string(path)
-	var data = JSON.parse_string(text)
+	var data: Variant = JSON.parse_string(text)
 	assert(data != null, "couldn't read %s" % path)
 	return data

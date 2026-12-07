@@ -47,7 +47,7 @@ func _init() -> void:
 	var odile := Button.new()
 	odile.text = "Odile  (The Merrimoon)"
 	odile.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	odile.pressed.connect(func():
+	odile.pressed.connect(func() -> void:
 		Sfx.play("devTab")
 		call_odile.emit())
 	contacts.add_child(odile)
@@ -64,7 +64,7 @@ func _init() -> void:
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 1)
 	grid.add_theme_constant_override("v_separation", 1)
-	for k in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]:
+	for k: String in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]:
 		var b := Button.new()
 		b.text = k
 		b.custom_minimum_size = Vector2(26, 0)
@@ -90,11 +90,11 @@ func _init() -> void:
 	none.add_theme_color_override("font_color", Color(INK, 0.6))
 	apps.add_child(none)
 	_pages["apps"] = apps
-	for p in _pages.values():
+	for p: Control in _pages.values():
 		stack.add_child(p)
 	var tabs := HBoxContainer.new()
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	for t in [["contacts", tr("Contacts")], ["keypad", tr("Keypad")], ["apps", tr("Apps")]]:
+	for t: Array in [["contacts", tr("Contacts")], ["keypad", tr("Keypad")], ["apps", tr("Apps")]]:
 		var b := Button.new()
 		b.text = t[1]
 		b.add_theme_font_size_override("font_size", 10)
@@ -122,7 +122,7 @@ func close() -> void:
 func _tab(which: String, quiet := false) -> void:
 	if not quiet:
 		Sfx.play("devTab")
-	for k in _pages:
+	for k: String in _pages:
 		_pages[k].visible = k == which
 
 

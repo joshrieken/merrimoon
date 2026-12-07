@@ -100,7 +100,7 @@ func _ready() -> void:
 	spot = GameData.spot(int(Save.data.get("spot", 0)))
 	if spot.is_empty() or not Rules.in_build(spot) or not Rules.is_open(Save.data, spot):
 		spot = GameData.spot(0)
-	for name in LAYERS:
+	for name: String in LAYERS:
 		var s := Sprite2D.new()
 		s.texture = load("res://art/stillglass/%s.png" % name)
 		s.centered = false
@@ -143,8 +143,8 @@ func _ready() -> void:
 	Ambience.set_spot(int(spot["id"]))
 	home = Home.new(self)
 	add_child(home)
-	home.call_odile.connect(func(): _start_call("main"))
-	home.earshell_call.connect(func(): _start_call("again"))
+	home.call_odile.connect(func() -> void: _start_call("main"))
+	home.earshell_call.connect(func() -> void: _start_call("again"))
 	# The first launch opens out in space and lands on the pier (Opening); after that, straight to the lake.
 	if not Save.data.get("opened", false):
 		state = State.OPENING
@@ -303,7 +303,7 @@ func open_map() -> void:
 	for m in _patches_root.get_children():
 		m.queue_free()
 	var map := SpotMap.new()
-	map.cast_here.connect(func(id: int):
+	map.cast_here.connect(func(id: int) -> void:
 		if id == int(spot["id"]):
 			_show_patches()
 			return
@@ -359,7 +359,7 @@ func practice_catch() -> Dictionary:
 	Save.data["practiced"] = true
 	Save.write()
 	if first and state == State.LOOK:
-		get_tree().create_timer(2.2).timeout.connect(func(): if state == State.LOOK: home.show_call_button(true))
+		get_tree().create_timer(2.2).timeout.connect(func() -> void: if state == State.LOOK: home.show_call_button(true))
 	return got
 
 
@@ -595,10 +595,10 @@ func _fill_card() -> void:
 	box.add_child(UiBits.label(p["name"], 11, C_GOLD))
 	# The fish here: each a dark silhouette with a "?" until caught, then itself.
 	var names := Rules.patch_fish(p)
-	var found := names.filter(func(n): return n in Save.data["collection"]).size()
+	var found := names.filter(func(n: String) -> bool: return n in Save.data["collection"]).size()
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
-	for name in names:
+	for name: String in names:
 		var caught: bool = name in Save.data["collection"]
 		var slot := Control.new()
 		slot.custom_minimum_size = Vector2(16, 12)
@@ -665,7 +665,7 @@ func _cast() -> void:
 	angler.stow_rod()
 	# Her first-visit notes before the countdown, as the prototype's briefing: the start, the bite, the line tightening.
 	var lines: Array = []
-	for k in ["start", "bite", "tight"]:
+	for k: String in ["start", "bite", "tight"]:
 		if trip.notes.has(k):
 			lines.append(trip.notes[k])
 	guiding = int(Save.data["trips"]) == 0
@@ -681,19 +681,19 @@ func _cast() -> void:
 func _show_brief(lines: Array) -> void:
 	var mood := String(Odile.tag(lines[0])["mood"])
 	var emote := ""
-	for l in lines:
+	for l: String in lines:
 		if emote == "":
 			emote = Odile.tag(l)["emote"]
 	_brief_face.mood = mood if mood != "" else "happy"
 	_brief_face.laugh = "shut" if randf() < 0.5 else "open"
 	_brief_emote.text = emote
 	var said := PackedStringArray()
-	for l in lines:
+	for l: String in lines:
 		# (The emoji stays with the face, not in the words.)
 		said.append(Odile.markup(RegEx.create_from_string("^\\{[^}]*\\}\\s*").sub(l, "")))
 	_brief_text.text = tr("[color=#%s]Odile[/color]  %s  [i][color=#%s]Press any key to start[/color][/i]") % [
 		C_GOLD.to_html(false), " ".join(said), Palette.FRAME_DIM.to_html(false)]
-	Announce.say(tr("Odile: %s Press any key to start.") % " ".join(lines.map(func(l): return Odile.plain(l))))
+	Announce.say(tr("Odile: %s Press any key to start.") % " ".join(lines.map(func(l: String) -> String: return Odile.plain(l))))
 	_brief.position = Vector2(_passage_box.position.x, _passage_box.position.y + _passage_box.size.y + 4)
 	_brief.modulate.a = 0.0
 	_brief.size = Vector2.ZERO
@@ -710,7 +710,7 @@ func _end_brief() -> void:
 	_note_up = false
 	var tw := create_tween()
 	tw.tween_property(_brief, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(func(): _brief.visible = false)
+	tw.tween_callback(func() -> void: _brief.visible = false)
 	_countdown()
 
 
@@ -721,7 +721,7 @@ func _countdown() -> void:
 	angler.ready_rod()
 	_count_box.visible = true
 	for i in 3:
-		get_tree().create_timer(i * 0.8).timeout.connect(func():
+		get_tree().create_timer(i * 0.8).timeout.connect(func() -> void:
 			_count.text = str(3 - i)
 			Sfx.play("count")
 			_count.pivot_offset = _count.size / 2.0
@@ -730,15 +730,15 @@ func _countdown() -> void:
 			var tw := create_tween().set_parallel(true)
 			tw.tween_property(_count, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
 			tw.tween_property(_count, "modulate:a", 1.0, 0.28))
-	get_tree().create_timer(1.76).timeout.connect(func():
+	get_tree().create_timer(1.76).timeout.connect(func() -> void:
 		angler.cast()
-		get_tree().create_timer(0.1).timeout.connect(func():
+		get_tree().create_timer(0.1).timeout.connect(func() -> void:
 			var tip := angler.rod_tip()
 			bob = tip
 			line_out = true
 			Sfx.play("cast")
-			create_tween().tween_method(func(t: float): bob = tip.lerp(_cast_target, t) + Vector2(0, -sin(t * PI) * 20), 0.0, 1.0, 0.55)))
-	get_tree().create_timer(2.4).timeout.connect(func():
+			create_tween().tween_method(func(t: float) -> void: bob = tip.lerp(_cast_target, t) + Vector2(0, -sin(t * PI) * 20), 0.0, 1.0, 0.55)))
+	get_tree().create_timer(2.4).timeout.connect(func() -> void:
 		_count_box.visible = false
 		_begin_trip())
 
@@ -752,15 +752,15 @@ func _setup_fight() -> void:
 	fight.fight_started.connect(_on_bite)
 	fight.fight_won.connect(_on_fight_won)
 	fight.snapped.connect(_on_snap)
-	fight.slipped.connect(func():
+	fight.slipped.connect(func() -> void:
 		slip_ms = _now()
 		_slip_at = _clock
 		_slip_glow.modulate.a = 1.0
 		create_tween().tween_property(_slip_glow, "modulate:a", 0.0, 0.3).set_ease(Tween.EASE_OUT)
 		Sfx.play("miss")
 		angler.flinch())
-	fight.run_started.connect(func(): Sfx.play("run"))
-	fight.rush_changed.connect(func(on: bool):
+	fight.run_started.connect(func() -> void: Sfx.play("run"))
+	fight.rush_changed.connect(func(on: bool) -> void:
 		if on:
 			Sfx.play("rush"))
 	fight.finished.connect(_on_finished)
@@ -978,9 +978,9 @@ func _reel_in(weight: float, col: Color) -> void:
 
 
 func _catch_step(delta: float) -> void:
-	for d in _drops:
+	for d: Dictionary in _drops:
 		d["t"] += delta
-	_drops = _drops.filter(func(d): return d["t"] < 0.8)
+	_drops = _drops.filter(func(d: Dictionary) -> bool: return d["t"] < 0.8)
 	if _plop >= 0.0:
 		_plop += delta
 		# The bucket squashes as the fish drops in (style.css plop), from its bottom.
@@ -993,7 +993,7 @@ func _catch_step(delta: float) -> void:
 		if k >= 1.0:
 			_plop = -1.0
 	var newest: Variant = null if _flights.is_empty() else _flights.back()
-	for f in _flights.duplicate():
+	for f: Dictionary in _flights.duplicate():
 		f["t"] += delta
 		if f["t"] < f["dur"]:
 			continue
@@ -1025,12 +1025,12 @@ func _flight_pose(f: Dictionary) -> Array:
 
 
 func _draw_flights() -> void:
-	for f in _flights:
+	for f: Dictionary in _flights:
 		var pose := _flight_pose(f)
 		var col: Color = f["col"]
 		_line.draw_set_transform(pose[0], deg_to_rad(pose[2]), Vector2(pose[1], pose[1]))
 		# A soft glow in its color, then the fish: body, tail, belly, eye (scene.ex .catch, nose to the right).
-		for rc in [Rect2(-4, -3, 10, 6), Rect2(-6, -4, 4, 8)]:
+		for rc: Rect2 in [Rect2(-4, -3, 10, 6), Rect2(-6, -4, 4, 8)]:
 			_line.draw_rect(rc, Color(col, 0.25))
 		_line.draw_rect(Rect2(-3, -2, 8, 4), col)
 		_line.draw_rect(Rect2(-5, -3, 2, 6), col)
@@ -1038,18 +1038,18 @@ func _draw_flights() -> void:
 		_line.draw_rect(Rect2(3, -1, 1, 1), Palette.SHADOW)
 	_line.draw_set_transform(Vector2.ZERO)
 	# Drops: four bigger ones as the fish leaves the water, six small ones in the splash (style.css drop, splash).
-	for d in _drops:
+	for d: Dictionary in _drops:
 		var t: float = d["t"]
 		var at: Vector2 = d["at"]
 		if d["kind"] == "drops":
 			var k := minf(1.0, t / 0.5)
 			var e := 1.0 - pow(1.0 - k, 2.0)
 			var a := 1.0 if k < 0.6 else 1.0 - (k - 0.6) / 0.4
-			for v in DROPS:
+			for v: Vector2 in DROPS:
 				_line.draw_rect(Rect2((at + Vector2(-1, -1) + Vector2(v.x, v.y + 12.0) * e).round(), Vector2(2, 2)), Color(LINE, a))
 		else:
 			var k := minf(1.0, t / 0.8)
-			for v in SPLASH:
+			for v: Vector2 in SPLASH:
 				var p: Vector2
 				var a := 1.0
 				if k < 0.55:
@@ -1145,12 +1145,12 @@ func _build_skills() -> void:
 	for i in list.size():
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.tooltip_text = tr("%s (%s or Alt+%d)") % [list[i]["name"], Settings.keyUiBits.label("skill_%d" % (i + 1)), i + 1]
+		b.tooltip_text = tr("%s (%s or Alt+%d)") % [list[i]["name"], Settings.key_label("skill_%d" % (i + 1)), i + 1]
 		b.add_theme_font_size_override("font_size", 10)
 		b.pressed.connect(_use_skill.bind(i))
 		# While it rests a shade covers it, shrinking down to its foot as the rest runs out (style.css rest).
 		var skill: Dictionary = list[i]
-		b.draw.connect(func():
+		b.draw.connect(func() -> void:
 			if not fight:
 				return
 			var k := fight.rest_left(skill["id"], _now()) / (float(skill["cooldown"]) * 1000.0)
@@ -1180,7 +1180,7 @@ func _paint_skills() -> void:
 		var b: Button = _skills.get_child(i)
 		var left := fight.rest_left(list[i]["id"], _now()) if fight else 0
 		b.queue_redraw()
-		b.text = "%s %s" % [list[i]["icon"], ("%ds" % ceili(left / 1000.0)) if left > 0 else Settings.keyUiBits.label("skill_%d" % (i + 1))]
+		b.text = "%s %s" % [list[i]["icon"], ("%ds" % ceili(left / 1000.0)) if left > 0 else Settings.key_label("skill_%d" % (i + 1))]
 		b.disabled = left > 0
 
 
@@ -1376,7 +1376,7 @@ func _build_ui() -> void:
 
 	_tuning = Tuning.new()
 	_tuning.visible = false
-	_tuning.closed.connect(func():
+	_tuning.closed.connect(func() -> void:
 		_tuning.visible = false
 		_show_patches())
 	_ui.add_child(_tuning)

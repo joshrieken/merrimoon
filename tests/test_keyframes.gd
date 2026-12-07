@@ -5,14 +5,14 @@ extends GutTest
 func test_named_and_bezier_timings() -> void:
 	assert_almost_eq(Keyframes.timing("linear", 0.3), 0.3, 0.0001)
 	# ease-in-out is cubic-bezier(0.42, 0, 0.58, 1): the same curve written out gives the same answer.
-	for k in [0.1, 0.5, 0.8]:
+	for k: float in [0.1, 0.5, 0.8]:
 		assert_almost_eq(Keyframes.timing("cubic-bezier(0.42,0,0.58,1)", k), Keyframes.timing("ease-in-out", k), 0.0001)
 	assert_almost_eq(Keyframes.timing("cubic-bezier(0.5,0,0.9,0.6)", 1.0), 1.0, 0.0001)
 
 
 func test_new_animations_are_extracted() -> void:
 	# The pickup and the leaving flight (tools/port/keyframes.py), with from/to keyframes read as 0% and 100%.
-	for name in ["shuttle-pick", "board", "bucket-board", "tackle-board", "shuttle-leave", "leave-ramp"]:
+	for name: String in ["shuttle-pick", "board", "bucket-board", "tackle-board", "shuttle-leave", "leave-ramp"]:
 		assert_gt(Keyframes.frames(name).size(), 1, name)
 	assert_almost_eq(Keyframes.value("leave-ramp", "sx", 0.0), 1.0, 0.0001)
 	assert_almost_eq(Keyframes.value("leave-ramp", "sx", 1.0), 0.0, 0.0001)

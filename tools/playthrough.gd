@@ -4,7 +4,7 @@ extends SceneTree
 ## minimized windows draw nothing). Uses its own save;
 ## SPOT=<id> plays at another spot.
 var OUT := OS.get_environment("OUT") if OS.has_environment("OUT") else "user://play/"
-var main
+var main: Node
 
 func shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
@@ -30,7 +30,7 @@ func _initialize() -> void:
 	# SPEED=4 runs the whole game (clock, tweens, waits) four times faster for a quick check.
 	Engine.time_scale = float(OS.get_environment("SPEED")) if OS.get_environment("SPEED") != "" else 1.0
 	await process_frame
-	var save = root.get_node_or_null("Save")
+	var save: Node = root.get_node_or_null("Save")
 	save.path = "user://play_save.json"
 	save.reset()
 	save.data["opened"] = true
@@ -49,7 +49,8 @@ func _initialize() -> void:
 	await wait(0.6)
 	# A fresh save tunes the reel first: type 150 letters, then let the half minute run out.
 	await shot("0_tune")
-	var tune = main._tuning
+	# (A Node, not Tuning: naming the class here would compile it before the autoloads exist.)
+	var tune: Node = main._tuning
 	for i in 150:
 		var ev := InputEventKey.new()
 		ev.pressed = true

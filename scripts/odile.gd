@@ -67,7 +67,7 @@ static func note(line: String, width := 200.0, name_color := Palette.GOLD) -> Pa
 	emote.pivot_offset = Vector2(5, 5)
 	emote.scale = Vector2.ZERO
 	fbox.add_child(emote)
-	box.set_meta("pop", func():
+	box.set_meta("pop", func() -> void:
 		if not Settings.motion_ok():
 			emote.scale = Vector2.ONE
 			return

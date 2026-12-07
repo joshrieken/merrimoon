@@ -111,9 +111,9 @@ func show_title(on: bool) -> void:
 
 
 func _twinkle(delta: float) -> void:
-	for sp in _sparkles:
+	for sp: Dictionary in _sparkles:
 		sp["t"] += delta
-	_sparkles = _sparkles.filter(func(sp): return sp["t"] < 1.0)
+	_sparkles = _sparkles.filter(func(sp: Dictionary) -> bool: return sp["t"] < 1.0)
 	if _shine >= 0.0:
 		_shine += delta / 1.8
 		if _shine >= 1.0:
@@ -144,7 +144,7 @@ func show_call_button(on: bool) -> void:
 	var motion := Settings.motion_ok()
 	if motion:
 		_leap(LEAP_AT, 6.0, true)
-	get_tree().create_timer(1.7 if motion else 0.01).timeout.connect(func():
+	get_tree().create_timer(1.7 if motion else 0.01).timeout.connect(func() -> void:
 		if _call_wanted and not _call_btn.visible:
 			_call_btn.visible = true
 			_call_btn.modulate.a = 0.0
@@ -160,7 +160,7 @@ func _leap(at: Vector2, dx: float, big: bool) -> void:
 	_bit("leap", at, 1.2, Vector2(dx, 0))
 	Sfx.play("pokeSplash" if big else "pokeDrop")
 	var back := at + Vector2(12 if big else 8, 0)
-	get_tree().create_timer(1.1 if big else 1.05).timeout.connect(func():
+	get_tree().create_timer(1.1 if big else 1.05).timeout.connect(func() -> void:
 		_bit("ring", back, 1.6)
 		_bit("ring", back, 1.6, Vector2.ZERO, 0.3)
 		Sfx.play("pokeSplash" if big else "pokeDrop"))
@@ -252,9 +252,9 @@ func _process(delta: float) -> void:
 		_tackle_anim += delta
 		if _tackle_anim > 1.7:
 			_tackle_anim = -1.0
-	for b in _bits:
+	for b: Dictionary in _bits:
 		b["life"] += delta
-	_bits = _bits.filter(func(b): return b["life"] < b["max"])
+	_bits = _bits.filter(func(b: Dictionary) -> bool: return b["life"] < b["max"])
 	# A practice word now and then, fading if it's left alone (14 s).
 	if _word != "":
 		_word_left -= delta
@@ -319,7 +319,7 @@ func poke(p: Vector2) -> void:
 		Sfx.play("pokeDrop")
 		if randf() < 0.5 and Settings.motion_ok():
 			_bit("leap", p, 1.2, Vector2(4, 0))
-			get_tree().create_timer(1.05).timeout.connect(func():
+			get_tree().create_timer(1.05).timeout.connect(func() -> void:
 				_bit("ring", p + Vector2(8, 0), 1.6)
 				_bit("ring", p + Vector2(8, 0), 1.6, Vector2.ZERO, 0.3)
 				Sfx.play("pokeDrop"))
@@ -340,7 +340,7 @@ func poke(p: Vector2) -> void:
 
 ## Which lily pad is at `p` (within 3 px), -1 none.
 func _lily_at(p: Vector2) -> int:
-	for i in main.LILIES.size():
+	for i: int in main.LILIES.size():
 		var l: Array = main.LILIES[i]
 		if Rect2(l[0], l[1], l[2], 3).grow(3).has_point(p):
 			return i
@@ -374,58 +374,58 @@ func _idle(pick := -1) -> void:
 		3:
 			a.move("gaze", 5.0)
 			if randf() < 0.5:
-				_later(1.8, func():
+				_later(1.8, func() -> void:
 					_bit("streak", Vector2(150 + randf() * 60, 20 + randf() * 15) + Vector2(30, -18), 1.0)
 					Sfx.play("idleStar"))
 		4:
 			a.move("bucket", 2.8)
-			_later(0.9, func():
+			_later(0.9, func() -> void:
 				_bit("peek", Vector2(53, 103), 1.5)
-				_later(0.45, func(): Sfx.play("idleBlub")))
+				_later(0.45, func() -> void: Sfx.play("idleBlub")))
 		5:
 			a.move("toss", 0.9)
-			_later(0.38, func():
+			_later(0.38, func() -> void:
 				Sfx.play("idleToss")
 				_skim(o + Vector2(80, 97)))
 		6:
 			a.move("clasped", 2.6)
 			a.move("rub", 2.6)
-			_later(0.3, func(): Sfx.play("idleRub"))
+			_later(0.3, func() -> void: Sfx.play("idleRub"))
 		7:
 			_cloak(2.2)
-			_later(0.6, func():
+			_later(0.6, func() -> void:
 				_bit("cloak_fish", o + Vector2(71, 103), 1.5)
-				_later(0.45, func(): Sfx.play("idleBlub")))
+				_later(0.45, func() -> void: Sfx.play("idleBlub")))
 		8:
 			_cloak(1.6)
-			_later(0.5, func():
+			_later(0.5, func() -> void:
 				var from := o + Vector2(72, 104.5)
 				_bits.append({"kind": "moth", "p": from, "life": 0.0, "max": 4.1, "move": LANTERN - from})
 				Sfx.play("idleMoth"))
 		9:
 			_cloak(2.9)
-			_later(0.45, func():
+			_later(0.45, func() -> void:
 				var hand := o + Vector2(78, 101)
 				var mouth := o + Vector2(71.5, 94)
 				_bits.append({"kind": "snack", "p": hand, "life": 0.0, "max": 2.3, "move": mouth - hand})
 				for k in 3:
-					_later(0.25 + k * 0.5, func():
+					_later(0.25 + k * 0.5, func() -> void:
 						_bit("crumb", mouth + Vector2(0, 1), 0.85, Vector2((k - 1) * 2, 12))
 						Sfx.play("idleCrunch")))
 		10:
 			a.move("flap", 1.5)
 			Sfx.play("idleFlap")
-			for t in [0.2, 0.65, 1.1]:
-				_later(t, func():
+			for t: float in [0.2, 0.65, 1.1]:
+				_later(t, func() -> void:
 					for k in 3:
 						_bit("mote", o + Vector2(66.5 + 4 + (k - 1) * 3, 103.5 - k), 1.8, Vector2((k - 1) * 4, -22)))
 		11:
 			_cloak(2.4)
-			_later(0.26, func():
+			_later(0.26, func() -> void:
 				a.move("cloak_glow", 2.4)
 				a.move("peek_in", 2.4))
-			_later(0.9, func(): Sfx.play("idleComm"))
-			_later(2.0, func(): a.move("no_news", 0.7))
+			_later(0.9, func() -> void: Sfx.play("idleComm"))
+			_later(2.0, func() -> void: a.move("no_news", 0.7))
 
 
 ## The cloak eased open, held open `secs`, and let fall shut.
@@ -433,8 +433,8 @@ func _cloak(secs: float) -> void:
 	var a: Angler = main.angler
 	a.move("cloak_part", 0.26)
 	Sfx.play("idleCloak")
-	_later(0.26, func(): a.move("cloak", secs))
-	_later(0.26 + secs, func(): Sfx.play("idleCloakShut"))
+	_later(0.26, func() -> void: a.move("cloak", secs))
+	_later(0.26 + secs, func() -> void: Sfx.play("idleCloakShut"))
 
 
 ## A pebble from the hand out over the end of the pier, skipping once to three times before it sinks.
@@ -442,7 +442,7 @@ func _skim(from: Vector2) -> void:
 	var to := Vector2(from.x + 46 + randf() * 16, 108 + randf() * 5)
 	_bits.append({"kind": "pebble", "p": from, "life": 0.0, "max": 0.7, "move": to - from})
 	for i in 1 + randi() % 3:
-		_later(0.7 + i * 0.26, func():
+		_later(0.7 + i * 0.26, func() -> void:
 			_bit("ring", to + Vector2(i * 11, -i), 1.6)
 			Sfx.play(["idleSkip", "idleSkip1", "idleSkip2"][i]))
 
@@ -462,10 +462,10 @@ func _poke_angler() -> void:
 		# Standing about a moment with the hands clasped, a "!" over the hood.
 		angler.move("clasped", 1.8)
 		angler.rx_mark = "bang"
-		get_tree().create_timer(1.2).timeout.connect(func(): angler.rx_mark = "")
+		get_tree().create_timer(1.2).timeout.connect(func() -> void: angler.rx_mark = "")
 	else:
 		angler.react(["hop", "nod", "lookup"][i])
-	get_tree().create_timer(1.4).timeout.connect(func(): if main.home_free(): angler.unreact())
+	get_tree().create_timer(1.4).timeout.connect(func() -> void: if main.home_free(): angler.unreact())
 	Sfx.play("pokeHey")
 
 
@@ -489,7 +489,7 @@ func _open_tackle() -> void:
 	for c in list.get_children():
 		c.queue_free()
 	var ups: Dictionary = Save.data["upgrades"]
-	for id in ["reel", "luck", "line", "anchor", "net", "chum"]:
+	for id: String in ["reel", "luck", "line", "anchor", "net", "chum"]:
 		var row := Label.new()
 		row.add_theme_font_size_override("font_size", 11)
 		var lvl := int(ups.get(id, 0))
@@ -508,7 +508,7 @@ func _open_tackle() -> void:
 
 
 func _upgrade(id: String) -> Dictionary:
-	for u in GameData.upgrades:
+	for u: Dictionary in GameData.upgrades:
 		if u["id"] == id:
 			return u
 	return {}
@@ -529,7 +529,7 @@ func _draw_tackle() -> void:
 			return
 		var keys := [[0.34, Vector2(31, -12)], [0.58, Vector2(15, -19)], [0.82, Vector2.ZERO], [0.9, Vector2(0, -1)], [1.0, Vector2.ZERO]]
 		var prev := [0.3, Vector2(31, -12)]
-		for kf in keys:
+		for kf: Array in keys:
 			if k <= kf[0]:
 				var e: float = (k - prev[0]) / maxf(0.001, kf[0] - prev[0])
 				e = 1.0 - pow(1.0 - e, 2.0) if kf[1].y <= prev[1].y else e * e
@@ -537,7 +537,7 @@ func _draw_tackle() -> void:
 				break
 			prev = kf
 	var lid := Vector2(0, -3) if _tackle_open else Vector2.ZERO
-	var r := func(x, y, w, h, c): _tackle.draw_rect(Rect2(Vector2(x, y) + off, Vector2(w, h)), c)
+	var r := func(x: float, y: float, w: float, h: float, c: Color) -> void: _tackle.draw_rect(Rect2(Vector2(x, y) + off, Vector2(w, h)), c)
 	if _tackle_open:
 		r.call(38, 106, 10, 2, Palette.MOSS_DARK)
 		r.call(40, 106, 1, 1, Palette.PINK)
@@ -655,7 +655,7 @@ func _draw_leaper(at: Vector2, dx: float, k: float) -> void:
 	var mid := Vector2(0, -2)
 	var cols := {"body": Palette.LEAPER, "belly": Palette.LEAPER_BELLY, "fin": Palette.LEAPER_FIN, "eye": Palette.LEAPER_EYE}
 	_fx.draw_set_transform(at + off + mid, deg_to_rad(rot))
-	for part in LEAPER_PARTS:
+	for part: Array in LEAPER_PARTS:
 		_fx.draw_rect(Rect2(Vector2(part[1], part[2]) - mid, Vector2(part[3], part[4])), Color(cols[part[0]], a))
 	_fx.draw_set_transform(Vector2.ZERO)
 
@@ -688,7 +688,7 @@ func _draw_fx() -> void:
 			_fx.draw_rect(Rect2(87, 46 + ay, 1, 1), Palette.WHITE)
 	if _moon_flash >= 0.0 and _t - _moon_flash < 1.5:
 		_fx.draw_circle(MOON, 13.0, Color(1, 1, 1, 0.25 * (1.0 - (_t - _moon_flash) / 1.5)))
-	for b in _bits:
+	for b: Dictionary in _bits:
 		if b["life"] < 0.0:
 			continue
 		var k: float = b["life"] / b["max"]
@@ -838,14 +838,14 @@ func _build_ui() -> void:
 	var title_font := FontFile.new()
 	title_font = load("res://fonts/pirata-one-latin-400-normal.woff2")
 	var sub_font: Font = load("res://fonts/jersey-10-latin-400-normal.woff2")
-	_title.draw.connect(func():
+	_title.draw.connect(func() -> void:
 		var word := "Merrimoon"
 		var size := 34
 		var w := title_font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		var x := 160.0 - w / 2.0
 		# Lettering with depth, as the prototype's: a faint ghost below, then a 3-pixel purple extrusion.
 		_title.draw_string(title_font, Vector2(x, 56), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.55, 0.5, 0.9, 0.12))
-		for dy in [3, 2, 1]:
+		for dy: int in [3, 2, 1]:
 			_title.draw_string(title_font, Vector2(x, 52 + dy), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW)
 		_title.draw_string(title_font, Vector2(x, 52), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.INK)
 		# The band of moonlight: each letter lit gold as it passes, left to right (style.css title-shimmer).
@@ -858,11 +858,11 @@ func _build_ui() -> void:
 				var k := clampf(1.0 - absf(cx + cw / 2.0 - band) / 16.0, 0.0, 1.0)
 				if k > 0.0:
 					# A soft gold glow round the lit letter, then the letter itself warmed (the prototype's drop-shadow).
-					for g in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+					for g: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
 						_title.draw_char(title_font, Vector2(cx, 52) + g, word[i], size, Color(Palette.GOLD, 0.3 * k * fade))
 					_title.draw_char(title_font, Vector2(cx, 52), word[i], size, Color(Palette.GOLD.lerp(Palette.CREAM, k), 0.85 * k * fade))
 		# The sparkles: a little four-point star growing, turning and gone in a second (style.css title-twinkle).
-		for sp in _sparkles:
+		for sp: Dictionary in _sparkles:
 			var t: float = sp["t"]
 			var g := t / 0.4 if t < 0.4 else 1.0 - (t - 0.4) / 0.6
 			var arm := roundi(g * 3.0)
@@ -873,7 +873,7 @@ func _build_ui() -> void:
 			var col := Color(Palette.GOLD, 0.9 * g)
 			var core := 1 if arm > 1 else 0
 			_title.draw_rect(Rect2(at - Vector2(core, core), Vector2(1 + 2 * core, 1 + 2 * core)), Color(Palette.CREAM, 0.95 * g))
-			for d in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 				for k in range(1 + core, arm + 1):
 					_title.draw_rect(Rect2(at + d * k, Vector2(1, 1)), col)
 		var sub: String = GameData.home["tagline"]
@@ -910,7 +910,7 @@ func _build_ui() -> void:
 	_call_btn = Button.new()
 	_call_btn.text = "Call Odile"
 	_call_btn.visible = false
-	_call_btn.pressed.connect(func():
+	_call_btn.pressed.connect(func() -> void:
 		Sfx.play("click")
 		_call_btn.visible = false
 		_call_wanted = false
@@ -928,7 +928,7 @@ func _build_ui() -> void:
 	_shell_btn.position = Vector2(4, 166)
 	_device = Device.new()
 	_device.visible = false
-	_device.call_odile.connect(func():
+	_device.call_odile.connect(func() -> void:
 		_calling = true
 		_device.close()
 		earshell_call.emit())
@@ -948,9 +948,9 @@ func open_earshell() -> void:
 	Sfx.play("idleCloak")
 	var tw := create_tween()
 	tw.tween_interval(0.26)
-	tw.tween_callback(func(): angler.call_pose = "open")
+	tw.tween_callback(func() -> void: angler.call_pose = "open")
 	tw.tween_interval(0.34)
-	tw.tween_callback(func():
+	tw.tween_callback(func() -> void:
 		angler.call_pose = "call"
 		_shell_busy = false
 		_device.open())
@@ -967,11 +967,11 @@ func _put_away_earshell() -> void:
 	angler.call_pose = "held"
 	var tw := create_tween()
 	tw.tween_interval(0.25)
-	tw.tween_callback(func(): angler.call_pose = "open")
+	tw.tween_callback(func() -> void: angler.call_pose = "open")
 	tw.tween_interval(0.4)
-	tw.tween_callback(func(): angler.call_pose = "part")
+	tw.tween_callback(func() -> void: angler.call_pose = "part")
 	tw.tween_interval(0.2)
-	tw.tween_callback(func():
+	tw.tween_callback(func() -> void:
 		angler.call_pose = ""
 		_shell_busy = false
 		Sfx.play("idleCloakShut"))

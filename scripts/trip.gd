@@ -23,7 +23,7 @@ var _rand: Callable
 ## A trip at a spot's patch for this save, or null if the patch is locked. `pick` chooses a passage once all
 ## have been read; `rand_int`/`rand` as in Rules.
 static func begin(save: Dictionary, spot_id: int, patch_id: String, pace_wpm: int,
-		pick: Callable = func(a: Array): return a.pick_random(),
+		pick: Callable = func(a: Array) -> Variant: return a.pick_random(),
 		rand_int: Callable = Rules.default_rand_int(), rand: Callable = Rules.default_rand()) -> Trip:
 	var s := GameData.spot(spot_id)
 	var p := Rules.patch(s, patch_id)
@@ -83,23 +83,23 @@ func finish(save: Dictionary, report: Dictionary) -> Dictionary:
 		score = Rules.score_trip(bite_spot, report, catches)
 	var words: Array = report["words"]
 	var calm := Rules.calm_wpm(words, bites)
-	var streak := words.any(func(w): return w["rush"])
+	var streak := words.any(func(w: Dictionary) -> bool: return w["rush"])
 	var key := str(int(spot["id"]))
 
 	var lx := Rules.add_xp(int(save["level"]), int(save["xp"]), int(score["xp"]))
 	save["level"] = lx[0]
 	save["xp"] = lx[1]
-	for name in score["haul"]:
+	for name: String in score["haul"]:
 		save["inventory"][name] = int(save["inventory"].get(name, 0)) + 1
 		if not name in save["collection"]:
 			save["collection"].append(name)
 
 	# Goals: met now or before; the next spot opens with the first star here.
 	var mastered_before := Rules.demo_mastered(save["stars"])
-	var had: Array = save["stars"].get(key, []).map(func(i): return int(i))
+	var had: Array = save["stars"].get(key, []).map(func(i: Variant) -> int: return int(i))
 	var goals := []
 	var now := []
-	for i in spot["goals"].size():
+	for i: int in spot["goals"].size():
 		var g: Array = spot["goals"][i]
 		var met := Rules.goal_met(g, score, pace, streak)
 		goals.append({"text": Rules.goal_text(g), "met": met or i in had, "new": met and not i in had})
@@ -139,7 +139,7 @@ func finish(save: Dictionary, report: Dictionary) -> Dictionary:
 	save["best_wpm"] = maxi(int(save["best_wpm"]), int(score["wpm"]))
 	# The logbook's "Lately": this trip at the top, the best fish the rarest then the heaviest.
 	var best := ""
-	for c in catches:
+	for c: Dictionary in catches:
 		if best == "" or _better(c, best, catches):
 			best = c["name"]
 	var log: Array = save.get("log", [])
@@ -148,7 +148,7 @@ func finish(save: Dictionary, report: Dictionary) -> Dictionary:
 	save["log"] = log.slice(0, 15)
 
 	var odile := []
-	for n in [["land", score["haul"].size() > 0], ["snap", int(report["snaps"]) > 0], ["streak", streak]]:
+	for n: Array in [["land", score["haul"].size() > 0], ["snap", int(report["snaps"]) > 0], ["streak", streak]]:
 		if n[1] and notes.has(n[0]):
 			odile.append(notes[n[0]])
 	score["goals"] = goals
@@ -164,7 +164,7 @@ func finish(save: Dictionary, report: Dictionary) -> Dictionary:
 
 static func _better(c: Dictionary, best: String, catches: Array) -> bool:
 	var tiers: Dictionary = GameData.constants["tiers"]
-	var b: Dictionary = catches.filter(func(x): return x["name"] == best)[0]
+	var b: Dictionary = catches.filter(func(x: Dictionary) -> bool: return x["name"] == best)[0]
 	var tc := int(tiers[c["rarity"]])
 	var tb := int(tiers[b["rarity"]])
 	return tc > tb or (tc == tb and float(c["lb"]) > float(b["lb"]))

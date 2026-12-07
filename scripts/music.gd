@@ -44,7 +44,7 @@ func _ready() -> void:
 	_player.bus = "Music"
 	_player.finished.connect(_rest_then_next)
 	add_child(_player)
-	for l in LAYERS:
+	for l: String in LAYERS:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Music"
 		add_child(p)
@@ -83,14 +83,14 @@ func next() -> void:
 	_fading = true
 	var tw := create_tween()
 	tw.tween_property(self, "_level_db", -40.0, 0.3)
-	tw.tween_callback(func(): _next(0.3))
+	tw.tween_callback(func() -> void: _next(0.3))
 
 
 ## Silence and back to the start (Start over): the theme plays first again.
 func restart() -> void:
 	_rest.stop()
 	_player.stop()
-	for l in LAYERS:
+	for l: String in LAYERS:
 		_layers[l].stop()
 	_wanted = false
 	_played = false
@@ -109,7 +109,7 @@ func set_on(on: bool) -> void:
 	else:
 		_rest.stop()
 		_player.stop()
-		for l in LAYERS:
+		for l: String in LAYERS:
 			_layers[l].stop()
 
 
@@ -122,7 +122,7 @@ func _process(delta: float) -> void:
 	_duck = lerpf(_duck, target, 1.0 - exp(-delta / (0.03 if target < 1.0 else 0.5)))
 	_player.volume_db = _level_db + linear_to_db(_duck)
 	var want := {"m1": _mood >= 1, "m2": _mood >= 2, "rush": _rush}
-	for l in LAYERS:
+	for l: String in LAYERS:
 		_layer_k[l] = move_toward(_layer_k[l], 1.0 if want[l] else 0.0, delta / LAYER_FADE)
 		var p: AudioStreamPlayer = _layers[l]
 		if p.playing:
@@ -157,7 +157,7 @@ func _next(fade := FADE_IN) -> void:
 	_player.stream = load(path)
 	_level_db = -40.0
 	# Its layers start with it, silent until a trip wants them.
-	for l in LAYERS:
+	for l: String in LAYERS:
 		var p: AudioStreamPlayer = _layers[l]
 		var stem := path.replace("res://audio/music/", "res://audio/music/stems/").replace(".ogg", "_%s.ogg" % l)
 		p.stop()
@@ -170,10 +170,10 @@ func _next(fade := FADE_IN) -> void:
 	_fading = true
 	var tw := create_tween()
 	tw.tween_property(self, "_level_db", 0.0, fade).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
-	tw.tween_callback(func(): _fading = false)
+	tw.tween_callback(func() -> void: _fading = false)
 
 
 func _rest_then_next() -> void:
-	for l in LAYERS:
+	for l: String in LAYERS:
 		_layers[l].stop()
 	_rest.start(randf_range(REST.x, REST.y))

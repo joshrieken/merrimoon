@@ -20,9 +20,9 @@ static func frames(name: String) -> Array:
 ## null (the prototype's var(--stand-x)).
 static func value(name: String, prop: String, t: float, fallback := 0.0) -> float:
 	var fs := frames(name)
-	var prev = null
-	var next = null
-	for f in fs:
+	var prev: Variant = null
+	var next: Variant = null
+	for f: Dictionary in fs:
 		if not f.has(prop):
 			continue
 		if f["at"] <= t:

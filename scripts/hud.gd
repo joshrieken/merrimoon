@@ -34,7 +34,7 @@ var here := "home":
 	set(v):
 		if v != here:
 			here = v
-			for t in _tiles.values():
+			for t: Control in _tiles.values():
 				t.queue_redraw()
 var _ui: Control
 var _purse: Control
@@ -78,12 +78,12 @@ func _ready() -> void:
 	_dock = HBoxContainer.new()
 	_dock.add_theme_constant_override("separation", 3)
 	_ui.add_child(_dock)
-	for id in ["home", "fish", "shop", "bag", "log"]:
+	for id: String in ["home", "fish", "shop", "bag", "log"]:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(26, 23)
 		b.focus_mode = Control.FOCUS_NONE
 		b.tooltip_text = tr(String(LABELS[id]))
-		b.pressed.connect(func():
+		b.pressed.connect(func() -> void:
 			if id != here:
 				Sfx.play("click")
 				pressed.emit(id))
@@ -94,7 +94,7 @@ func _ready() -> void:
 	_gold_to = int(_shown_gold)
 	_shown_xp = int(Save.data["xp"])
 	_xp_to = int(_shown_xp)
-	for id in _tiles:
+	for id: String in _tiles:
 		_was_open[id] = _tile_open(id)
 
 
@@ -113,7 +113,7 @@ static func is_open(part: String) -> bool:
 func show_for(on_lake: bool, on_page: bool) -> void:
 	_purse.visible = (on_lake or on_page) and is_open("purse")
 	_dock.visible = (on_lake or on_page) and is_open("home")
-	for id in _tiles:
+	for id: String in _tiles:
 		var open := _tile_open(id)
 		_tiles[id].visible = open
 		if open and not _was_open[id] and _dock.visible:
@@ -140,9 +140,9 @@ func _pop(id: String) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	for id in _fresh:
+	for id: String in _fresh:
 		_tiles[id].queue_redraw()
-	for id in _fresh.keys():
+	for id: String in _fresh.keys():
 		if _t - _fresh[id] > 0.6 + 2.4 * 4:
 			_fresh.erase(id)
 			_tiles[id].queue_redraw()
@@ -181,7 +181,7 @@ func _draw_purse() -> void:
 	var level := int(d["level"])
 	var need := Rules.xp_to_next(level)
 	var x := 0.0
-	var shadow := func(t: String, at: Vector2, size: int, c: Color):
+	var shadow := func(t: String, at: Vector2, size: int, c: Color) -> void:
 		_purse.draw_string(font, at + Vector2(1, 1), t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(INK, 0.8))
 		_purse.draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
 	var lv := tr("Level %d") % level

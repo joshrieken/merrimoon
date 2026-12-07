@@ -89,7 +89,7 @@ func refresh() -> void:
 
 
 func _buttons() -> Array:
-	return body.find_children("*", "Button", true, false).filter(func(b): return not b.disabled)
+	return body.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return not b.disabled)
 
 
 ## The page's contents, added to `body`.

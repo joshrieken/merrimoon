@@ -68,7 +68,7 @@ func _init(main_node: Node2D) -> void:
 func _ready() -> void:
 	_big = minf(0.8 * 320.0 / ARK_BB.size.x, 0.4 * 180.0 / ARK_BB.size.y)
 	# Space, above the lake: the dark, the far stars, the galaxy's glow (the lake's own stars are main's layer).
-	for n in ["base", "far", "glow"]:
+	for n: String in ["base", "far", "glow"]:
 		var s := Sprite2D.new()
 		s.texture = load("res://art/opening/space_%s.png" % n)
 		s.centered = false
@@ -84,7 +84,7 @@ func _ready() -> void:
 	main.add_child(_trail)
 	_ark = Node2D.new()
 	main.add_child(_ark)
-	for look in ["night", "space"]:
+	for look: String in ["night", "space"]:
 		var s := Sprite2D.new()
 		s.texture = load("res://art/opening/ark_big_%s.png" % look)
 		s.centered = false
@@ -156,7 +156,7 @@ func _process(delta: float) -> void:
 ## Runs `f` when the clock reaches `at` (seconds, the same clock as `t`).
 func _cue(at: float, f: Callable) -> void:
 	_cues.append([at, f])
-	_cues.sort_custom(func(a, b): return a[0] < b[0])
+	_cues.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 
 # --- space: Begin, the stars, the line, the drift, the way down --------------------------------------
@@ -172,12 +172,12 @@ func _on_begin() -> void:
 	_fade(_space["far"], 0.4, 5.0)
 	_fade(main._layer["stars"], 1.8, 5.0, true)
 	_fade(_space["glow"], 3.5, 7.0)
-	_cue(STARS, func():
+	_cue(STARS, func() -> void:
 		_show_line()
 		_hint_k = 0.001)
 	# The lake's sounds come up on the way down (hooks.js ambientTo), and the hum gives way through the second half.
-	_cue(PAN_AT, func(): Ambience.to(Ambience.FULL, PAN, PAN * 0.35))
-	_cue(PAN_AT + PAN * 0.3, func(): create_tween().tween_property(_hum, "volume_db", -60.0, PAN * 0.8))
+	_cue(PAN_AT, func() -> void: Ambience.to(Ambience.FULL, PAN, PAN * 0.35))
+	_cue(PAN_AT + PAN * 0.3, func() -> void: create_tween().tween_property(_hum, "volume_db", -60.0, PAN * 0.8))
 	# Reduced motion: no way down through space, straight to the lake (hooks.js Intro: view(0)).
 	if not Settings.motion_ok():
 		_end_space.call_deferred(true)
@@ -230,7 +230,7 @@ func _space_step() -> void:
 			n += 1
 			var c := ARK_BB.position + Vector2(ARK_BB.size.x / 2.0, ARK_BB.size.y * 0.35)
 			_speck(Vector3(at.x + c.x * at.z, at.y + c.y * at.z, at.z), at.z)
-	for l in _lines:
+	for l: Control in _lines:
 		if l.modulate.a > 0.0:
 			l.modulate.a = minf(l.modulate.a, pow(1.0 - minf(1.0, k / 0.7), 1.25))
 	if k >= 1.0:
@@ -265,14 +265,14 @@ func _end_space(skipped: bool) -> void:
 	if phase != "space":
 		return
 	main.camera.position.y = 0.0
-	for n in ["far", "glow"]:
+	for n: String in ["far", "glow"]:
 		_space[n].modulate.a = 1.0
 	main._layer["stars"].modulate.a = 1.0
 	_ark.visible = false
 	main._layer["ark"].visible = true
 	create_tween().tween_property(_hum, "volume_db", -60.0, 0.6 if skipped else 2.0)
 	Ambience.to(Ambience.FULL, 1.0 if skipped else 2.0)
-	for l in _lines:
+	for l: Control in _lines:
 		create_tween().tween_property(l, "modulate:a", 0.0, 0.5)
 	_hint_k = 0.0
 	_hold_since = -1.0
@@ -300,35 +300,35 @@ func _on_launch() -> void:
 		return
 	create_tween().tween_property(self, "_cone_k", 0.0, 0.6)
 	_hint_k = 0.001
-	_cue(0.8, func():
+	_cue(0.8, func() -> void:
 		_light_mode = "warn"
 		Sfx.play("bayWarn"))
-	_cue(2.1, func(): Sfx.play("bayWarn"))
-	_cue(LAUNCH, func():
+	_cue(2.1, func() -> void: Sfx.play("bayWarn"))
+	_cue(LAUNCH, func() -> void:
 		_light_mode = "eject"
 		_light_t = 0.0
 		Sfx.play("eject")
 		Sfx.play("shuttleIn")
 		_shuttle.fly("land"))
 	var at := func(s: float) -> float: return LAUNCH + s
-	_cue(at.call(3.0), func():
+	_cue(at.call(3.0), func() -> void:
 		Sfx.play("hover")
 		Sfx.play("hatch"))
-	_cue(at.call(3.25), func(): Sfx.play("ramp"))
-	_cue(at.call(5.5), func(): Sfx.play("ramp"))
-	_cue(at.call(5.75), func(): Sfx.play("bucketDown"))
-	_cue(at.call(6.15), func(): Sfx.play("hatch"))
-	_cue(at.call(6.5), func(): main.landing_music())
-	_cue(at.call(7.05), func(): Sfx.play("shuttleOut"))
-	_cue(at.call(LANDING), func(): _end_landing(true))
-	_cue(at.call(LANDING + 0.4), func():
+	_cue(at.call(3.25), func() -> void: Sfx.play("ramp"))
+	_cue(at.call(5.5), func() -> void: Sfx.play("ramp"))
+	_cue(at.call(5.75), func() -> void: Sfx.play("bucketDown"))
+	_cue(at.call(6.15), func() -> void: Sfx.play("hatch"))
+	_cue(at.call(6.5), func() -> void: main.landing_music())
+	_cue(at.call(7.05), func() -> void: Sfx.play("shuttleOut"))
+	_cue(at.call(LANDING), func() -> void: _end_landing(true))
+	_cue(at.call(LANDING + 0.4), func() -> void:
 		_light_mode = "dock-warn"
 		Sfx.play("dockWarn"))
-	_cue(at.call(LANDING + 1.95), func():
+	_cue(at.call(LANDING + 1.95), func() -> void:
 		_light_mode = "docked"
 		_light_t = 0.0
 		Sfx.play("dock"))
-	_cue(at.call(FLIGHT + 0.2), func():
+	_cue(at.call(FLIGHT + 0.2), func() -> void:
 		_light_mode = ""
 		_shuttle.queue_free()
 		queue_free())
@@ -405,13 +405,13 @@ func _speck(at: Vector3, k: float) -> void:
 
 
 func _specks_step(delta: float) -> void:
-	for s in _specks:
+	for s: Dictionary in _specks:
 		s["life"] += delta
-	_specks = _specks.filter(func(s): return s["life"] < s["max"])
+	_specks = _specks.filter(func(s: Dictionary) -> bool: return s["life"] < s["max"])
 
 
 func _draw_specks() -> void:
-	for s in _specks:
+	for s: Dictionary in _specks:
 		var a: float = 0.9 * (1.0 - s["life"] / s["max"])
 		_trail.draw_rect(Rect2(s["p"].round(), Vector2(s["w"], s["w"])), Color(0.86, 0.92, 1.0, a))
 

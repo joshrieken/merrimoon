@@ -18,12 +18,12 @@ func _init() -> void:
 
 func build() -> void:
 	heading(tr("Gear"))
-	for u in GameData.upgrades.filter(func(x): return x["kind"] == "gear"):
+	for u: Dictionary in GameData.upgrades.filter(func(x: Dictionary) -> bool: return x["kind"] == "gear"):
 		body.add_child(_slot(u))
 	rule()
 	heading(tr("Skills"))
 	body.add_child(wrapped(tr("Buttons on the trip screen, or the keys [ ] and \\ beside P. Each one rests a while after use.")))
-	for u in GameData.upgrades.filter(func(x): return x["kind"] == "skill"):
+	for u: Dictionary in GameData.upgrades.filter(func(x: Dictionary) -> bool: return x["kind"] == "skill"):
 		body.add_child(_slot(u))
 
 
@@ -43,7 +43,7 @@ func _slot(u: Dictionary) -> Control:
 		var pips := Control.new()
 		pips.custom_minimum_size = Vector2(int(u["max"]) * 4, 8)
 		pips.tooltip_text = "Level %d of %d" % [level, int(u["max"])]
-		pips.draw.connect(func():
+		pips.draw.connect(func() -> void:
 			for i in int(u["max"]):
 				pips.draw_rect(Rect2(i * 4, 3, 3, 3), GOOD if i < level else Color(UiTheme.FRAME, 0.25)))
 		top.add_child(pips)
@@ -58,7 +58,7 @@ func _slot(u: Dictionary) -> Control:
 		buy.disabled = int(Save.data["gold"]) < cost
 		buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		buy.add_theme_color_override("font_color", GOLD)
-		buy.pressed.connect(func():
+		buy.pressed.connect(func() -> void:
 			if Purse.buy(Save.data, u["id"]) == "":
 				Save.write()
 				_bought = u["id"]

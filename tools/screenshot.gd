@@ -2,7 +2,7 @@ extends SceneTree
 ## Renders the main scene for half a second and saves one frame (320x180): SHOT=/path/out.png
 ## Godot --path . -s tools/screenshot.gd. Needs a window (not --headless, which draws nothing; add --disable-vsync --audio-driver Dummy --position 9000,9000: silent, off the screen).
 func _initialize() -> void:
-	var main = load("res://scenes/main.tscn").instantiate()
+	var main: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	for i in 30:
 		await process_frame

@@ -28,7 +28,7 @@ func make() -> Theme:
 	panel.set_border_width_all(1)
 	panel.set_content_margin_all(4)
 	t.set_stylebox("panel", "PanelContainer", panel)
-	for s in ["normal", "hover", "pressed", "focus"]:
+	for s: String in ["normal", "hover", "pressed", "focus"]:
 		var b := StyleBoxFlat.new()
 		b.bg_color = WIN_2 if s == "normal" else Palette.WINDOW_HOVER
 		b.border_color = GOLD if s == "focus" or s == "hover" else Color(FRAME, 0.5)
@@ -48,7 +48,7 @@ func make() -> Theme:
 	track.content_margin_left = 2
 	track.content_margin_right = 0
 	t.set_stylebox("scroll", "VScrollBar", track)
-	for s in ["grabber", "grabber_highlight", "grabber_pressed"]:
+	for s: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
 		var g := StyleBoxFlat.new()
 		g.bg_color = Color(FRAME, 0.6) if s == "grabber" else GOLD
 		t.set_stylebox(s, "VScrollBar", g)
@@ -84,10 +84,10 @@ func make() -> Theme:
 	t.set_stylebox("panel", "SlipGlow", slip)
 	# --- Odile's comm (comm.gd): its buttons outlined or filled in her glow, the panel, the tab, Skip, the
 	# portrait's frame, the caller card.
-	for filled in [false, true]:
+	for filled: bool in [false, true]:
 		var v := "CommButtonFilled" if filled else "CommButton"
 		t.set_type_variation(v, "Button")
-		for s in ["normal", "hover", "pressed", "focus"]:
+		for s: String in ["normal", "hover", "pressed", "focus"]:
 			var hot: bool = s != "normal"
 			var bg := Palette.GLOW if filled else Color(0, 0, 0, 0)
 			if filled and s == "pressed":
@@ -96,15 +96,15 @@ func make() -> Theme:
 				bg = Color(Palette.GLOW, 0.15)
 			var border := Palette.INK if hot else (Palette.GLOW.darkened(0.3) if filled else Color(Palette.GLOW, 0.5))
 			t.set_stylebox(s, v, _flat(bg, border, 1, 1, [5, 5, 0, 0]))
-		for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+		for c: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
 			t.set_color(c, v, Palette.DEVICE_PANEL if filled else Palette.INK)
 		t.set_font_size("font_size", v, 10)
 	t.set_type_variation("CommSkip", "Button")
-	for s in ["normal", "hover", "pressed", "focus"]:
+	for s: String in ["normal", "hover", "pressed", "focus"]:
 		var hot: bool = s != "normal"
 		var box := _flat(Palette.DEVICE_PANEL, Palette.SHADOW, 1, 1, [5, 5, 0, 0]) if not hot else _flat(Color(Palette.GLOW, 0.15), Palette.INK, 1, 1, [5, 5, 0, 0])
 		t.set_stylebox(s, "CommSkip", box)
-	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+	for c: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
 		t.set_color(c, "CommSkip", Palette.INK)
 	t.set_font_size("font_size", "CommSkip", 10)
 	t.set_type_variation("CommPanel", "Panel")
@@ -126,7 +126,7 @@ func make() -> Theme:
 	t.set_type_variation("DeviceScreen", "PanelContainer")
 	t.set_stylebox("panel", "DeviceScreen", _flat(Palette.DEVICE_PANEL, Color(0, 0, 0, 0), 0, 0, [3, 3, 3, 3]))
 	# --- the trip and the report (main.gd): the line's meter (pink when hot), the level badge.
-	for v in [["TensionBar", Palette.BLUE], ["TensionBarHot", Palette.PINK], ["TensionBarHotSafe", Palette.SAFE_ORANGE],
+	for v: Array in [["TensionBar", Palette.BLUE], ["TensionBarHot", Palette.PINK], ["TensionBarHotSafe", Palette.SAFE_ORANGE],
 			["TuningClock", Palette.GOLD]]:
 		t.set_type_variation(v[0], "ProgressBar")
 		t.set_stylebox("background", v[0], _flat(Palette.WINDOW, Color(0, 0, 0, 0), 0, 0))
@@ -135,15 +135,15 @@ func make() -> Theme:
 	t.set_stylebox("panel", "LevelBadge", _flat(Palette.GOLD, Color(0, 0, 0, 0), 0, 0))
 	# --- the opening's Begin and Launch (opening.gd): filled in the good green.
 	t.set_type_variation("GateButton", "Button")
-	for s in ["normal", "hover", "pressed", "focus"]:
+	for s: String in ["normal", "hover", "pressed", "focus"]:
 		var bg := Palette.GOOD if s != "pressed" else Palette.GOOD.darkened(0.15)
 		var border := Palette.INK if s in ["hover", "focus"] else Palette.GOOD.darkened(0.35)
 		t.set_stylebox(s, "GateButton", _flat(bg, border, 1, 0, [7, 7, 2, 2]))
-	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+	for c: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
 		t.set_color(c, "GateButton", Palette.SHADOW)
 	# --- the pause menu (menu.gd): items are text, not boxes (the cursor shows focus).
 	t.set_type_variation("MenuItem", "Button")
-	for s in ["normal", "hover", "pressed", "focus", "disabled"]:
+	for s: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var e := StyleBoxEmpty.new()
 		e.content_margin_left = 10
 		e.content_margin_right = 4

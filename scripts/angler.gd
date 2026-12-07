@@ -97,7 +97,7 @@ var _rx_name := ""
 func _ready() -> void:
 	_rig = Node2D.new()
 	add_child(_rig)
-	for name in ["leg_a", "leg_b", "stand_body", "sit_body", "sit_arm", "shin", "head"]:
+	for name: String in ["leg_a", "leg_b", "stand_body", "sit_body", "sit_arm", "shin", "head"]:
 		var s := Sprite2D.new()
 		s.texture = load("res://art/angler/%s.png" % name)
 		s.centered = false
@@ -205,7 +205,7 @@ func _draw_eyes() -> void:
 	var standing := not seated
 	var off := STAND_OFFSET if standing else Vector2.ZERO
 	if seated and rod_reach <= 0.0:
-		for rc in [[Rect2(75, 101, 2, 5), C_CLOAK], [Rect2(76, 101, 1, 3), C_CLOAK_LIT], [Rect2(76, 106, 3, 2), C_CLOAK],
+		for rc: Array in [[Rect2(75, 101, 2, 5), C_CLOAK], [Rect2(76, 101, 1, 3), C_CLOAK_LIT], [Rect2(76, 106, 3, 2), C_CLOAK],
 				[Rect2(76, 108, 3, 1), C_CLOAK_DARK], [Rect2(79, 107, 2, 2), C_HAND]]:
 			_eyes.draw_rect(Rect2(rc[0].position, rc[0].size), rc[1])
 	if standing:
@@ -234,17 +234,17 @@ func _draw_eyes() -> void:
 		col.a = 0.35
 	if rx_eyes != "":
 		var c := Color(col, 0.6) if rx_eyes == "shut" else col
-		for rc in RX_EYES[rx_eyes]:
+		for rc: Rect2 in RX_EYES[rx_eyes]:
 			_eyes.draw_rect(Rect2(at.call(rc.position).round(), rc.size), c)
 	elif _t >= _blink_until:
-		for e in EYES:
+		for e: Vector2 in EYES:
 			# The eyes ride on the head: its place and its turn about the neck.
 			_eyes.draw_rect(Rect2(at.call(e).round(), Vector2(1, 1)), col)
 	if rx_mark != "":
-		for rc in RX_MARKS[rx_mark]:
+		for rc: Rect2 in RX_MARKS[rx_mark]:
 			var p: Vector2 = rc.position + off
 			_eyes.draw_rect(Rect2(p - Vector2(1, 1), rc.size + Vector2(2, 2)), C_INK)
-		for rc in RX_MARKS[rx_mark]:
+		for rc: Rect2 in RX_MARKS[rx_mark]:
 			_eyes.draw_rect(Rect2(rc.position + off, rc.size), C_GOLD)
 	match call_pose:
 		"ring":
@@ -252,18 +252,18 @@ func _draw_eyes() -> void:
 			if int(_t / 0.35) % 2 == 0:
 				_eyes.draw_rect(Rect2(Vector2(72, 104) + off, Vector2(1, 1)), Color(C_HS_LIT, 0.55))
 		"part":
-			for rc in [[Rect2(71, 101, 2, 7), C_CLOAK_DARK], [Rect2(72, 104, 1, 1), Color(C_HS_LIT, 0.85)],
+			for rc: Array in [[Rect2(71, 101, 2, 7), C_CLOAK_DARK], [Rect2(72, 104, 1, 1), Color(C_HS_LIT, 0.85)],
 					[Rect2(73, 100, 2, 9), C_CLOAK], [Rect2(74, 101, 1, 6), C_CLOAK_LIT], [Rect2(73, 99, 2, 1), C_CLOAK_LIT],
 					[Rect2(74, 100, 2, 2), C_HAND]]:
 				_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), rc[1])
 		"open":
-			for rc in [[Rect2(70, 100, 4, 9), C_CLOAK_DARK], [Rect2(71, 109, 3, 2), C_CLOAK_DARK], [Rect2(72, 104, 1, 2), C_HS_LIT],
+			for rc: Array in [[Rect2(70, 100, 4, 9), C_CLOAK_DARK], [Rect2(71, 109, 3, 2), C_CLOAK_DARK], [Rect2(72, 104, 1, 2), C_HS_LIT],
 					[Rect2(74, 99, 3, 10), C_CLOAK], [Rect2(76, 100, 1, 8), C_CLOAK_LIT], [Rect2(74, 109, 3, 1), C_CLOAK_DARK],
 					[Rect2(74, 98, 2, 1), C_CLOAK_LIT], [Rect2(77, 100, 2, 2), C_HAND]]:
 				_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), rc[1])
 		"held":
 			# At the side, ringing: the arm down, the Earshell in the hand, its light blinking, waves off it.
-			for rc in [[Rect2(73, 93, 3, 10), C_CLOAK], [Rect2(74, 101, 3, 5), C_HS], [Rect2(76, 99, 1, 2), C_HS],
+			for rc: Array in [[Rect2(73, 93, 3, 10), C_CLOAK], [Rect2(74, 101, 3, 5), C_HS], [Rect2(76, 99, 1, 2), C_HS],
 					[Rect2(75, 102, 1, 2), C_HS_LIT if int(_t / 0.35) % 2 == 0 else C_HS], [Rect2(73, 104, 3, 2), C_HAND]]:
 				_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), rc[1])
 			if int(_t / 0.4) % 2 == 0:
@@ -274,7 +274,7 @@ func _draw_eyes() -> void:
 			var k := clampf(_pose_t / 0.5, 0.0, 1.0)
 			var e := 1.0 + 2.7 * pow(k - 1.0, 3.0) + 1.7 * pow(k - 1.0, 2.0)
 			var lift := Vector2(-4, 6) * (1.0 - e) + _rx_hand
-			for rc in [[Rect2(75, 99, 2, 2), C_CLOAK_LIT], [Rect2(76, 98, 2, 2), C_CLOAK_LIT], [Rect2(77, 97, 2, 2), C_CLOAK_LIT],
+			for rc: Array in [[Rect2(75, 99, 2, 2), C_CLOAK_LIT], [Rect2(76, 98, 2, 2), C_CLOAK_LIT], [Rect2(77, 97, 2, 2), C_CLOAK_LIT],
 					[Rect2(78, 96, 1, 1), C_CLOAK_LIT], [Rect2(75, 101, 2, 1), C_CLOAK_DARK], [Rect2(80, 90, 3, 5), C_HS],
 					[Rect2(80, 91, 1, 3), C_HS_LIT], [Rect2(79, 94, 2, 2), C_HAND]]:
 				_eyes.draw_rect(Rect2((rc[0].position + off + lift).round(), rc[0].size), rc[1])
@@ -362,9 +362,9 @@ func stand() -> void:
 	seated = false
 	mood = ""
 	position.y = 0
-	for n in ["leg_a", "leg_b", "stand_body"]:
+	for n: String in ["leg_a", "leg_b", "stand_body"]:
 		_parts[n].visible = true
-	for n in ["sit_body", "sit_arm", "shin"]:
+	for n: String in ["sit_body", "sit_arm", "shin"]:
 		_parts[n].visible = false
 	_parts["head"].position = NECK + STAND_OFFSET
 	_parts["head"].rotation = 0.0
@@ -379,7 +379,7 @@ func walk_to(x: float) -> Tween:
 	facing_left = x < position.x
 	var tw := create_tween()
 	tw.tween_property(self, "position:x", x, absf(position.x - x) / WALK_SPEED)
-	tw.tween_callback(func():
+	tw.tween_callback(func() -> void:
 		walking = false
 		facing_left = false)
 	return tw
@@ -389,9 +389,9 @@ func walk_to(x: float) -> Tween:
 func sit() -> Tween:
 	seated = true
 	mood = ""
-	for n in ["leg_a", "leg_b", "stand_body"]:
+	for n: String in ["leg_a", "leg_b", "stand_body"]:
 		_parts[n].visible = false
-	for n in ["sit_body", "shin"]:
+	for n: String in ["sit_body", "shin"]:
 		_parts[n].visible = true
 	_parts["sit_arm"].visible = rod_reach > 0.0
 	_parts["head"].position = NECK
@@ -490,7 +490,7 @@ func _head_to(steps: Array) -> void:
 		_head_tween.kill()
 	var head: Sprite2D = _parts["head"]
 	_head_tween = create_tween()
-	for s in steps:
+	for s: Array in steps:
 		_head_tween.tween_property(head, "rotation_degrees", s[0], s[1]).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 
 
@@ -568,7 +568,7 @@ func _idle_step(delta: float) -> void:
 				and (_head_tween == null or not _head_tween.is_running()):
 			head.rotation_degrees = _look()
 		return
-	for n in _moves.keys():
+	for n: String in _moves.keys():
 		_moves[n][0] += delta
 		if _moves[n][0] >= _moves[n][1]:
 			_moves.erase(n)
@@ -652,7 +652,7 @@ func _draw_breath(off: Vector2) -> void:
 	var k := fmod(_t, 5.0) / 5.0
 	var a := _keys(k, [[0.0, 0.0], [0.3, 1.0], [0.38, 1.0], [0.78, 0.0], [1.0, 0.0]])
 	if a > 0.0:
-		for rc in [[Rect2(65, 95, 10, 1), C_CLOAK], [Rect2(64, 96, 12, 1), C_CLOAK], [Rect2(63, 97, 13, 2), C_CLOAK],
+		for rc: Array in [[Rect2(65, 95, 10, 1), C_CLOAK], [Rect2(64, 96, 12, 1), C_CLOAK], [Rect2(63, 97, 13, 2), C_CLOAK],
 				[Rect2(64, 96, 1, 1), C_CLOAK_LIT], [Rect2(63, 97, 1, 2), C_CLOAK_LIT]]:
 			_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), Color(rc[1], a))
 	if k > 0.4 and k < 0.82:
@@ -668,7 +668,7 @@ func _draw_arms(off: Vector2) -> void:
 		_draw_cloak(off)
 		return
 	var arm := "carry" if carrying else "stand"
-	for a in ["toss", "stretch", "clasped"]:
+	for a: String in ["toss", "stretch", "clasped"]:
 		if _moves.has(a):
 			arm = a
 			break
@@ -680,7 +680,7 @@ func _draw_arms(off: Vector2) -> void:
 		# Swung back and through from the shoulder (style.css idle-toss: 25deg, -10deg at 40%, then rest).
 		var k := minf(1.0, float(_moves["toss"][0]) / 0.9)
 		turn = deg_to_rad(lerpf(25.0, -10.0, k / 0.4) if k < 0.4 else lerpf(-10.0, 0.0, (k - 0.4) / 0.6))
-	for rc in ARMS[arm]:
+	for rc: Array in ARMS[arm]:
 		var r: Rect2 = rc[0]
 		var p := r.position
 		if turn != 0.0:
@@ -701,11 +701,11 @@ func _draw_cloak(off: Vector2) -> void:
 			c = "part_dark"
 	match c:
 		"part_dark":
-			for rc in [[Rect2(71, 101, 2, 7), C_CLOAK_DARK], [Rect2(73, 100, 2, 9), C_CLOAK], [Rect2(74, 101, 1, 6), C_CLOAK_LIT],
+			for rc: Array in [[Rect2(71, 101, 2, 7), C_CLOAK_DARK], [Rect2(73, 100, 2, 9), C_CLOAK], [Rect2(74, 101, 1, 6), C_CLOAK_LIT],
 					[Rect2(73, 99, 2, 1), C_CLOAK_LIT], [Rect2(74, 100, 2, 2), C_HAND]]:
 				_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), rc[1])
 		"open_dark", "open_glow":
-			for rc in [[Rect2(70, 100, 4, 9), C_CLOAK_DARK], [Rect2(71, 109, 3, 2), C_CLOAK_DARK],
+			for rc: Array in [[Rect2(70, 100, 4, 9), C_CLOAK_DARK], [Rect2(71, 109, 3, 2), C_CLOAK_DARK],
 					[Rect2(74, 99, 3, 10), C_CLOAK], [Rect2(76, 100, 1, 8), C_CLOAK_LIT], [Rect2(74, 109, 3, 1), C_CLOAK_DARK],
 					[Rect2(74, 98, 2, 1), C_CLOAK_LIT], [Rect2(77, 100, 2, 2), C_HAND]]:
 				_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), rc[1])

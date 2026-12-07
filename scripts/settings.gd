@@ -49,12 +49,12 @@ var _typed := ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for bus in SENDS:
+	for bus: String in SENDS:
 		if AudioServer.get_bus_index(bus) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, SENDS[bus])
-	for a in KEYS:
+	for a: String in KEYS:
 		keys[a] = KEYS[a][1]
 	var cfg := ConfigFile.new()
 	if cfg.load(path) == OK:
@@ -62,9 +62,9 @@ func _ready() -> void:
 		if not pull in PULLS:
 			pull = 100
 		safe_colors = bool(cfg.get_value("display", "safe_colors", false))
-		for a in KEYS:
+		for a: String in KEYS:
 			keys[a] = int(cfg.get_value("keys", a, keys[a]))
-		for bus in BUSES:
+		for bus: String in BUSES:
 			# Settings from before the buses were renamed kept the Sfx slider as "Sounds".
 			var was: Variant = cfg.get_value("volume", "Sounds", volume[bus]) if bus == "Sfx" else volume[bus]
 			volume[bus] = int(cfg.get_value("volume", bus, was))
@@ -76,9 +76,9 @@ func _ready() -> void:
 			motion = "auto"
 		if not text_speed in TEXT_SPEEDS:
 			text_speed = "normal"
-	for a in KEYS:
+	for a: String in KEYS:
 		_bind(a)
-	for bus in BUSES:
+	for bus: String in BUSES:
 		_apply_volume(bus)
 	if fullscreen:
 		set_fullscreen.call_deferred(true)
@@ -165,7 +165,7 @@ func set_key(action: String, event: InputEventKey) -> String:
 		return tr("can't use that")
 	if action in WHILE_TYPING and event.unicode >= 32 and String.chr(event.unicode).to_lower() in _passage_letters():
 		return tr("that key types")
-	for other in keys:
+	for other: String in keys:
 		if other != action and keys[other] == code:
 			return tr("already %s") % tr(String(KEYS[other][0]))
 	keys[action] = code
@@ -175,7 +175,7 @@ func set_key(action: String, event: InputEventKey) -> String:
 
 
 func reset_keys() -> void:
-	for a in KEYS:
+	for a: String in KEYS:
 		keys[a] = KEYS[a][1]
 		_bind(a)
 	_write()
@@ -195,7 +195,7 @@ func _apply_volume(bus: String) -> void:
 
 func _write() -> void:
 	var cfg := ConfigFile.new()
-	for bus in BUSES:
+	for bus: String in BUSES:
 		cfg.set_value("volume", bus, volume[bus])
 	cfg.set_value("display", "fullscreen", fullscreen)
 	cfg.set_value("display", "motion", motion)
@@ -203,7 +203,7 @@ func _write() -> void:
 	cfg.set_value("text", "speed", text_speed)
 	cfg.set_value("play", "pull", pull)
 	cfg.set_value("display", "safe_colors", safe_colors)
-	for a in KEYS:
+	for a: String in KEYS:
 		cfg.set_value("keys", a, keys[a])
 	cfg.save(path)
 
@@ -216,7 +216,7 @@ func _bind(action: String) -> void:
 	var main := InputEventKey.new()
 	main.physical_keycode = keys[action] as Key
 	InputMap.action_add_event(action, main)
-	for code in ALSO.get(action, []):
+	for code: int in ALSO.get(action, []):
 		var e := InputEventKey.new()
 		e.keycode = code
 		InputMap.action_add_event(action, e)
@@ -228,8 +228,8 @@ func _bind(action: String) -> void:
 func _passage_letters() -> String:
 	if _typed == "":
 		var seen := {}
-		for spot in GameData.spots:
-			for passage in GameData.passages(int(spot["id"])):
+		for spot: Dictionary in GameData.spots:
+			for passage: String in GameData.passages(int(spot["id"])):
 				for ch in String(passage).to_lower():
 					seen[ch] = true
 		_typed = "".join(seen.keys())

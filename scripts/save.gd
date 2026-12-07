@@ -55,7 +55,7 @@ static func fresh() -> Dictionary:
 
 func load_save() -> void:
 	data = fresh()
-	for p in [path] + range(1, BACKUPS + 1).map(func(i): return "%s.%d" % [path, i]):
+	for p: String in [path] + range(1, BACKUPS + 1).map(func(i: int) -> String: return "%s.%d" % [path, i]):
 		if not FileAccess.file_exists(p):
 			continue
 		# JSON.new().parse (not parse_string) so a broken file is quietly passed over for its backup.
@@ -127,7 +127,7 @@ func start_over() -> void:
 
 func reset() -> void:
 	data = fresh()
-	for p in [path, path + ".tmp"] + range(1, BACKUPS + 1).map(func(i): return "%s.%d" % [path, i]):
+	for p: String in [path, path + ".tmp"] + range(1, BACKUPS + 1).map(func(i: int) -> String: return "%s.%d" % [path, i]):
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 

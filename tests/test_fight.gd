@@ -23,10 +23,10 @@ func type_all(f: Fight, s: String, now: int, ms_per_key := 100) -> int:
 	return now
 
 
-func test_typing_the_passage_clears_it_with_a_word_by_word_report():
+func test_typing_the_passage_clears_it_with_a_word_by_word_report() -> void:
 	var f := Fight.new("one two three", params(), [])
 	var got := []
-	f.finished.connect(func(r): got.append(r))
+	f.finished.connect(func(r: Dictionary) -> void: got.append(r))
 	f.start(0)
 	type_all(f, "one two three", 0)
 	assert_eq(got.size(), 1)
@@ -35,15 +35,15 @@ func test_typing_the_passage_clears_it_with_a_word_by_word_report():
 	assert_eq(r["keys"], 13)
 	assert_eq(r["errors"], 0)
 	assert_eq(r["words"].size(), 3)
-	assert_eq(r["words"].map(func(w): return w["chars"]), [4, 4, 5])
+	assert_eq(r["words"].map(func(w: Dictionary) -> int: return w["chars"]), [4, 4, 5])
 
 
-func test_a_bite_starts_a_fight_and_its_last_word_wins_it():
+func test_a_bite_starts_a_fight_and_its_last_word_wins_it() -> void:
 	var f := Fight.new("a b c d e f g", params(), [{"at": 2, "len": 3}])
 	var started := []
 	var won := []
-	f.fight_started.connect(func(b): started.append(b))
-	f.fight_won.connect(func(i, ws): won.append([i, ws.size()]))
+	f.fight_started.connect(func(b: Dictionary) -> void: started.append(b))
+	f.fight_won.connect(func(i: int, ws: Array) -> void: won.append([i, ws.size()]))
 	f.start(0)
 	type_all(f, "a b ", 0)
 	assert_eq(started.size(), 1)
@@ -53,7 +53,7 @@ func test_a_bite_starts_a_fight_and_its_last_word_wins_it():
 	assert_true(f.fight.is_empty())
 
 
-func test_a_typo_in_a_fight_pulls_and_breaks_the_streak():
+func test_a_typo_in_a_fight_pulls_and_breaks_the_streak() -> void:
 	var f := Fight.new("a b c d e f g", params(), [{"at": 1, "len": 5}])
 	f.start(0)
 	type_all(f, "a ", 0)
@@ -64,10 +64,10 @@ func test_a_typo_in_a_fight_pulls_and_breaks_the_streak():
 	assert_eq(f.streak, 0)
 
 
-func test_idle_in_a_fight_pulls_harder_until_the_line_snaps():
+func test_idle_in_a_fight_pulls_harder_until_the_line_snaps() -> void:
 	var f := Fight.new("a b c d e f g h i j", params(), [{"at": 1, "len": 5}])
 	var snapped := []
-	f.snapped.connect(func(left): snapped.append(left))
+	f.snapped.connect(func(left: int) -> void: snapped.append(left))
 	f.start(0)
 	type_all(f, "a ", 0)
 	var now := 200
@@ -83,10 +83,10 @@ func test_idle_in_a_fight_pulls_harder_until_the_line_snaps():
 	assert_eq(f.tension, 0.0)
 
 
-func test_the_fourth_snap_ends_the_trip():
+func test_the_fourth_snap_ends_the_trip() -> void:
 	var f := Fight.new("a b c d e f g h", params(), [{"at": 1, "len": 5}])
 	var got := []
-	f.finished.connect(func(r): got.append(r))
+	f.finished.connect(func(r: Dictionary) -> void: got.append(r))
 	f.start(0)
 	type_all(f, "a ", 0)
 	f.snaps = 3
@@ -97,7 +97,7 @@ func test_the_fourth_snap_ends_the_trip():
 	assert_eq(got[0]["snaps"], 4)
 
 
-func test_where_the_line_cannot_break_tension_stops_at_eighty():
+func test_where_the_line_cannot_break_tension_stops_at_eighty() -> void:
 	var f := Fight.new("a b c d e f g h", Rules.trip_params(GameData.spot(0), {}, 40), [{"at": 1, "len": 5}])
 	f.params["run_chance"] = 0.0
 	f.start(0)
@@ -108,11 +108,11 @@ func test_where_the_line_cannot_break_tension_stops_at_eighty():
 	assert_almost_eq(f.tension, 80.0, 0.001)
 
 
-func test_thirty_clean_keys_start_a_streak_and_a_typo_ends_it():
+func test_thirty_clean_keys_start_a_streak_and_a_typo_ends_it() -> void:
 	var text := "abcde ".repeat(8).strip_edges()
 	var f := Fight.new(text, params({"streak": true}), [])
 	var rushes := []
-	f.rush_changed.connect(func(on): rushes.append(on))
+	f.rush_changed.connect(func(on: bool) -> void: rushes.append(on))
 	f.start(0)
 	type_all(f, text.substr(0, 30), 0)
 	assert_true(f.rush)
@@ -120,7 +120,7 @@ func test_thirty_clean_keys_start_a_streak_and_a_typo_ends_it():
 	assert_eq(rushes, [true, false])
 
 
-func test_the_net_finishes_a_word_and_marks_it():
+func test_the_net_finishes_a_word_and_marks_it() -> void:
 	var f := Fight.new("one two three", params(), [])
 	f.start(0)
 	f.type_char("o", 0)
@@ -130,11 +130,11 @@ func test_the_net_finishes_a_word_and_marks_it():
 	assert_false(f.use_skill({"id": "net", "cooldown": 25}, 200), "it rests")
 
 
-func test_flow_is_the_share_of_ticks_in_a_streak():
+func test_flow_is_the_share_of_ticks_in_a_streak() -> void:
 	var text := "abcde ".repeat(10).strip_edges()
 	var f := Fight.new(text, params({"streak": true}), [])
 	var got := []
-	f.finished.connect(func(r): got.append(r))
+	f.finished.connect(func(r: Dictionary) -> void: got.append(r))
 	f.start(0)
 	var now := 0
 	for ch in text:

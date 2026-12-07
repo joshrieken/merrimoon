@@ -169,7 +169,7 @@ func close() -> void:
 
 func _show() -> void:
 	var s: Dictionary = _spots[_at]
-	var paths := _spots.filter(func(x): return x["path"] != null).size()
+	var paths := _spots.filter(func(x: Dictionary) -> bool: return x["path"] != null).size()
 	_where.text = tr("Spot %d of %d") % [int(s["path"]), paths] if s["path"] != null else tr("Side spot: a permit")
 	_prev.visible = _at > 0
 	_next.visible = _at < _spots.size() - 1
@@ -185,7 +185,7 @@ func _show() -> void:
 func _build_card(s: Dictionary) -> PanelContainer:
 	var later := not Rules.in_build(s)
 	var open := Rules.is_open(Save.data, s) and not later
-	var stars: Array = Save.data["stars"].get(str(int(s["id"])), []).map(func(i): return int(i))
+	var stars: Array = Save.data["stars"].get(str(int(s["id"])), []).map(func(i: Variant) -> int: return int(i))
 	var card := PanelContainer.new()
 	card.position = Vector2(28, 38)
 	card.custom_minimum_size = Vector2(264, 104)
@@ -197,7 +197,7 @@ func _build_card(s: Dictionary) -> PanelContainer:
 	view.custom_minimum_size = Vector2(64, 36)
 	view.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var tex: Texture2D = load("res://art/map/spot_%d.png" % int(s["id"]))
-	view.draw.connect(func():
+	view.draw.connect(func() -> void:
 		view.draw_texture(tex, Vector2.ZERO, Color(1, 1, 1, 1) if open else Color(0.6, 0.6, 0.7))
 		view.draw_rect(Rect2(Vector2.ZERO, Vector2(64, 36)), Color(UiTheme.FRAME, 0.4), false, 1.0)
 		if not open:
@@ -221,7 +221,7 @@ func _build_card(s: Dictionary) -> PanelContainer:
 	var pips := Control.new()
 	pips.custom_minimum_size = Vector2(0, 5)
 	pips.tooltip_text = tr("Difficulty %d of 5") % Rules.difficulty(s)
-	pips.draw.connect(func():
+	pips.draw.connect(func() -> void:
 		for i in 5:
 			pips.draw_rect(Rect2(i * 5, 0, 4, 4), Palette.PINK if i < Rules.difficulty(s) else Color(UiTheme.FRAME, 0.25)))
 	col.add_child(pips)
@@ -232,7 +232,7 @@ func _build_card(s: Dictionary) -> PanelContainer:
 		var star := Control.new()
 		star.custom_minimum_size = Vector2(7, 9)
 		var met := i in stars
-		star.draw.connect(func(): _draw_star(star, Vector2(0, 2), met))
+		star.draw.connect(func() -> void: _draw_star(star, Vector2(0, 2), met))
 		g.add_child(star)
 		var t := Label.new()
 		t.text = Rules.goal_text(goals[i])
@@ -244,10 +244,10 @@ func _build_card(s: Dictionary) -> PanelContainer:
 	var fish := HBoxContainer.new()
 	fish.add_theme_constant_override("separation", 2)
 	var names: Array = s["pool"].keys()
-	names.sort_custom(func(a, b): return _rank(a) < _rank(b))
+	names.sort_custom(func(a: String, b: String) -> bool: return _rank(a) < _rank(b))
 	if s.get("trophy") != null:
 		names.append(s["trophy"])
-	for f in names:
+	for f: String in names:
 		var icon := TextureRect.new()
 		icon.texture = load("res://art/fish/%s.png" % f)
 		var known: bool = f in Save.data["collection"]
@@ -261,14 +261,14 @@ func _build_card(s: Dictionary) -> PanelContainer:
 	elif open:
 		_go = Button.new()
 		_go.text = "Cast here"
-		_go.pressed.connect(func():
+		_go.pressed.connect(func() -> void:
 			Sfx.play("click")
 			cast_here.emit(int(s["id"]))
 			queue_free())
 		col.add_child(_go)
 	elif s["path"] != null:
 		var before: Dictionary = {}
-		for x in GameData.path():
+		for x: Dictionary in GameData.path():
 			if int(x["path"]) == int(s["path"]) - 1:
 				before = x
 		col.add_child(_note(tr("A star at %s opens this.") % before.get("name", tr("the spot before"))))
@@ -291,7 +291,7 @@ func _note(text: String) -> Label:
 
 func _draw_star(c: CanvasItem, at: Vector2, met: bool) -> void:
 	for y in STAR.size():
-		for x in STAR[y].length():
+		for x: int in STAR[y].length():
 			if STAR[y][x] == "#":
 				c.draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), GOLD if met else Color(UiTheme.FRAME, 0.45))
 

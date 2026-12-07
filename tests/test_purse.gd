@@ -2,7 +2,7 @@ extends GutTest
 ## Buying and selling, as the prototype's Anglers.buy_upgrade and sell.
 
 
-func test_buying_takes_the_cost_and_raises_the_level_until_max_or_poor():
+func test_buying_takes_the_cost_and_raises_the_level_until_max_or_poor() -> void:
 	var save := Save.fresh()
 	save["gold"] = 260
 	assert_eq(Purse.buy(save, "reel"), "")
@@ -18,7 +18,7 @@ func test_buying_takes_the_cost_and_raises_the_level_until_max_or_poor():
 	assert_eq(Purse.buy(save, "nope"), "unknown")
 
 
-func test_selling_one_or_the_whole_bag_at_the_levels_price():
+func test_selling_one_or_the_whole_bag_at_the_levels_price() -> void:
 	var save := Save.fresh()
 	save["inventory"] = {"Minnow": 3, "Sardine": 1}
 	save["level"] = 2
@@ -34,5 +34,5 @@ func test_selling_one_or_the_whole_bag_at_the_levels_price():
 	assert_eq(Purse.sell(save), 0, "nothing left to sell")
 
 
-func test_the_rarest_fish_come_first():
+func test_the_rarest_fish_come_first() -> void:
 	assert_eq(Purse.sort_fish(["Minnow", "Bass", "Sardine"])[0], "Bass")

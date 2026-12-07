@@ -56,11 +56,11 @@ static func upgrade_cost(upgrade: Dictionary, level: int) -> int:
 ## side spots by permit. `save` has `stars` ({spot id string: [goal indexes]}) and `permits` ([ids]).
 static func is_open(save: Dictionary, spot: Dictionary) -> bool:
 	if spot["path"] == null:
-		return int(spot["id"]) in save["permits"].map(func(p): return int(p))
+		return int(spot["id"]) in save["permits"].map(func(p: Variant) -> int: return int(p))
 	var n := int(spot["path"])
 	if n == 1:
 		return true
-	for s in GameData.spots:
+	for s: Dictionary in GameData.spots:
 		if s["path"] != null and int(s["path"]) == n - 1:
 			return not save["stars"].get(str(int(s["id"])), []).is_empty()
 	return false
@@ -70,7 +70,7 @@ static func is_open(save: Dictionary, spot: Dictionary) -> bool:
 static func next_on_path(spot: Dictionary) -> Dictionary:
 	if spot["path"] == null:
 		return {}
-	for s in GameData.spots:
+	for s: Dictionary in GameData.spots:
 		if s["path"] != null and int(s["path"]) == int(spot["path"]) + 1:
 			return s
 	return {}
@@ -121,7 +121,7 @@ static func goal_met(goal: Array, score: Dictionary, pace: int, streak: bool) ->
 ## calm characters to tell.
 static func calm_wpm(words: Array, bites: Array) -> int:
 	var fight := {}
-	for b in bites:
+	for b: Dictionary in bites:
 		for i in range(int(b["at"]), int(b["at"]) + int(b["len"])):
 			fight[i] = true
 	var chars := 0
@@ -165,13 +165,13 @@ static func drag(spot: Dictionary, pace: float) -> float:
 static func trip_params(spot: Dictionary, ups: Dictionary, pace: float) -> Dictionary:
 	var lvl := func(id: String) -> int: return int(ups.get(id, 0))
 	var soften := maxf(0.0, 1.0 - lvl.call("stab") * 0.2)
-	var hazard = GameData.constants["hazards"].get(spot["hazard"])
-	var hit = null
+	var hazard: Variant = GameData.constants["hazards"].get(spot["hazard"])
+	var hit: Variant = null
 	if hazard != null:
 		hit = hazard.duplicate()
 		hit["damage"] = snappedf(float(hazard["damage"]) * soften, 0.01)
 	var skills := []
-	for u in GameData.upgrades:
+	for u: Dictionary in GameData.upgrades:
 		if u["kind"] == "skill" and lvl.call(u["id"]) > 0:
 			skills.append({"id": u["id"], "icon": u["icon"], "name": u["name"], "cooldown": u["cooldown"]})
 	return {
@@ -232,7 +232,7 @@ static func fight_quality(words: Array) -> float:
 	if words.is_empty():
 		return 0.0
 	var sum := 0.0
-	for w in words:
+	for w: Dictionary in words:
 		sum += quality(w)
 	return sum / words.size()
 
@@ -243,7 +243,7 @@ static func roll(pool: Dictionary, boost_by: float, rand: Callable) -> String:
 	names.sort()
 	var weights := []
 	var total := 0.0
-	for name in names:
+	for name: String in names:
 		var w := float(pool[name]) * (1.0 + boost_by * int(GameData.constants["tiers"][GameData.fish[name]["rarity"]]))
 		weights.append(w)
 		total += w
@@ -274,7 +274,7 @@ static func weigh(name: String, q: float, rand: Callable) -> Dictionary:
 
 ## The fish a fight lands: rolled from the pool (the spot's, or a patch's) with the fight's quality and the
 ## Golden Lure tilting it rarer, then weighed.
-static func land_fish(spot: Dictionary, ups: Dictionary, words: Array, rand: Callable, pool = null) -> Dictionary:
+static func land_fish(spot: Dictionary, ups: Dictionary, words: Array, rand: Callable, pool: Variant = null) -> Dictionary:
 	var q := fight_quality(words)
 	var from: Dictionary = pool if pool != null else spot["pool"]
 	return weigh(roll(from, q * 1.5 + int(ups.get("luck", 0)) * 0.1, rand), q, rand)
@@ -313,7 +313,7 @@ static func score_trip(spot: Dictionary, report: Dictionary, landed: Array) -> D
 	var wpm := roundi(int(report["keys"]) / 5.0 / minutes)
 	var acc := accuracy(int(report["keys"]), int(report["errors"]))
 	var fish_xp := 0
-	for c in landed:
+	for c: Dictionary in landed:
 		var f: Dictionary = GameData.fish[c["name"]]
 		var tier_xp := float(GameData.constants["tier_xp"][f["rarity"]])
 		fish_xp += roundi(tier_xp * (0.5 + float(c["lb"]) / float(f["lb"][1])) * float(spot["xp"]))
@@ -323,14 +323,14 @@ static func score_trip(spot: Dictionary, report: Dictionary, landed: Array) -> D
 		[String(TranslationServer.translate("Passage cleared")), roundi(float(GameData.constants["clear_xp"]) * float(spot["xp"])) if cleared else 0],
 	]
 	var xp := 0
-	for l in lines:
+	for l: Array in lines:
 		xp += int(l[1])
 	return {
 		"cleared": cleared,
 		"lines": lines,
 		"xp": xp,
-		"haul": landed.map(func(c): return c["name"]),
-		"catches": landed.map(func(c): return {"name": c["name"], "lb": c["lb"]}),
+		"haul": landed.map(func(c: Dictionary) -> String: return c["name"]),
+		"catches": landed.map(func(c: Dictionary) -> Dictionary: return {"name": c["name"], "lb": c["lb"]}),
 		"wpm": wpm,
 		"accuracy": acc,
 	}
@@ -351,7 +351,7 @@ static func patches(spot: Dictionary) -> Array:
 	var tiers: Dictionary = GameData.constants["tiers"]
 	var pool: Dictionary = spot["pool"]
 	var fish := pool.keys()
-	fish.sort_custom(func(a, b):
+	fish.sort_custom(func(a: String, b: String) -> bool:
 		var ka := [int(tiers[GameData.fish[a]["rarity"]]), -float(pool[a]), a]
 		var kb := [int(tiers[GameData.fish[b]["rarity"]]), -float(pool[b]), b]
 		for i in 3:
@@ -366,7 +366,7 @@ static func patches(spot: Dictionary) -> Array:
 		var names := fish.slice(from, from + size)
 		from += size
 		var p_pool := {}
-		for n in names:
+		for n: String in names:
 			p_pool[n] = pool[n]
 		out.append({
 			"id": "p%d" % i,
@@ -382,7 +382,7 @@ static func patches(spot: Dictionary) -> Array:
 
 ## One of a spot's patches by id, or an empty Dictionary.
 static func patch(spot: Dictionary, id: String) -> Dictionary:
-	for p in patches(spot):
+	for p: Dictionary in patches(spot):
 		if p["id"] == id:
 			return p
 	return {}
@@ -424,7 +424,7 @@ static func spot_fish(spot: Dictionary) -> Array:
 static func mastered(save: Dictionary, spot: Dictionary) -> bool:
 	if save["stars"].get(str(int(spot["id"])), []).size() < spot["goals"].size():
 		return false
-	for n in spot_fish(spot):
+	for n: String in spot_fish(spot):
 		if not n in save["collection"]:
 			return false
 	return true
@@ -443,7 +443,7 @@ static func short_passage(passage: String) -> String:
 	var total := passage.split(" ").size()
 	var taken := []
 	var n := 0
-	for s in sentences:
+	for s: String in sentences:
 		n += s.split(" ").size()
 		taken.append(s)
 		if n >= total * 0.45:
@@ -503,13 +503,13 @@ static func difficulty(spot: Dictionary) -> int:
 
 ## Every spot in map order: the path first, then the side spots.
 static func map_spots() -> Array:
-	var side := GameData.spots.filter(func(s): return s["path"] == null)
+	var side := GameData.spots.filter(func(s: Dictionary) -> bool: return s["path"] == null)
 	return GameData.path() + side
 
 
 ## Every goal met at every spot the demo has (Game.demo_mastered?).
 static func demo_mastered(stars: Dictionary) -> bool:
-	for s in GameData.path():
+	for s: Dictionary in GameData.path():
 		if in_build(s) and stars.get(str(int(s["id"])), []).size() < s["goals"].size():
 			return false
 	return true
