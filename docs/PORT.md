@@ -16,6 +16,66 @@ change their mind.
 - **Music and sound: new recorded pieces** with better instruments. The generated sounds are placeholders in the
   slice, then replaced.
 
+## Decided (owner, 2026-12-07): how the game is built
+
+- **The pixel grid**: 16 px art unit, 8 px for UI (PROCESS.md "The pixel grid").
+- **One scene per screen** (the lake, the trip, the shop, the bag, the log) and a small screen switcher, in
+  place of the single `main.gd`. Split as the shop, bag and log come in.
+- **One named palette** (`Palette`, about 32 colors from STORY.md): scripts use the names, never hex.
+- **One UI theme** (`.tres`): pixel 9-slice panels and buttons on the 8 px grid; no StyleBoxFlat built in code.
+- **New art**: Aseprite sources in `art/src/`, exported to sprite sheets, played with AnimatedSprite2D or
+  AnimationPlayer. The parts ported from the prototype (code-drawn or rendered) stay until replaced.
+- **The save has a `version`** and ordered migration steps, in place before any build leaves the Mac.
+- **English first, translation kept possible.** UI words go through `tr()` with the English as the key (Godot's
+  own, costs nothing now); game text stays in `data/*.json`, so a language could add its own files; layouts
+  leave room for longer words. Translating means new passages per language (and its own keyboard rules), so
+  doing it is a later decision. VT323 is Latin only: another script would need its own font.
+- **Code checks**: Godot's untyped-code warnings on and treated as errors; gdtoolkit (format and lint) in the
+  test step.
+- **Accessibility baseline**: reduced motion, no flashing, remappable keys, a slower-pace option,
+  colorblind-safe patch and fish colors.
+- **Audio buses**: Master, then Music, Sfx, Ambience and Voice (Odile's blips), each with its own volume.
+- **16:10 screens** (Steam Deck 1280x800): the view grows to 320x200, showing more sky and water; the UI is
+  pinned to the edges, no black bars. Spot art layers are 200 tall, the 320x180 frame centered in them.
+- **Godot owns `data/`** from now on: edited here, no more `mix typecast.export`.
+- **Passages are plain ASCII**: curly quotes and dashes normalized on load, no accented letters (any keyboard
+  layout can type them).
+- **Losing focus** (the window, or the Deck asleep) pauses a trip and opens the menu.
+- **Versions**: semver in `VERSION`, a CHANGELOG with New/Improved/Fixed bullets, git tags; Steam branches
+  `demo` and `beta` later.
+- **Cloud saves**: Steam Cloud for the save file; our server's merge only for leaderboard players, later.
+- **No telemetry.** Crash logs stay on the device; the player may choose to send one.
+- **Spots are single painted screens**, no scrolling; a bigger place is several screens joined.
+- **Day and night** follow the device's local clock (day 7:00-19:00), with Auto/Day/Night in settings.
+- **Screen changes**: a 0.25 s fade through ink everywhere; the opening and trips keep their own moves.
+- **Button prompts** follow the last device used (keyboard, Xbox, PlayStation, Switch), one free 16 px pixel
+  icon set.
+- **Focus**: a blinking gold 1 px outline on the selected thing, every screen; the mouse is optional everywhere.
+- **Units and money**: lb and US number formats, one coin name and icon, all through one `Fmt` helper.
+- **Folders**: `screens/<name>/` (its `.tscn` and `.gd`), shared code in `scripts/`, `tests/` mirroring them.
+- **60 fps** on the Steam Deck and the web, on the Compatibility renderer.
+- **Addons**: GUT, GodotSteam and an Aseprite importer only; any other needs a written reason in CLAUDE.md.
+- **Dialogue** stays our own JSON with tags (no Dialogic, no Yarn).
+- **Saves are written safely**: to a temp file, then renamed; the last 3 copies kept; a new game asks twice.
+- **Debug overlay** (F1, debug builds only): speed x4, jump to a screen, add coins or fish, reset the save.
+- **Missing files**: a magenta placeholder and a log line in debug builds, a quiet fallback in release, never a
+  crash.
+- **Audio levels**: music -16 LUFS, effects peaking at -6 dBFS, ogg quality 5, 44.1 kHz.
+- **Steam** through GodotSteam behind one `Platform` wrapper (achievements, cloud, overlay); builds without
+  Steam run without it.
+- **Mac signing** stays ad hoc until launch; notarization (Apple's developer program, $99 a year) decided then.
+- **A free itch.io page** for the web build beside the Steam demo, later.
+- **Pay once**, with a free demo: no microtransactions, ads or loot boxes.
+- **No Git LFS** while the repo is under about 500 MB; masters (wav, Aseprite, composer projects) live outside
+  git in a backed-up folder, only the exported ogg/png are committed.
+- **Work on `main`** in small commits; a branch only for something big that could break things.
+- **The window**: on a desktop, the biggest whole-number scale that fits; fullscreen on the Deck and consoles;
+  the player's choice remembered.
+- **Odile's text speed**: Normal, Fast or Instant in settings, and a click finishes the line.
+- **Rumble**: light on a bite and a landed fish, a short buzz on a lost one; an off switch.
+- **Credits** are generated from PROVENANCE.md (who made each piece, its license).
+- **Rated for everyone**: no violence, no chat; leaderboards show names only, filtered.
+
 ## Why move
 
 The owner wants Merrimoon on consoles and playable offline, with online parts optional. The web game can't get
@@ -128,8 +188,10 @@ It's done when the owner plays it and it feels at least as good as the web game'
 
 ## Still open
 
+- One save slot or several.
+- How the angler moves round a spot: pointed (walks where you pick, as the prototype) or walked by hand.
+
 - Who makes the music and sounds (a composer, a sound library, or both), and the budget.
-- The Godot version to start on (the current stable 4.x when the repo is made).
 
 ## Sources
 

@@ -9,8 +9,14 @@ The web prototype and the future online server live in `../typecast` (Phoenix; i
 
 Rules for this repo:
 - **The look**: 320x180 viewport, integer scaling, nearest filtering, pixel snapping (`project.godot`). Pixel art
-  only, the palette and moon energy in STORY.md. Text is VT323 throughout (`UiTheme.font()`, ligatures off; the owner picked it over
+  only, on a 16 px grid (8 px for UI; PROCESS.md "The pixel grid"), the palette and moon energy in STORY.md. Text is VT323 throughout (`UiTheme.font()`, ligatures off; the owner picked it over
   Pixelify Sans, unreadable at 320x180), at 10 or 11. Fonts are in `fonts/` (OFL, licenses beside them).
+- **How it's built** (PORT.md "how the game is built", 2026-12-07): one scene per screen, the `Palette` names
+  (no hex in scripts), one UI theme `.tres` (no StyleBoxFlat in code), Aseprite sources in `art/src/`, a versioned
+  save with ordered migrations, English first (UI words via `tr()`, translation kept possible), typed GDScript (untyped warnings are errors), audio buses Music /
+  Sfx / Ambience / Voice, the accessibility baseline, `screens/<name>/` folders, one ink fade between screens,
+  a gold focus outline, `Fmt` for lb and coins. Addons only GUT, GodotSteam, an Aseprite importer; Steam only
+  through `Platform`; F1 debug overlay in debug builds; saves written temp-then-rename with 3 backups.
 - **The device owns the save** (`user://`, versioned JSON). The server only checks trip reports for the
   leaderboards and keeps optional cloud saves (PORT.md).
 - **Keyboard required for typing**; everything else works on a controller too. Keep the input kind in saves and
@@ -21,8 +27,8 @@ Rules for this repo:
   dialogue.
 - **Tests**: GUT 9.7 (`addons/gut`), in `tests/`, porting the prototype's game tests so the numbers match. Run:
   `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s addons/gut/gut_cmdln.gd`.
-- **Data**: `data/*.json`, loaded by the `GameData` autoload. Regenerate from the prototype with
-  `cd ../typecast && mix typecast.export` until Godot owns the data. JSON numbers load as floats: `int()` them.
+- **Data**: `data/*.json`, loaded by the `GameData` autoload, owned here (edited by hand since 2026-12-07; the
+  prototype's `mix typecast.export` is retired). Passages plain ASCII. JSON numbers load as floats: `int()` them.
 - **Look at a frame**: `SHOT=/tmp/x.png /Applications/Godot.app/Contents/MacOS/Godot --path . --disable-vsync
   --always-on-top -s tools/screenshot.gd` (opens a window for a moment; headless draws nothing, and macOS skips
   drawing a hidden window, so frames come out stale without those flags). `tools/playthrough.gd` tunes the reel and plays a first
