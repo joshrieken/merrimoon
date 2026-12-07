@@ -28,7 +28,7 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 - Reduced-motion version (comm just opens, no big hello) not present; see Accessibility. [small]
 
 ## Odile's calls (comm.gd, odile_face.gd)
-- Text speed setting (Slow/Normal/Fast/Fastest/Instant) and its menu switch (H:2353-2395; layouts.ex:200). Godot fixed at "normal" (comm.gd:18). [small]
+- ~~Text speed setting (Slow/Normal/Fast/Fastest/Instant) and its menu switch (H:2353-2395; layouts.ex:200). Godot fixed at "normal" (comm.gd:18). [small]~~ (done)
 - Spoken hello is a recorded file per hello (hello_N.ogg), fine; the day/night-only hello filter (H:5150) unverified in comm.gd:229 (it picks any index). [small]
 
 ## Home between trips (home.gd, hud.gd)

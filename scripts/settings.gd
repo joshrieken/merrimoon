@@ -14,6 +14,9 @@ var volume := {"Master": 80, "Music": 70, "Sfx": 100, "Ambience": 100}
 var fullscreen := false
 ## The music's own switch (the prototype's Music on/off).
 var music_on := true
+## How fast Odile's lines type out (the prototype's text speed): slow, normal, fast, fastest or instant.
+const TEXT_SPEEDS := ["slow", "normal", "fast", "fastest", "instant"]
+var text_speed := "normal"
 
 
 func _ready() -> void:
@@ -32,6 +35,9 @@ func _ready() -> void:
 			volume[bus] = int(cfg.get_value("volume", bus, was))
 		fullscreen = bool(cfg.get_value("display", "fullscreen", false))
 		music_on = bool(cfg.get_value("audio", "music_on", true))
+		text_speed = str(cfg.get_value("text", "speed", "normal"))
+		if not text_speed in TEXT_SPEEDS:
+			text_speed = "normal"
 	for bus in BUSES:
 		_apply_volume(bus)
 	if fullscreen:
@@ -57,6 +63,11 @@ func set_fullscreen(on: bool) -> void:
 	_write()
 
 
+func next_text_speed() -> void:
+	text_speed = TEXT_SPEEDS[(TEXT_SPEEDS.find(text_speed) + 1) % TEXT_SPEEDS.size()]
+	_write()
+
+
 func set_music_on(on: bool) -> void:
 	music_on = on
 	_write()
@@ -75,6 +86,7 @@ func _write() -> void:
 		cfg.set_value("volume", bus, volume[bus])
 	cfg.set_value("display", "fullscreen", fullscreen)
 	cfg.set_value("audio", "music_on", music_on)
+	cfg.set_value("text", "speed", text_speed)
 	cfg.save(PATH)
 
 

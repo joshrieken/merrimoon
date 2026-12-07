@@ -15,10 +15,14 @@ const INK := Palette.INK
 const DARK := Palette.DEVICE_PANEL
 const EDGE := Palette.SHADOW
 const GOLD := Palette.GOLD
-# The prototype's normal text speed (hooks.js SPEEDS.normal), in seconds.
-const PER_LETTER := 0.016
-const AFTER_STOP := 0.17
-const AFTER_COMMA := 0.075
+## The text speeds (hooks.js SPEEDS), in seconds: letters a step, a letter's time, after a stop, after a comma.
+## Instant shows the whole line at once (Settings.text_speed).
+const SPEEDS := {
+	"slow": [1, 0.028, 0.24, 0.11],
+	"normal": [1, 0.016, 0.17, 0.075],
+	"fast": [1, 0.008, 0.1, 0.045],
+	"fastest": [2, 0.008, 0.055, 0.022],
+}
 const PANEL_X := 72
 const PANEL_W := 176
 const TEXT_X := 36
@@ -373,12 +377,25 @@ func _mood() -> void:
 func _type_start(after: float) -> void:
 	_typing = true
 	_since_blip = 0
-	_step_left = after
+	_step_left = minf(after, 0.12) if Settings.text_speed == "instant" else after
 
 
 func _type_step() -> void:
+	if Settings.text_speed == "instant":
+		for k in _marks:
+			if k.size() == 2:
+				k.append(true)
+				_face.mood = k[1]
+		_finish()
+		return
+	var sp: Array = SPEEDS.get(Settings.text_speed, SPEEDS["normal"])
 	var ch := _plain[_shown] if _shown < _plain.length() else ""
 	_shown += 1
+	# Fastest: a second letter in the same step, unless the first ended a sentence or clause.
+	if int(sp[0]) > 1 and ch != "" and not ".?!,".contains(ch) and _shown < _plain.length():
+		ch = _plain[_shown]
+		_shown += 1
+		_since_blip += 1
 	_text.visible_characters = _shown
 	for k in _marks:
 		if k[0] <= _shown and k.size() == 2:
@@ -401,7 +418,7 @@ func _type_step() -> void:
 		return
 	if _shown >= _plain.length() * 0.65:
 		_pop_emote()
-	_step_left += AFTER_STOP if ".?!".contains(ch) else (AFTER_COMMA if ch == "," else PER_LETTER)
+	_step_left += float(sp[2]) if ".?!".contains(ch) else (float(sp[3]) if ch == "," else float(sp[1]))
 
 
 func _pop_emote() -> void:

@@ -18,6 +18,7 @@ var _tune: Button
 var _full: Button
 var _music: Button
 var _song: Button
+var _speed: Button
 var _cursor: Node2D
 var _t := 0.0
 
@@ -67,6 +68,9 @@ func build(base: Theme) -> void:
 	_full = _button("", func():
 		Settings.set_fullscreen(not Settings.fullscreen)
 		_label_full())
+	_speed = _button("", func():
+		Settings.next_text_speed()
+		_label_speed())
 	_music = _button("", func():
 		Music.set_on(not Settings.music_on)
 		_label_music())
@@ -87,6 +91,7 @@ func open() -> void:
 	_tune.visible = can_tune
 	_label_full()
 	_label_music()
+	_label_speed()
 	visible = true
 	get_tree().paused = true
 	Sfx.play("click")
@@ -122,6 +127,10 @@ func _draw_cursor() -> void:
 	_cursor.draw_rect(Rect2(at, Vector2(3, 2)), Palette.PINK)
 	_cursor.draw_rect(Rect2(at + Vector2(0, 2), Vector2(3, 2)), Palette.INK)
 	_cursor.draw_rect(Rect2(at + Vector2(1, -2), Vector2(1, 2)), Palette.FRAME)
+
+
+func _label_speed() -> void:
+	_speed.text = "Odile's text    %s" % Settings.text_speed.capitalize()
 
 
 func _label_music() -> void:
