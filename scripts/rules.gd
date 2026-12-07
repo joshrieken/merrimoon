@@ -1,0 +1,336 @@
+class_name Rules
+## The game's pure rules, ported from the prototype's `Typecast.Game` (tests/test_rules.gd checks the same
+## numbers as its game_test.exs). Data comes from `GameData`; nothing here keeps state. Random numbers come in
+## as Callables so tests can fix them: `rand_int.call(n)` gives 0..n-1, `rand.call()` a float in [0, 1).
+##
+## A word, as the fight records it: {chars, errors, ms, rush, net}. A bite: {at, len} (words).
+
+const REEL := 5.0
+
+
+static func default_rand_int() -> Callable:
+	return func(n: int) -> int: return randi() % n
+
+
+static func default_rand() -> Callable:
+	return func() -> float: return randf()
+
+
+# --- levels and money ---------------------------------------------------------------------------------
+
+
+## XP needed to go from this level to the next.
+static func xp_to_next(level: int) -> int:
+	return int(floor(300.0 * pow(1.5, level - 1)))
+
+
+## Adds XP: [level, xp left over].
+static func add_xp(level: int, xp: int, gained: int) -> Array:
+	var need := xp_to_next(level)
+	if xp + gained >= need:
+		return add_xp(level + 1, 0, xp + gained - need)
+	return [level, xp + gained]
+
+
+## The sale bonus a level gives, in percent (10 a level after the first).
+static func level_bonus(level: int) -> int:
+	return (level - 1) * 10
+
+
+## What one fish sells for at this level.
+static func sell_price(name: String, level: int) -> int:
+	return int(ceil(float(GameData.fish[name]["value"]) * (100 + level_bonus(level)) / 100.0))
+
+
+## What the next level of an upgrade costs, or -1 at its max.
+static func upgrade_cost(upgrade: Dictionary, level: int) -> int:
+	if level >= int(upgrade["max"]):
+		return -1
+	return int(floor(float(upgrade["base"]) * pow(1.5, level)))
+
+
+# --- spots and goals ----------------------------------------------------------------------------------
+
+
+## Whether a spot can be fished: the first on the path always, the next once the one before has a star,
+## side spots by permit. `save` has `stars` ({spot id string: [goal indexes]}) and `permits` ([ids]).
+static func is_open(save: Dictionary, spot: Dictionary) -> bool:
+	if spot["path"] == null:
+		return int(spot["id"]) in save["permits"].map(func(p): return int(p))
+	var n := int(spot["path"])
+	if n == 1:
+		return true
+	for s in GameData.spots:
+		if s["path"] != null and int(s["path"]) == n - 1:
+			return not save["stars"].get(str(int(s["id"])), []).is_empty()
+	return false
+
+
+## The spot after this one on the path, or an empty Dictionary.
+static func next_on_path(spot: Dictionary) -> Dictionary:
+	if spot["path"] == null:
+		return {}
+	for s in GameData.spots:
+		if s["path"] != null and int(s["path"]) == int(spot["path"]) + 1:
+			return s
+	return {}
+
+
+## A goal in words.
+static func goal_text(goal: Array) -> String:
+	var n: int = int(goal[1]) if goal.size() > 1 else 0
+	match goal[0]:
+		"fish":
+			return "Land a fish" if n == 1 else "Land %d fish" % n
+		"accuracy":
+			return "Clear it at %d%% accuracy or better" % n
+		"pace":
+			return "Clear it at your pace" if n == 100 else "Clear it at %d%% of your pace" % n
+		"clear":
+			return "Clear the passage"
+		"streak":
+			return "Get a streak going"
+		"trophy":
+			return "Land the Stillfin"
+	return ""
+
+
+## Whether a finished trip met a goal: `score` from score_trip, `pace` the pace it was played at, `streak`
+## whether any word was typed in a streak.
+static func goal_met(goal: Array, score: Dictionary, pace: int, streak: bool) -> bool:
+	match goal[0]:
+		"fish":
+			return score["haul"].size() >= int(goal[1])
+		"accuracy":
+			return score["cleared"] and score["accuracy"] >= int(goal[1])
+		"pace":
+			return score["cleared"] and score["wpm"] * 100 >= pace * int(goal[1])
+		"clear":
+			return score["cleared"]
+		"streak":
+			return streak
+		"trophy":
+			return "Stillfin" in score["haul"]
+	return false
+
+
+# --- pace ---------------------------------------------------------------------------------------------
+
+
+## Words a minute over a trip's calm words (fights and the Net's words left out), or -1 with under 25
+## calm characters to tell.
+static func calm_wpm(words: Array, bites: Array) -> int:
+	var fight := {}
+	for b in bites:
+		for i in range(int(b["at"]), int(b["at"]) + int(b["len"])):
+			fight[i] = true
+	var chars := 0
+	var ms := 0
+	for i in words.size():
+		var w: Dictionary = words[i]
+		if w["net"] or fight.has(i):
+			continue
+		chars += int(w["chars"])
+		ms += int(w["ms"])
+	if chars >= 25 and ms > 0:
+		return roundi(chars / 5.0 / (ms / 60000.0))
+	return -1
+
+
+## A pace from its samples: their median, never below 80% of the best so far. Returns [pace, best].
+static func pace_from(samples: Array, best: int) -> Array:
+	var sorted := samples.duplicate()
+	sorted.sort()
+	var n := sorted.size()
+	var median: int
+	if n % 2 == 1:
+		median = int(sorted[n / 2])
+	else:
+		median = roundi((sorted[n / 2 - 1] + sorted[n / 2]) / 2.0)
+	var pace := maxi(median, int(ceil(best * 0.8)))
+	return [pace, maxi(best, pace)]
+
+
+# --- a trip's numbers ---------------------------------------------------------------------------------
+
+
+## How hard a spot's water pulls for this pace, before tackle: holding steady takes pace x stretch.
+static func drag(spot: Dictionary, pace: float) -> float:
+	return pace * float(spot["stretch"]) / 24.0
+
+
+## The numbers a trip is played with (the prototype's trip_params): line pull after Carbon Drag, whether the
+## line can break and streaks count, a typo's cost after the Titanium Line, the hazard after the Gyroscope,
+## whether the Floodlight clears the water, and the skills owned. `ups`: {upgrade id: level}.
+static func trip_params(spot: Dictionary, ups: Dictionary, pace: float) -> Dictionary:
+	var lvl := func(id: String) -> int: return int(ups.get(id, 0))
+	var soften := maxf(0.0, 1.0 - lvl.call("stab") * 0.2)
+	var hazard = GameData.constants["hazards"].get(spot["hazard"])
+	var hit = null
+	if hazard != null:
+		hit = hazard.duplicate()
+		hit["damage"] = snappedf(float(hazard["damage"]) * soften, 0.01)
+	var skills := []
+	for u in GameData.upgrades:
+		if u["kind"] == "skill" and lvl.call(u["id"]) > 0:
+			skills.append({"id": u["id"], "icon": u["icon"], "name": u["name"], "cooldown": u["cooldown"]})
+	return {
+		"drag": snappedf(maxf(0.15, drag(spot, pace) * (1.0 - lvl.call("reel") * 0.1)), 0.001),
+		"snap": spot["snap"],
+		"streak": spot["streak"],
+		"counters": int(spot["id"]) != 0,
+		"typo": snappedf(maxf(5, 20 - lvl.call("line") * 2) * float(spot["risk"]), 0.01),
+		"hazard": spot["hazard"],
+		"hazard_hit": hit,
+		"run_chance": maxf(0.001, 0.01 - lvl.call("stab") * 0.0015),
+		"clear_sight": lvl.call("light") > 0,
+		"snaps": int(GameData.constants["snaps_allowed"]),
+		"skills": skills,
+	}
+
+
+## Where fish bite in a passage of `count` words: 2 to 5 fights of 5 to 7 words, the first after a few calm
+## words, calm words between. A spot's `bites` caps how many; with a trophy the last fight is longer (up
+## to 9 words).
+static func plan_bites(count: int, rand_int: Callable, spot: Dictionary = {}) -> Array:
+	var most: int = int(spot["bites"]) if spot.get("bites") != null else 5
+	var bites := []
+	var at := 2 + int(rand_int.call(3))
+	while true:
+		var len := 5 + int(rand_int.call(3))
+		if bites.size() < most and at + len <= count:
+			bites.append({"at": at, "len": len})
+			at = at + len + 3 + int(rand_int.call(3))
+		else:
+			break
+	if spot.get("trophy") != null and not bites.is_empty():
+		var last: Dictionary = bites[-1]
+		last["len"] = mini(9, count - int(last["at"]))
+	return bites
+
+
+# --- landing fish -------------------------------------------------------------------------------------
+
+
+## How well one word went, 0 to 1: nothing for a typo or a Net word; 0.4 to 0.8 for a clean word by its
+## speed (30 to 90 WPM), 0.2 more in a streak.
+static func quality(word: Dictionary) -> float:
+	if word["net"] or int(word["errors"]) > 0:
+		return 0.0
+	var word_wpm := int(word["chars"]) / 5.0 / (maxi(int(word["ms"]), 1) / 60000.0)
+	var speed := clampf((word_wpm - 30.0) / 60.0, 0.0, 1.0)
+	return 0.4 + 0.4 * speed + (0.2 if word["rush"] else 0.0)
+
+
+## How far a word tilts its roll towards rare fish, with the Golden Lure's level.
+static func boost(word: Dictionary, lure: int) -> float:
+	return quality(word) * 1.5 + lure * 0.1
+
+
+## How well a fight went, 0 to 1: the average of its words' quality.
+static func fight_quality(words: Array) -> float:
+	if words.is_empty():
+		return 0.0
+	var sum := 0.0
+	for w in words:
+		sum += quality(w)
+	return sum / words.size()
+
+
+## One fish from a pool ({name: weight}), each weight times 1 + boost x its tier, names in order.
+static func roll(pool: Dictionary, boost_by: float, rand: Callable) -> String:
+	var names := pool.keys()
+	names.sort()
+	var weights := []
+	var total := 0.0
+	for name in names:
+		var w := float(pool[name]) * (1.0 + boost_by * int(GameData.constants["tiers"][GameData.fish[name]["rarity"]]))
+		weights.append(w)
+		total += w
+	var left := float(rand.call()) * total
+	for i in names.size():
+		if i == names.size() - 1 or left < weights[i]:
+			return names[i]
+		left -= weights[i]
+	return names[-1]
+
+
+## A fish weighed: heavier the better the fight (q, 0 to 1), with a little luck.
+## Returns {name, lb, size, rarity, icon}.
+static func weigh(name: String, q: float, rand: Callable) -> Dictionary:
+	var f: Dictionary = GameData.fish[name]
+	var lo := float(f["lb"][0])
+	var hi := float(f["lb"][1])
+	var share := minf(1.0, (0.2 + 0.7 * q) * (0.85 + 0.3 * float(rand.call())))
+	var lb := maxf(snappedf(lo + (hi - lo) * share, 0.1), lo)
+	return {
+		"name": name,
+		"lb": lb,
+		"size": snappedf((lb - lo) / (hi - lo), 0.01),
+		"rarity": f["rarity"],
+		"icon": f["icon"],
+	}
+
+
+## The fish a fight lands: rolled from the pool (the spot's, or a patch's) with the fight's quality and the
+## Golden Lure tilting it rarer, then weighed.
+static func land_fish(spot: Dictionary, ups: Dictionary, words: Array, rand: Callable, pool = null) -> Dictionary:
+	var q := fight_quality(words)
+	var from: Dictionary = pool if pool != null else spot["pool"]
+	return weigh(roll(from, q * 1.5 + int(ups.get("luck", 0)) * 0.1, rand), q, rand)
+
+
+## The spot's trophy, landed by its last fight: always that fish, weighed by the fight.
+static func land_trophy(spot: Dictionary, words: Array, rand: Callable) -> Dictionary:
+	return weigh(spot["trophy"], fight_quality(words), rand)
+
+
+## Whether the trip's end brings a bonus fish: nothing landed in its last third (and four words), or nothing
+## landed at all. `landed`: [{i: bite index}].
+static func bonus_due(passage: String, bites: Array, landed: Array) -> bool:
+	var words := passage.split(" ").size()
+	var last_end := 0
+	if not landed.is_empty():
+		var b: Dictionary = bites[int(landed[-1]["i"])]
+		last_end = int(b["at"]) + int(b["len"])
+	return words - last_end >= maxi(4, words / 3)
+
+
+# --- the trip's result --------------------------------------------------------------------------------
+
+
+static func accuracy(keys: int, errors: int) -> int:
+	if keys + errors > 0:
+		return int(floor(keys * 100.0 / (keys + errors)))
+	return 100
+
+
+## What a trip earns. `report`: cleared, snaps, keys, errors, ms. `landed`: [{name, lb}].
+## Returns {cleared, lines: [[label, xp]], xp, haul, catches, wpm, accuracy}.
+static func score_trip(spot: Dictionary, report: Dictionary, landed: Array) -> Dictionary:
+	var cleared: bool = report["cleared"] and int(report["snaps"]) <= int(GameData.constants["snaps_allowed"])
+	var minutes := maxi(int(report["ms"]), 1) / 60000.0
+	var wpm := roundi(int(report["keys"]) / 5.0 / minutes)
+	var acc := accuracy(int(report["keys"]), int(report["errors"]))
+	var fish_xp := 0
+	for c in landed:
+		var f: Dictionary = GameData.fish[c["name"]]
+		var tier_xp := float(GameData.constants["tier_xp"][f["rarity"]])
+		fish_xp += roundi(tier_xp * (0.5 + float(c["lb"]) / float(f["lb"][1])) * float(spot["xp"]))
+	var lines := [
+		["Fish", fish_xp],
+		["Form", maxi(0, (acc - 80) * 3) + mini(60, maxi(0, wpm - 20))],
+		["Passage cleared", roundi(float(GameData.constants["clear_xp"]) * float(spot["xp"])) if cleared else 0],
+	]
+	var xp := 0
+	for l in lines:
+		xp += int(l[1])
+	return {
+		"cleared": cleared,
+		"lines": lines,
+		"xp": xp,
+		"haul": landed.map(func(c): return c["name"]),
+		"catches": landed.map(func(c): return {"name": c["name"], "lb": c["lb"]}),
+		"wpm": wpm,
+		"accuracy": acc,
+	}
