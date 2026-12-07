@@ -6,10 +6,9 @@ extends Node2D
 ## States: PICK (choose a patch: arrows/stick or click), CARD (its fish and Cast), TRIP (Odile's notes, then
 ## typing the passage), REPORT (the result; any confirm goes back to the water). Keys type only in TRIP.
 
-enum State { OPENING, CALL, LOOK, TUNE, PICK, CARD, CASTING, TRIP, LANDING, REPORT }
+enum State { OPENING, CALL, LOOK, MAP, TUNE, PICK, CARD, CASTING, TRIP, LANDING, REPORT }
 
-const LAYERS := ["back", "stars", "shimmer", "ark", "fireflies", "pier", "bucket"]
-const SPOT_ID := 0
+const LAYERS := ["back", "stars", "shimmer", "ark", "pier", "bucket"]
 const ROD := Color("0d0b1a")
 const LINE := Color("dfe3ff")
 const PATCH_Y := 131.0
@@ -41,6 +40,8 @@ var _ui: Control
 var _patches_root: Node2D
 var _line: Node2D
 var _lilies: Node2D
+var _features: SpotFeatures
+var _go_fish: Button
 var angler: Angler
 var _note_up := false
 var camera: Camera2D
@@ -64,7 +65,9 @@ var _clock := 0.0
 
 func _ready() -> void:
 	_fit_window()
-	spot = GameData.spot(SPOT_ID)
+	spot = GameData.spot(int(Save.data.get("spot", 0)))
+	if spot.is_empty() or not Rules.in_build(spot) or not Rules.is_open(Save.data, spot):
+		spot = GameData.spot(0)
 	for name in LAYERS:
 		var s := Sprite2D.new()
 		s.texture = load("res://art/stillglass/%s.png" % name)
@@ -76,6 +79,14 @@ func _ready() -> void:
 	_lilies.draw.connect(_draw_lilies)
 	add_child(_lilies)
 	move_child(_lilies, LAYERS.find("stars") + 1)
+	# Fireflies and the lantern's moths, over the water and under the pier.
+	var critters := Critters.new()
+	add_child(critters)
+	move_child(critters, _layer["pier"].get_index())
+	# The spot's own things on the lake (the Reedbed's reeds), over the water, under the pier.
+	_features = SpotFeatures.new()
+	add_child(_features)
+	move_child(_features, _layer["pier"].get_index())
 	_patches_root = Node2D.new()
 	add_child(_patches_root)
 	move_child(_patches_root, LAYERS.find("pier"))
@@ -91,6 +102,7 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	_build_ui()
+	_dress_spot()
 	home = Home.new(self)
 	add_child(home)
 	home.call_odile.connect(func(): _start_call("main"))
@@ -197,6 +209,40 @@ func _after_call(kind: String) -> void:
 			_show_patches()
 
 
+## Go fishing: the map of Stillglass's spots over the lake; Cast here moves to that spot.
+func open_map() -> void:
+	if state != State.PICK:
+		return
+	state = State.MAP
+	_hint.visible = false
+	_card.visible = false
+	for m in _patches_root.get_children():
+		m.queue_free()
+	var map := SpotMap.new()
+	map.cast_here.connect(func(id: int):
+		set_spot(id)
+		_show_patches())
+	map.closed.connect(_show_patches)
+	add_child(map)
+
+
+## Fishing at another spot: its look on the lake, its patches; remembered in the save.
+func set_spot(id: int) -> void:
+	spot = GameData.spot(id)
+	Save.data["spot"] = id
+	Save.write()
+	_dress_spot()
+
+
+## The lake as this spot: its water (`back_<id>`, if it has its own) and its features.
+func _dress_spot() -> void:
+	var id := int(spot["id"])
+	var own := "res://art/stillglass/back_%d.png" % id
+	_layer["back"].texture = load(own if ResourceLoader.exists(own) else "res://art/stillglass/back.png")
+	_features.spot_id = id
+	_features.queue_redraw()
+
+
 ## Whether the lake is free for clicks and practice words: home, no call, the angler standing about.
 func home_free() -> bool:
 	return state in [State.LOOK, State.PICK] and comm == null and not angler.walking and angler.call_pose == "" \
@@ -236,7 +282,6 @@ func _process(delta: float) -> void:
 	_clock += delta * 1000.0
 	_layer["stars"].modulate.a = 0.75 + 0.25 * sin(_t * 1.3)
 	_layer["shimmer"].modulate.a = 0.7 + 0.3 * sin(_t * 2.1)
-	_layer["fireflies"].position = Vector2(round(sin(_t * 0.4) * 2.0), round(sin(_t * 0.7) * 1.0))
 	_layer["ark"].position.y = round(sin(_t * 0.5) * 1.0)
 	for m in _patches_root.get_children():
 		m.queue_redraw()
@@ -249,7 +294,8 @@ func _process(delta: float) -> void:
 	bob_dip = move_toward(bob_dip, 0.0, delta * 6.0)
 	_line.queue_redraw()
 	_lilies.queue_redraw()
-	home.show_title(state in [State.LOOK, State.PICK] and not home.tackle_or_device_open())
+	home.show_title(state in [State.LOOK, State.PICK] and int(spot["id"]) == 0 and not home.tackle_or_device_open())
+	_go_fish.visible = state == State.PICK and Save.data.get("tutorial_done", false)
 	home.show_earshell(state == State.PICK and Save.data.get("tutorial_done", false))
 
 
@@ -408,7 +454,7 @@ func _unpick() -> void:
 
 func _cast() -> void:
 	var p: Dictionary = patch_list[selected]
-	trip = Trip.begin(Save.data, SPOT_ID, p["id"], Save.pace())
+	trip = Trip.begin(Save.data, int(spot["id"]), p["id"], Save.pace())
 	if trip == null:
 		return
 	state = State.CASTING
@@ -762,6 +808,15 @@ func _build_ui() -> void:
 	_ui.size = Vector2(320, 180)
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_ui)
+
+	_go_fish = Button.new()
+	_go_fish.text = "Go fishing"
+	_go_fish.visible = false
+	_go_fish.focus_mode = Control.FOCUS_NONE
+	_go_fish.pressed.connect(open_map)
+	_ui.add_child(_go_fish)
+	_go_fish.size = _go_fish.get_combined_minimum_size()
+	_go_fish.position = Vector2(316 - _go_fish.size.x, 164)
 
 	_hint = _label("Pick a shimmer on the water to cast there.", 10, "eeebff")
 	_hint.position = Vector2(0, 166)

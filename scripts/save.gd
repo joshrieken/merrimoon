@@ -35,6 +35,8 @@ static func fresh() -> Dictionary:
 		"tutorial_done": false,
 		"calls": 0,
 		"practiced": false,
+		# The spot fished last (its patches show on the lake).
+		"spot": 0,
 		"trips": 0,
 		"fish_caught": 0,
 		"keys_typed": 0,

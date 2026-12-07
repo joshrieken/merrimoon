@@ -1,0 +1,270 @@
+class_name SpotMap
+extends CanvasLayer
+## Go fishing: Stillglass's spots one at a time (the prototype's MapLive planet view), the path first, then the
+## side spots. Each card shows the spot's lake, its number and name, a line about it, how hard it is (five
+## pips), its goals with a star for each met, its fish (dark until caught), and Cast here; a spot still shut
+## says what opens it (a star at the one before), a side spot wants a permit, and in the demo what's past its
+## spots says "More to come." Left and right (or the arrows) step through, Enter casts, Esc closes.
+## The star chart and the system above it are still to come (docs/PORT.md left-out list).
+
+signal cast_here(spot_id: int)
+signal closed
+
+const GOLD := Color("ffd98a")
+const INK := Color("eeebff")
+const DIM := Color("a9a3d6")
+const LOCK := Color("d9a640")
+## A five-pointed star, 7x7 (1 = filled).
+const STAR := ["...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", "##...##"]
+
+var _spots: Array = []
+var _at := 0
+var _ui: Control
+var _card: PanelContainer
+var _where: Label
+var _prev: Button
+var _next: Button
+var _dots: Control
+var _go: Button
+
+
+func _init() -> void:
+	layer = 4
+
+
+func _ready() -> void:
+	_spots = Rules.map_spots()
+	_ui = Control.new()
+	_ui.theme = UiTheme.make()
+	_ui.size = Vector2(320, 180)
+	add_child(_ui)
+	# The lake dimmed behind the window.
+	var veil := ColorRect.new()
+	veil.color = Color(0.02, 0.01, 0.08, 0.45)
+	veil.size = Vector2(320, 180)
+	_ui.add_child(veil)
+	var title := Label.new()
+	title.text = "Stillglass"
+	title.add_theme_font_size_override("font_size", 16)
+	title.position = Vector2(10, 2)
+	_ui.add_child(title)
+	var x := Button.new()
+	x.text = "x"
+	x.tooltip_text = "Back to the lake (Esc)"
+	x.focus_mode = Control.FOCUS_NONE
+	x.pressed.connect(close)
+	_ui.add_child(x)
+	x.position = Vector2(300, 6)
+	_where = Label.new()
+	_where.add_theme_color_override("font_color", DIM)
+	_where.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_where.position = Vector2(180, 22)
+	_where.size = Vector2(110, 10)
+	_ui.add_child(_where)
+	_prev = _arrow("<", -1, Vector2(8, 84))
+	_next = _arrow(">", 1, Vector2(296, 84))
+	_dots = Control.new()
+	_dots.position = Vector2(0, 158)
+	_dots.size = Vector2(320, 6)
+	_dots.draw.connect(_draw_dots)
+	_ui.add_child(_dots)
+	_at = _start_at()
+	_show()
+	Sfx.play("devOpen")
+
+
+## Where the map opens: the first open spot with a star still to win, as the prototype's next_spot.
+func _start_at() -> int:
+	for i in _spots.size():
+		var s: Dictionary = _spots[i]
+		if s["path"] == null or not Rules.in_build(s) or not Rules.is_open(Save.data, s):
+			continue
+		if Save.data["stars"].get(str(int(s["id"])), []).size() < s["goals"].size():
+			return i
+	return 0
+
+
+func _arrow(text: String, dir: int, at: Vector2) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(16, 16)
+	b.position = at
+	b.pressed.connect(step.bind(dir))
+	_ui.add_child(b)
+	return b
+
+
+func step(dir: int) -> void:
+	var to := clampi(_at + dir, 0, _spots.size() - 1)
+	if to == _at:
+		return
+	_at = to
+	Sfx.play("devTab")
+	_show()
+
+
+func close() -> void:
+	Sfx.play("devClose")
+	closed.emit()
+	queue_free()
+
+
+func _show() -> void:
+	var s: Dictionary = _spots[_at]
+	var paths := _spots.filter(func(x): return x["path"] != null).size()
+	_where.text = "Spot %d of %d" % [int(s["path"]), paths] if s["path"] != null else "Side spot: a permit"
+	_prev.visible = _at > 0
+	_next.visible = _at < _spots.size() - 1
+	if _card:
+		_card.queue_free()
+	_card = _build_card(s)
+	_ui.add_child(_card)
+	_dots.queue_redraw()
+	if _go:
+		_go.grab_focus.call_deferred()
+
+
+func _build_card(s: Dictionary) -> PanelContainer:
+	var later := not Rules.in_build(s)
+	var open := Rules.is_open(Save.data, s) and not later
+	var stars: Array = Save.data["stars"].get(str(int(s["id"])), []).map(func(i): return int(i))
+	var card := PanelContainer.new()
+	card.position = Vector2(28, 34)
+	card.custom_minimum_size = Vector2(264, 118)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	card.add_child(row)
+	# The spot's lake, padlocked while shut.
+	var view := Control.new()
+	view.custom_minimum_size = Vector2(64, 36)
+	view.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var tex: Texture2D = load("res://art/map/spot_%d.png" % int(s["id"]))
+	view.draw.connect(func():
+		view.draw_texture(tex, Vector2.ZERO, Color(1, 1, 1, 1) if open else Color(0.6, 0.6, 0.7))
+		view.draw_rect(Rect2(Vector2.ZERO, Vector2(64, 36)), Color(UiTheme.FRAME, 0.4), false, 1.0)
+		if not open:
+			_draw_lock(view, Vector2(28, 13)))
+	row.add_child(view)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 1)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	var name := Label.new()
+	name.text = ("%d  %s" % [int(s["path"]), s["name"]]) if s["path"] != null else s["name"]
+	name.add_theme_color_override("font_color", GOLD)
+	col.add_child(name)
+	var blurb := Label.new()
+	blurb.text = s["blurb"]
+	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	blurb.custom_minimum_size = Vector2(186, 0)
+	blurb.add_theme_font_size_override("font_size", 10)
+	blurb.add_theme_color_override("font_color", DIM)
+	col.add_child(blurb)
+	var pips := Control.new()
+	pips.custom_minimum_size = Vector2(0, 5)
+	pips.tooltip_text = "Difficulty %d of 5" % Rules.difficulty(s)
+	pips.draw.connect(func():
+		for i in 5:
+			pips.draw_rect(Rect2(i * 5, 0, 4, 4), Color("ff8fa8") if i < Rules.difficulty(s) else Color(UiTheme.FRAME, 0.25)))
+	col.add_child(pips)
+	var goals: Array = s["goals"]
+	for i in goals.size():
+		var g := HBoxContainer.new()
+		g.add_theme_constant_override("separation", 3)
+		var star := Control.new()
+		star.custom_minimum_size = Vector2(7, 9)
+		var met := i in stars
+		star.draw.connect(func(): _draw_star(star, Vector2(0, 2), met))
+		g.add_child(star)
+		var t := Label.new()
+		t.text = Rules.goal_text(goals[i])
+		t.add_theme_font_size_override("font_size", 10)
+		t.add_theme_color_override("font_color", GOLD if met else INK)
+		g.add_child(t)
+		col.add_child(g)
+	# Its fish, dark until caught.
+	var fish := HBoxContainer.new()
+	fish.add_theme_constant_override("separation", 2)
+	var names: Array = s["pool"].keys()
+	names.sort_custom(func(a, b): return _rank(a) < _rank(b))
+	if s.get("trophy") != null:
+		names.append(s["trophy"])
+	for f in names:
+		var icon := TextureRect.new()
+		icon.texture = load("res://art/fish/%s.png" % f)
+		var known: bool = f in Save.data["collection"]
+		icon.modulate = Color.WHITE if known else Color(0.05, 0.04, 0.12, 0.75)
+		icon.tooltip_text = f if known else "Not caught yet"
+		fish.add_child(icon)
+	col.add_child(fish)
+	_go = null
+	if later:
+		col.add_child(_note("More to come."))
+	elif open:
+		_go = Button.new()
+		_go.text = "Cast here"
+		_go.pressed.connect(func():
+			Sfx.play("click")
+			cast_here.emit(int(s["id"]))
+			queue_free())
+		col.add_child(_go)
+	elif s["path"] != null:
+		var before: Dictionary = {}
+		for x in GameData.path():
+			if int(x["path"]) == int(s["path"]) - 1:
+				before = x
+		col.add_child(_note("A star at %s opens this." % before.get("name", "the spot before")))
+	else:
+		col.add_child(_note("Needs a permit: $%d." % int(s["permit"])))
+	return card
+
+
+func _rank(name: String) -> int:
+	return int(GameData.constants["tiers"].get(GameData.fish[name]["rarity"], 0))
+
+
+func _note(text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 10)
+	l.add_theme_color_override("font_color", DIM)
+	return l
+
+
+func _draw_star(c: CanvasItem, at: Vector2, met: bool) -> void:
+	for y in STAR.size():
+		for x in STAR[y].length():
+			if STAR[y][x] == "#":
+				c.draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), GOLD if met else Color(UiTheme.FRAME, 0.45))
+
+
+func _draw_lock(c: CanvasItem, at: Vector2) -> void:
+	c.draw_rect(Rect2(at + Vector2(1, 0), Vector2(5, 1)), LOCK)
+	c.draw_rect(Rect2(at + Vector2(1, 1), Vector2(1, 3)), LOCK)
+	c.draw_rect(Rect2(at + Vector2(5, 1), Vector2(1, 3)), LOCK)
+	c.draw_rect(Rect2(at + Vector2(0, 4), Vector2(7, 6)), LOCK)
+	c.draw_rect(Rect2(at + Vector2(3, 6), Vector2(1, 2)), Color("3a2a10"))
+
+
+func _draw_dots() -> void:
+	var n := _spots.size()
+	var x0 := 160.0 - n * 3.0
+	for i in n:
+		var s: Dictionary = _spots[i]
+		var shut := not Rules.in_build(s) or not Rules.is_open(Save.data, s)
+		var c := GOLD if i == _at else (Color(UiTheme.FRAME, 0.25) if shut else Color(UiTheme.FRAME, 0.7))
+		var r := Rect2(x0 + i * 6, 0, 3, 3) if s["path"] != null else Rect2(x0 + i * 6, 1, 2, 2)
+		_dots.draw_rect(r, c)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_left"):
+		step(-1)
+	elif event.is_action_pressed("ui_right"):
+		step(1)
+	elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+		close()
+	else:
+		return
+	get_viewport().set_input_as_handled()

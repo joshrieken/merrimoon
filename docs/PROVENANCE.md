@@ -23,7 +23,7 @@ replacement.
 | Story and world (STORY.md, WORLDS.md) | `docs/` | AI draft | design docs, not shipped; the in-game text from them is what counts |
 | UI text (buttons, guide, labels) | prototype `GuideLive`, layouts; `scripts/main.gd, scripts/tuning.gd` (hint, guide tip, card, report) | AI draft | |
 | Fish, spot, upgrade names | prototype `Typecast.Game` | AI draft | |
-| Scene art (the lake, the angler, the ark) | `art/stillglass/*.png`, rendered from prototype `TypecastWeb.Scene` | AI draft | layers: back, stars, shimmer, ark, fireflies, pier; redraw as sprites |
+| Scene art (the lake, the angler, the ark) | `art/stillglass/*.png`, rendered from prototype `TypecastWeb.Scene` | AI draft | layers: back (and back_7, the Reedbed's water), stars, shimmer, ark, pier, bucket; spot thumbnails in `art/map/`; fireflies, moths and reeds drawn by code (`Critters`, `SpotFeatures`); redraw as sprites |
 | The angler (parts: legs, bodies, shin, head) | `art/angler/*.png`, rendered from prototype `TypecastWeb.Scene`; moved by `scripts/angler.gd` | AI draft | redraw as a sprite sheet |
 | Fish sprites (13, 16x12) | `art/fish/*.png`, drawn by `tools/art/fish.py` | AI draft | replace the emoji in cards, report, catches; redraw fresh from a brief, not traced |
 | Odile's portrait and poses | `art/odile/*.png` (24x24 layers: eyes, mouths, head, body), rendered from prototype `GameComponents.odile_face`; posed by `scripts/odile_face.gd`, her caller poses in `data/odile.json` | AI draft | redraw |

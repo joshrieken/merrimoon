@@ -487,3 +487,21 @@ static func practice_catch(rand: Callable = default_rand()) -> Dictionary:
 	var fish := weigh(roll(h["practice_pool"], 0.0, rand), 0.2, rand)
 	fish["kind"] = "fish"
 	return fish
+
+
+## Whether a spot is fishable in this build: the demo (constants `demo_path`, 0 for the full game) has only the
+## path's first spots.
+static func in_build(spot: Dictionary) -> bool:
+	var last := int(GameData.constants.get("demo_path", 0))
+	return last == 0 or (spot["path"] != null and int(spot["path"]) <= last)
+
+
+## A spot's difficulty in pips, 1 to 5, from its stretch (70% is one pip, 120% five; MapLive.difficulty).
+static func difficulty(spot: Dictionary) -> int:
+	return clampi(roundi((float(spot["stretch"]) - 0.6) / 0.12), 1, 5)
+
+
+## Every spot in map order: the path first, then the side spots.
+static func map_spots() -> Array:
+	var side := GameData.spots.filter(func(s): return s["path"] == null)
+	return GameData.path() + side
