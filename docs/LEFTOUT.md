@@ -24,7 +24,7 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 (`Travel`). All of them are ported.
 
 ## Opening / landing
-- No gaps found beyond: hatch.ogg and ramp.ogg do not exist in audio/sfx, so opening.gd:312-316 plays nothing for hatch/ramp. [small]
+- ~~No gaps found beyond: hatch.ogg and ramp.ogg do not exist in audio/sfx, so opening.gd:312-316 plays nothing for hatch/ramp. [small]~~ (done: recorded from the prototype)
 - Reduced-motion version (comm just opens, no big hello) not present; see Accessibility. [small]
 
 ## Odile's calls (comm.gd, odile_face.gd)
@@ -61,7 +61,7 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 - "Click or tap the water to keep typing" focus hint: not needed on desktop.
 
 ## Sound / music
-- ~~Web Sfx names never played in Godot: count (countdown), idle* (12), pokeRustle/pokeRoar (spot scenes, not home). All have .ogg already except hatch/ramp (missing both file and effect). [small each]~~ (done: count and idle* play; pokeRustle/pokeRoar wait for spot scenes; hatch/ramp still missing, above)
+- ~~Web Sfx names never played in Godot: count (countdown), idle* (12), pokeRustle/pokeRoar (spot scenes, not home). All have .ogg already except hatch/ramp (missing both file and effect). [small each]~~ (done: count and idle* play; pokeRustle/pokeRoar wait for spot scenes; hatch/ramp recorded)
 - ~~Music ducks a little under every sound (H:752). Godot music does not duck. [small]~~ (done)
 - ~~Music on/off switch and "Next song" with the name playing (layouts.ex:59-90). Godot: volumes only in menu.gd. [small]~~ (done)
 - ~~Ambience volume slider (the night around the lake); Godot has an Ambience bus but no ambience. [small, with Top 10 #2]~~ (done)

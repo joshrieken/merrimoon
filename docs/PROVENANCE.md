@@ -30,7 +30,7 @@ replacement.
 | Odile's portrait and poses | `art/odile/*.png` (24x24 layers: eyes, mouths, head, body), rendered from prototype `GameComponents.odile_face`; posed by `scripts/odile_face.gd`, her caller poses in `data/odile.json` | AI draft | redraw |
 | Opening art (space layers, the big ark, the shuttle) | `art/opening/*.png`, rendered from prototype `TypecastWeb.Scene`; motion from its style.css in `data/opening.json` | AI draft | redraw |
 | Opening text ("In a galaxy", "a considerable distance away...", Begin, Launch shuttle, the skip hint) | `scripts/opening.gd`, copied from the prototype | AI draft | |
-| Sound effects | `audio/sfx/*.ogg`, recorded from prototype hooks.js `Sfx` (85 sounds, the space hum among them, and Odile's 68 spoken hellos; `tools/port/sfx.js`) | AI draft | to be replaced by new recordings |
+| Sound effects | `audio/sfx/*.ogg`, recorded from prototype hooks.js `Sfx` (87 sounds, the space hum among them, and Odile's 68 spoken hellos; `tools/port/sfx.js`) | AI draft | to be replaced by new recordings |
 | Ambience | `audio/ambience/night_calm.ogg`, `night_open.ogg`: the night around the lake, recorded from prototype hooks.js `Ambient` as seamless loops (`tools/port/ambience.js`, `ambience.py`) | AI draft | to be replaced by new recordings |
 | Music | `audio/music/*.ogg` (7 songs in rotation) and `audio/music/trial/` (4 trial songs), recorded from prototype hooks.js `Music`; the rotation's songs re-recorded with their trip layers as stems in step (`audio/music/stems/`, `tools/port/stems.js`) | AI draft | new recorded pieces (PORT.md) |
 | Fonts | `fonts/` | third party (OFL) | not AI; credit in README |
