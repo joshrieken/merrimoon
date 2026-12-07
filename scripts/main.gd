@@ -997,6 +997,7 @@ func _build_ui() -> void:
 	_passage.add_theme_font_size_override("normal_font_size", 11)
 	pv.add_child(_passage)
 	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(0, 23) # tall enough for the skill buttons, so the box never changes size
 	_tension = ProgressBar.new()
 	_tension.show_percentage = false
 	_tension.custom_minimum_size = Vector2(72, 4)
