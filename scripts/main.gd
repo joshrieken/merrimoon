@@ -624,6 +624,14 @@ func _fit_window() -> void:
 	DisplayServer.window_set_position(area.position + (area.size - size) / 2)
 
 
+## Switching away mid-trip or mid-tuning opens the menu, which pauses the clock until the player is back.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state in [State.TRIP, State.TUNE] and _menu and not _menu.visible:
+		_menu.in_trip = state == State.TRIP
+		_menu.can_tune = false
+		_menu.open()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	# Esc (or Start) backs out of a card or the report; anywhere else it opens the menu.
 	if event.is_action_pressed("pause"):

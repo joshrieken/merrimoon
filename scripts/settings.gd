@@ -5,24 +5,29 @@ extends Node
 
 const PATH := "user://settings.cfg"
 ## Volume sliders by bus, 0-100, heard on a square curve so the middle sounds like the middle (as the prototype).
-const BUSES := ["Master", "Music", "Sounds"]
+## The audio buses (PORT.md): Music, Sfx, and Ambience and Voice, which go through Sfx so the Sounds slider
+## covers them until they get sliders of their own.
+const BUSES := ["Master", "Music", "Sfx"]
+const SENDS := {"Music": "Master", "Sfx": "Master", "Ambience": "Sfx", "Voice": "Sfx"}
 
-var volume := {"Master": 80, "Music": 70, "Sounds": 100}
+var volume := {"Master": 80, "Music": 70, "Sfx": 100}
 var fullscreen := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for bus in BUSES:
+	for bus in SENDS:
 		if AudioServer.get_bus_index(bus) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
-			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+			AudioServer.set_bus_send(AudioServer.bus_count - 1, SENDS[bus])
 	_action("pause", [_key(KEY_ESCAPE), _pad(JOY_BUTTON_START)])
 	var cfg := ConfigFile.new()
 	if cfg.load(PATH) == OK:
 		for bus in BUSES:
-			volume[bus] = int(cfg.get_value("volume", bus, volume[bus]))
+			# Settings from before the buses were renamed kept the Sfx slider as "Sounds".
+			var was: Variant = cfg.get_value("volume", "Sounds", volume[bus]) if bus == "Sfx" else volume[bus]
+			volume[bus] = int(cfg.get_value("volume", bus, was))
 		fullscreen = bool(cfg.get_value("display", "fullscreen", false))
 	for bus in BUSES:
 		_apply_volume(bus)

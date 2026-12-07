@@ -119,7 +119,7 @@ func _ready() -> void:
 	_hum = AudioStreamPlayer.new()
 	_hum.stream = load("res://audio/sfx/spaceHum.ogg")
 	_hum.stream.loop = true
-	_hum.bus = "Sounds"
+	_hum.bus = "Ambience"
 	_hum.volume_db = -60.0
 	add_child(_hum)
 	main.angler.visible = false

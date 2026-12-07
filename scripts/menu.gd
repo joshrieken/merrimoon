@@ -66,7 +66,7 @@ func build(base: Theme) -> void:
 		Settings.set_fullscreen(not Settings.fullscreen)
 		_label_full())
 	for bus in Settings.BUSES:
-		_pips({"Master": "Volume"}.get(bus, bus), bus)
+		_pips({"Master": "Volume", "Sfx": "Sounds"}.get(bus, bus), bus)
 	if OS.has_feature("pc"):
 		_button("Quit", func(): get_tree().quit())
 	_panel.resized.connect(func(): _panel.position = ((Vector2(320, 180) - _panel.size) / 2).round())
