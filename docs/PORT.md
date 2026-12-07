@@ -1,0 +1,135 @@
+# Merrimoon in Godot: the port plan
+
+Drafted 2026-12-06; the owner's answers are in "Decided" below. This file is the plan and changes only when they
+change their mind.
+
+## Decided (owner, 2026-12-06)
+
+- **Keyboard required for typing**, on every platform with keys. Everything else (menus, the map, the shop,
+  picking a patch) works on a controller too, so a keyboard on the lap is enough on a couch. Store pages say
+  "Keyboard required for fishing" on consoles. The input kind stays in saves and trip reports (as phone trips
+  are kept apart today) so a controller mode could come later without redoing the leaderboards; none is built now.
+- **A new repo** for the Godot game: `merrimoon/`. This repo (`typecast/`) stays as the server.
+- **The patches stay out of the web game**: they go straight into Godot. The work in progress is on branch
+  `patches-wip` (e199168) for reference; `main` takes fixes only.
+- **Steam**: yes to the Steamworks fee when the demo is ready.
+- **Music and sound: new recorded pieces** with better instruments. The generated sounds are placeholders in the
+  slice, then replaced.
+
+## Why move
+
+The owner wants Merrimoon on consoles and playable offline, with online parts optional. The web game can't get
+there: LiveView needs a live connection for every screen, and the server owns the economy (money, fish, stars).
+A game engine client that keeps its own save does both, and the Phoenix server stays for the online parts.
+
+The design moves; most code doesn't. Start a new Godot project, port the game into it a piece at a time, and keep
+the web game live as the playable prototype with no new features.
+
+## The engine: Godot 4
+
+- Fits the look: a 320×180 pixel scene scaled up with integer scaling and pixel snapping; tilemaps, tweens,
+  `AnimationPlayer`, particles and shaders (the water shimmer) are all built in.
+- One project exports to Windows, macOS, Linux, Steam Deck (officially supported), Android, iOS, and the web.
+- Free and MIT licensed. GDScript is quick to pick up; C# is there if ever wanted.
+- **Consoles:** the Godot Foundation doesn't ship console exports, because console SDKs are under NDA. On
+  2026-12-04 W4 Games donated its console porting tech to the Foundation, which says PS5 and Xbox Series support
+  is coming soon, with Switch being worked on, free and MIT licensed (one report says during 2027). You still
+  need to be an approved developer with each console maker. Until then, W4 offers paid porting services.
+- **Web:** Godot 4.3+ exports single-threaded by default, which works on Safari and iOS too. It renders with
+  WebGL 2 (the Compatibility renderer), which is plenty for a pixel game. A free browser demo stays possible.
+
+Considered and not picked: Unity (console-ready, but licensing and weight), GameMaker (console exports cost
+extra), Defold (console access by application). If consoles needed to ship before 2027, revisit this.
+
+## Platforms, in order
+
+1. **PC on Steam** (with Steam Deck). A keyboard is a given; this is where a typing game belongs first.
+2. **A browser demo**, from the same project, replacing the web game when it catches up.
+3. **Mobile**, if wanted: today's phone rules (punctuation fills in, capitals ignored) carry over.
+4. **Consoles**, once the Foundation's ports are out and the controller question below is answered.
+
+## Controllers
+
+Decided: keyboard required for typing (above). Switch 2, PS5 and Xbox accept USB keyboards where a game supports
+them, so the console builds must support one; check each console maker's rules on keyboard-only play before
+submitting.
+
+## How it fits together
+
+```
+Godot client (offline, owns play)          Phoenix server (optional, online)
+- the whole game, all its rules            - accounts (Authentik on PC; console accounts later)
+- the save, on the device (user://)        - cloud saves
+- trip reports for the leaderboards        - leaderboards: checks each trip report
+                                           - multiplayer later, over Phoenix Channels
+```
+
+- **The save lives on the device** as versioned JSON (`user://save.json`), with the same fields as today's
+  `anglers` row: gold, level, XP, upgrades, inventory, collection, stars, read, pace, notes seen. Offline saves
+  can be edited; accept that.
+- **The leaderboards stay honest** the way trips are checked today: the client sends each trip's report and the
+  server runs the checks `Anglers.finish_trip/4` runs now (word count, keys, a speed no person types). A trip
+  that fails is kept off the boards; nothing else changes.
+- **Cloud saves** merge, not overwrite: the higher of each counter, the union of fish and stars. A save from
+  another device can't take progress away.
+- **Signing in is optional.** The game starts with no account. On PC, signing in opens the browser for
+  Authentik (the device code flow) and links the save. Console accounts wait for consoles.
+- **Talking to Phoenix:** plain HTTPS for saves and reports; Channels over Godot's `WebSocketPeer` for
+  multiplayer. A small GDScript Channels client is needed (or an existing addon, checked first).
+
+## What carries over, and how
+
+| From the web game | Into Godot |
+|---|---|
+| Balance in `Typecast.Game`: fish, spots, goals, patches, upgrades, prices, the XP curve | JSON data files, exported by a mix task so there's one source of truth during the port; then Godot owns them |
+| Passages (`Game.Passages`), Odile's calls and notes (`HomeLive`, `MapLive`, spot notes) | The same JSON export; the text is the owner's and moves word for word |
+| STORY.md, WORLDS.md, PROCESS.md (quality passes), DEVELOPING.md lessons | Copied into the new repo; still the truth |
+| The trip rules: bites, tension, snaps, streaks, landing quality (`plan_bites`, `land_fish`, hooks.js `Trip`) | Ported to GDScript, with the Elixir tests turned into GUT tests (Godot's unit test addon) so the numbers match |
+| The scene (`TypecastWeb.Scene`: hand-placed SVG rects at 320×180) | Rendered to PNG layers (sky, hills, water, pier, angler parts) by a script, then cleaned up as sprites |
+| Motion in style.css and hooks.js (walks, casts, Odile's face, the opening) | Remade with `AnimationPlayer` and tweens; the timings in the code are the reference |
+| Sounds and music (made live with Web Audio in hooks.js `Sfx`, no files) | New recorded pieces with better instruments (owner's call); the generated ones rendered to WAV (`OfflineAudioContext`) only as placeholders, and as a brief for what each sound does |
+| Fonts (Pixelify Sans, Jersey 10 and the rest, all OFL) | Used as they are |
+| Accounts, guests, sign-in, hub summary | Stay on the server; the guest system goes (offline play needs no guest) |
+
+## The first step: a vertical slice
+
+One spot, start to finish, to prove the typing feels right before porting the rest:
+
+- Stillglass Lake at night: the pier, the angler, the water shimmer.
+- The patches: tap or arrow to one, its fish, Cast.
+- One passage with a fight: tension, a snap, landing a fish into the bucket.
+- The guided first cast, a trip report, the save written to disk and read back.
+- Keyboard and controller navigation of the menus (typing itself on a keyboard).
+- Exports for Windows, macOS and the web, each running offline.
+
+It's done when the owner plays it and it feels at least as good as the web game's first trip.
+
+## Milestones after the slice
+
+1. **The demo**: Odile's two calls, the opening, the first two path spots, the shop, the bag, the log. Steam
+   page and a playtest build.
+2. **The rest of Stillglass**, and mastery (every goal and every fish at a spot).
+3. **Online**: cloud saves, leaderboards, sign-in.
+4. **Steam release** of the demo, then the full game as planets and spots are built (WORLDS.md).
+5. **Consoles** when the ports are out and the controller question is answered.
+6. **Multiplayer**, once there's a design for it.
+
+## What happens to the web game
+
+- It stays live at merrimoon.lowcalcalzonezone.com as the prototype, with fixes only. The fixes since v0.6.0
+  (on `main`) can ship as a patch release whenever the owner wants.
+- The patches work in progress is on branch `patches-wip`, not on `main`.
+- The server's later job: the online API above, in this repo.
+
+## Still open
+
+- Who makes the music and sounds (a composer, a sound library, or both), and the budget.
+- The Godot version to start on (the current stable 4.x when the repo is made).
+
+## Sources
+
+- [Godot Foundation: console porting technology donated by W4 Games](https://godotengine.org/article/godot-foundation-receives-donation-of-console-porting-technology-from-w4-games)
+- [Automaton: Godot console porting tools to be free](https://automaton-media.com/en/news/open-source-game-engine-godot-to-make-console-porting-tools-free-of-charge-eliminating-fees-of-at-least-800-per-year/)
+- [Godot docs: console support](https://docs.godotengine.org/en/4.5/tutorials/platform/consoles.html)
+- [Godot docs: exporting for the web](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
+- [BGR: USB keyboards on Switch 2](https://bgr.com/2139590/how-to-plug-keyboard-into-nintendo-switch-2)

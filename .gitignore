@@ -1,0 +1,7 @@
+# Godot's cache (rebuilt on open). The .import files beside assets hold their import settings: commit them.
+.godot/
+/android/
+# Exports
+/build/
+# OS
+.DS_Store
