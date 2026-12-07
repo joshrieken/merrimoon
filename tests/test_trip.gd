@@ -1,0 +1,111 @@
+extends GutTest
+## Patches, a trip's bookkeeping and the save, as the prototype's Anglers does them.
+
+
+func first() -> Callable:
+	return func(a: Array): return a[0]
+
+
+func zero_int() -> Callable:
+	return func(n: int) -> int: return 0
+
+
+func half() -> Callable:
+	return func() -> float: return 0.5
+
+
+func clean_words(n: int) -> Array:
+	var ws := []
+	for i in n:
+		ws.append({"chars": 5, "errors": 0, "ms": 400, "rush": false, "net": false})
+	return ws
+
+
+func test_patches_share_the_fish_out_near_to_far():
+	var lake := Rules.patches(GameData.spot(0))
+	assert_eq(lake.size(), 2)
+	assert_true(lake[0]["short"])
+	assert_eq(lake[0]["pool"].keys(), ["Minnow"])
+	assert_eq(lake[1]["pool"].keys(), ["Sardine"])
+	var far := Rules.patches(GameData.spot(10))
+	assert_eq(far[-1]["trophy"], "Stillfin")
+	assert_eq(far[0]["trophy"], null)
+	if far.size() == 3:
+		assert_eq(far[2]["needs"], ["line", 1])
+		assert_false(Rules.patch_open(far[2], {}))
+		assert_true(Rules.patch_open(far[2], {"line": 1}))
+		assert_eq(Rules.patch_needs(far[2]), "Needs a Titanium Line")
+
+
+func test_a_short_cast_is_whole_sentences_up_to_about_half():
+	var p := "One two three. Four five six seven. Eight nine ten eleven twelve."
+	assert_eq(Rules.short_passage(p), "One two three. Four five six seven.")
+	assert_eq(Rules.short_passage("Just one sentence here"), "Just one sentence here")
+
+
+func test_a_trip_reads_the_next_passage_and_moves_on_when_cleared():
+	var save := Save.fresh()
+	var t := Trip.begin(save, 0, "p1", 30, first(), zero_int(), half())
+	assert_eq(t.passage, GameData.passages(0)[0])
+	var words := t.passage.split(" ")
+	var report := {"cleared": true, "snaps": 0, "keys": t.passage.length(), "errors": 0, "ms": 30000,
+		"flow": 0, "words": clean_words(words.size())}
+	var fish := t.land(0, clean_words(int(t.bites[0]["len"])))
+	assert_eq(fish["name"], "Sardine", "the far patch has the Sardine")
+	var score := t.finish(save, report)
+	assert_eq(save["read"]["0"], 1)
+	assert_true("Sardine" in save["collection"])
+	assert_eq(int(save["inventory"]["Sardine"]), 1)
+	assert_eq(save["trips"], 1)
+	assert_true(score["goals"][0]["met"], "land a fish")
+	assert_eq(score["opened"], GameData.spot(7)["name"])
+	assert_eq(save["stars"]["0"].size() > 0, true)
+	assert_eq(Trip.begin(save, 0, "p1", 30, first(), zero_int(), half()).passage, GameData.passages(0)[1])
+
+
+func test_a_short_cast_keeps_the_story_where_it_is():
+	var save := Save.fresh()
+	var t := Trip.begin(save, 0, "p0", 30, first(), zero_int(), half())
+	assert_eq(t.passage, Rules.short_passage(GameData.passages(0)[0]))
+	t.finish(save, {"cleared": true, "snaps": 0, "keys": 10, "errors": 0, "ms": 9000, "flow": 0, "words": []})
+	assert_false(save["read"].has("0"))
+
+
+func test_a_locked_spot_or_patch_has_no_trip():
+	assert_null(Trip.begin(Save.fresh(), 7, "p0", 30))
+	var far := Rules.patches(GameData.spot(10))
+	if far.size() == 3:
+		var save := Save.fresh()
+		save["permits"] = [0, 10]
+		save["stars"] = {}
+		assert_null(Trip.begin(save, 10, "p2", 30))
+
+
+func test_the_trophy_bites_last_in_the_furthest_patch_only():
+	var spot := GameData.spot(10)
+	var ps := Rules.patches(spot)
+	var save := Save.fresh()
+	save["upgrades"] = {"line": 1}
+	for s in GameData.path():
+		save["stars"][str(int(s["id"]))] = [0]
+	var t := Trip.begin(save, 10, ps[-1]["id"], 30, first(), zero_int(), half())
+	var last := t.bites.size() - 1
+	assert_eq(t.land(last, clean_words(int(t.bites[last]["len"])))["name"], "Stillfin")
+	var near := Trip.begin(save, 10, "p0", 30, first(), zero_int(), half())
+	assert_eq(near.bite_spot["trophy"], null)
+
+
+func test_the_save_writes_and_reads_back():
+	Save.path = "user://test_save.json"
+	Save.reset()
+	Save.data["gold"] = 42
+	Save.data["collection"].append("Minnow")
+	Save.write()
+	Save.data = {}
+	Save.load_save()
+	assert_eq(int(Save.data["gold"]), 42)
+	assert_eq(Save.data["collection"], ["Minnow"])
+	assert_eq(int(Save.data["version"]), Save.VERSION)
+	Save.reset()
+	Save.path = "user://save.json"
+	Save.load_save()

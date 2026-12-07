@@ -334,3 +334,118 @@ static func score_trip(spot: Dictionary, report: Dictionary, landed: Array) -> D
 		"wpm": wpm,
 		"accuracy": acc,
 	}
+
+
+# --- patches and mastery ------------------------------------------------------------------------------
+# Where to cast at a spot (owner, 2026-12-06): shimmering patches on the water, near the pier to far out, each
+# with its own fish from the spot's pool, rarer further out (the trophy in the furthest). By the pier is a
+# short cast: the start of a passage (the story doesn't move on). The furthest of three needs a better line.
+# Patches stay; mastering a spot means landing all its fish and meeting all its goals.
+
+const PATCH_NAMES := ["By the pier", "Out in the open", "The far water"]
+
+
+## A spot's patches, near to far: [{id, n, name, short, pool, trophy, needs}], up to three, the spot's fish
+## shared out commonest first (more in the nearer ones when they don't split evenly).
+static func patches(spot: Dictionary) -> Array:
+	var tiers: Dictionary = GameData.constants["tiers"]
+	var pool: Dictionary = spot["pool"]
+	var fish := pool.keys()
+	fish.sort_custom(func(a, b):
+		var ka := [int(tiers[GameData.fish[a]["rarity"]]), -float(pool[a]), a]
+		var kb := [int(tiers[GameData.fish[b]["rarity"]]), -float(pool[b]), b]
+		for i in 3:
+			if ka[i] != kb[i]:
+				return ka[i] < kb[i]
+		return false)
+	var k := mini(3, fish.size())
+	var out := []
+	var from := 0
+	for i in k:
+		var size := fish.size() / k + (1 if i < fish.size() % k else 0)
+		var names := fish.slice(from, from + size)
+		from += size
+		var p_pool := {}
+		for n in names:
+			p_pool[n] = pool[n]
+		out.append({
+			"id": "p%d" % i,
+			"n": i,
+			"name": PATCH_NAMES[i],
+			"short": i == 0 and k > 1,
+			"pool": p_pool,
+			"trophy": spot.get("trophy") if i == k - 1 else null,
+			"needs": ["line", 1] if i == 2 else null,
+		})
+	return out
+
+
+## One of a spot's patches by id, or an empty Dictionary.
+static func patch(spot: Dictionary, id: String) -> Dictionary:
+	for p in patches(spot):
+		if p["id"] == id:
+			return p
+	return {}
+
+
+## Whether this gear reaches a patch.
+static func patch_open(p: Dictionary, ups: Dictionary) -> bool:
+	return p["needs"] == null or int(ups.get(p["needs"][0], 0)) >= int(p["needs"][1])
+
+
+## What a locked patch needs, in words, or "".
+static func patch_needs(p: Dictionary) -> String:
+	if p["needs"] == null:
+		return ""
+	var u := GameData.upgrade(p["needs"][0])
+	var n := int(p["needs"][1])
+	return "Needs %s level %d" % [u["name"], n] if n > 1 else "Needs a %s" % u["name"]
+
+
+## The fish a patch has: its pool, then its trophy.
+static func patch_fish(p: Dictionary) -> Array:
+	var names: Array = p["pool"].keys()
+	names.sort()
+	if p["trophy"] != null:
+		names.append(p["trophy"])
+	return names
+
+
+## The fish a spot has: its pool, then its trophy.
+static func spot_fish(spot: Dictionary) -> Array:
+	var names: Array = spot["pool"].keys()
+	names.sort()
+	if spot.get("trophy") != null:
+		names.append(spot["trophy"])
+	return names
+
+
+## A spot mastered: every goal met and every fish it has landed at least once.
+static func mastered(save: Dictionary, spot: Dictionary) -> bool:
+	if save["stars"].get(str(int(spot["id"])), []).size() < spot["goals"].size():
+		return false
+	for n in spot_fish(spot):
+		if not n in save["collection"]:
+			return false
+	return true
+
+
+## The start of a passage, for a short cast: whole sentences up to about 45% of its words (at least one).
+static func short_passage(passage: String) -> String:
+	var re := RegEx.new()
+	re.compile("(?<=[.?!])\\s+")
+	var sentences := []
+	var last := 0
+	for m in re.search_all(passage):
+		sentences.append(passage.substr(last, m.get_start() - last))
+		last = m.get_end()
+	sentences.append(passage.substr(last))
+	var total := passage.split(" ").size()
+	var taken := []
+	var n := 0
+	for s in sentences:
+		n += s.split(" ").size()
+		taken.append(s)
+		if n >= total * 0.45:
+			break
+	return " ".join(PackedStringArray(taken))
