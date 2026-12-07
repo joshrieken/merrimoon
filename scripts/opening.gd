@@ -375,6 +375,10 @@ func _landing_step() -> void:
 		angler.crouch = Keyframes.value("disembark-crouch", "y", g)
 	var bucket: Sprite2D = main._layer["bucket"]
 	bucket.visible = Keyframes.value("bucket-carry", "opacity", g) > 0.0
+	# Carried until it's set down (the crouch), the hand on its handle.
+	if angler.crouch >= 1.0:
+		angler.set_meta("bucket_down", true)
+	angler.carrying = bucket.visible and g < 0.667 and angler.visible and not angler.has_meta("bucket_down")
 	bucket.position = Vector2(Keyframes.value("bucket-carry", "x", g), Keyframes.value("bucket-carry", "y", g))
 	if g >= 0.667 and not angler.has_meta("homeward"):
 		angler.set_meta("homeward", true)
@@ -388,6 +392,7 @@ func _end_landing(natural: bool) -> void:
 	phase = "landed"
 	_hint_k = 0.0
 	var angler: Angler = main.angler
+	angler.carrying = false
 	if not natural:
 		# Skipped: the shuttle goes now, the angler and the bucket are in their places, the music starts.
 		_ship_place.visible = false

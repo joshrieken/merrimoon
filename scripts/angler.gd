@@ -39,6 +39,9 @@ var walking := false
 ## Facing left (walking left along the pier): the whole figure mirrored about its middle.
 var facing_left := false:
 	set(v):
+		if v != facing_left:
+			# The turn, as sprites do it: the eyes slide to the middle of the hood a moment, then the flip.
+			_turn_until = _t + 0.06
 		facing_left = v
 		if _rig:
 			_rig.scale.x = -1.0 if v else 1.0
@@ -69,6 +72,11 @@ var strain := ""
 var rush := false
 var running := false
 var _thrill := -1.0
+var _turn_until := -1.0
+## A typo or a snap: the eyes go pink a moment (style.css hurt).
+var _hurt_until := -1.0
+## Carrying the bucket (the landing): the near arm hangs at the side, the hand on its handle.
+var carrying := false
 ## The rod (main draws it from rod_hand() to rod_tip()): how far out of the hand, 0 stowed (the arm resting in
 ## the lap, the prototype's no-rod and lap-arm) to 1; and how far below its fishing angle it's held, in degrees.
 var rod_reach := 1.0
@@ -211,8 +219,12 @@ func _draw_eyes() -> void:
 	var col := EYE_CHEER if mood == "cheer" or rush or _thrill >= 0.0 else EYE
 	if strain == "danger":
 		col = Palette.WHITE
+	if _t < _hurt_until:
+		col = Palette.PINK
 	if on_trip:
 		_eye_off = Vector2(1, 0.5)
+	elif _t < _turn_until:
+		_eye_off = Vector2(-1.5, 0)
 	elif not seated and _moves.is_empty() and rx_eyes == "":
 		_eye_off = _glance()
 	elif _moves.is_empty():
@@ -433,9 +445,26 @@ func nod() -> void:
 	_head_to([[8.0, 0.1], [0.0, 0.25]])
 
 
-## A slip: a small, gentle flinch (no shaking: mistakes stay quiet).
+## A slip: a small flinch, the eyes pink a moment (no shaking: mistakes stay quiet).
 func flinch() -> void:
-	_head_to([[-4.0, 0.06], [0.0, 0.2]])
+	_head_to([[-6.0, 0.09], [0.0, 0.21]])
+	_hurt_until = _t + 0.2
+
+
+## The line snapping: the head jerks back and comes forward again, the eyes pink (style.css recoil).
+func recoil() -> void:
+	_head_to([[-14.0, 0.12], [4.0, 0.36], [0.0, 0.32]])
+	_hurt_until = _t + 0.2
+
+
+## Up off the edge of the pier after a trip, the rod stowed: a little hop up to standing (style.css head-back).
+func get_up() -> void:
+	stow_rod()
+	stand()
+	position.y = 7.0
+	var tw := create_tween()
+	tw.tween_property(self, "position:y", -2.0, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(self, "position:y", 0.0, 0.09).set_ease(Tween.EASE_IN)
 
 
 ## A cleared passage: the head bobs up a few times, eyes gold.
@@ -485,6 +514,7 @@ const ARMS := {
 		[Rect2(72, 101, 1, 1), "lit"], [Rect2(64, 102, 11, 2), "cloak"], [Rect2(64, 104, 11, 1), "dark"],
 		[Rect2(68, 102, 1, 2), "dark"], [Rect2(71, 102, 1, 2), "dark"], [Rect2(69, 102, 2, 2), "far"],
 		[Rect2(69, 102, 1, 1), "hand"]],
+	"carry": [[Rect2(76, 98, 2, 6), "lit"], [Rect2(76, 103, 2, 1), "dark"], [Rect2(76, 104, 2, 2), "hand"]],
 	"stretch": [[Rect2(75, 91, 2, 8), "lit"], [Rect2(77, 92, 1, 6), "dark"], [Rect2(75, 89, 2, 2), "hand"]],
 	"toss": [[Rect2(74, 99, 2, 2), "lit"], [Rect2(76, 98, 2, 2), "lit"], [Rect2(78, 97, 1, 2), "lit"],
 		[Rect2(74, 101, 3, 1), "dark"], [Rect2(79, 96, 2, 2), "hand"]],
@@ -636,7 +666,7 @@ func _draw_arms(off: Vector2) -> void:
 	if call_pose not in ["", "ring"] or _moves.has("cloak") or _moves.has("cloak_part") or _moves.has("flap"):
 		_draw_cloak(off)
 		return
-	var arm := "stand"
+	var arm := "carry" if carrying else "stand"
 	for a in ["toss", "stretch", "clasped"]:
 		if _moves.has(a):
 			arm = a

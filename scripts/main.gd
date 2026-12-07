@@ -750,6 +750,7 @@ func _on_fight_won(i: int, words: Array) -> void:
 
 func _on_snap(left: int) -> void:
 	Sfx.play("snap")
+	angler.recoil()
 	_float_text("Snap! %d spare%s left" % [left, "" if left == 1 else "s"], Palette.PINK)
 	_paint_passage()
 
@@ -972,7 +973,7 @@ func _leave_trip() -> void:
 	line_out = false
 	_passage_box.visible = false
 	_tip.visible = false
-	angler.stand()
+	angler.get_up()
 	angler.walk_to(Angler.HOME_X)
 	_show_patches()
 
@@ -1012,7 +1013,7 @@ func _close_report() -> void:
 	_report.visible = false
 	fight = null
 	trip = null
-	angler.stand()
+	angler.get_up()
 	angler.walk_to(Angler.HOME_X)
 	_show_patches()
 
