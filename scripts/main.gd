@@ -456,6 +456,10 @@ func open_tuning() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_clock += delta * 1000.0
+	# A phone's keyboard up while the passage or the tuning takes typing.
+	Screen.want_keyboard(
+		(state == State.TRIP and fight != null and fight.active) or (state == State.TUNE and not _tuning.done)
+	)
 	# The night's slow loops: the stars and the water's shimmer breathing, the ark bobbing (all still with reduced
 	# motion, as the prototype's style.css stops every animation).
 	if Settings.motion_ok():
@@ -832,8 +836,12 @@ func _begin_trip() -> void:
 ## On the very first trip, the guide tip under the passage until the first few letters are in.
 func _show_guide() -> void:
 	_tip.visible = guiding
-	# Over the water; on a portrait screen, under the passage box.
-	_tip.position = Vector2(40, 140) if not Screen.portrait else Screen.under_at(240, _passage_box.size.y + 8)
+	# Over the water; under the passage box on a portrait screen, or where a phone's keyboard would cover the water.
+	_tip.position = (
+		Vector2(40, 140)
+		if not (Screen.portrait or Screen.on_screen_keyboard())
+		else Vector2(40, _passage_box.position.y + _passage_box.size.y + 8)
+	)
 	if guiding:
 		_tip_text.text = (
 			tr("[center]Type the [color=#%s]glowing letter[/color] to reel. Keep going, word by word.[/center]")
@@ -846,6 +854,9 @@ func _now() -> int:
 
 
 func _input(event: InputEvent) -> void:
+	# A tap while typing brings a put-away phone keyboard back (the prototype's "tap the water to keep typing").
+	if event is InputEventScreenTouch and event.pressed:
+		Screen.keyboard_again()
 	if event.is_action_pressed("pause"):
 		return
 	if state == State.CASTING and _note_up:

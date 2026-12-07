@@ -21,12 +21,53 @@ var frame := Rect2(Vector2.ZERO, BASE)
 var safe := Rect2(Vector2.ZERO, BASE)
 ## A tall screen (a phone held upright): the picture on top, the screens' boxes in the room under it.
 var portrait := false
+## How much of the bottom of the view a phone's on-screen keyboard covers (0 when it's down or there is none).
+var keyboard := 0.0
+## Whether typing is on, so the on-screen keyboard is wanted (`want_keyboard`).
+var _typing := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().root.size_changed.connect(_update)
 	_update()
+
+
+## The keyboard's height, polled (the platform gives no signal); the layout changes when it does.
+func _process(_delta: float) -> void:
+	if not on_screen_keyboard():
+		return
+	var win := float(DisplayServer.window_get_size().y)
+	var got := 0.0 if win <= 0.0 else floorf(DisplayServer.virtual_keyboard_get_height() * size.y / win)
+	if got != keyboard:
+		keyboard = got
+		changed.emit()
+
+
+## Typing starts or stops: a phone's keyboard comes up or goes down. Called every frame is fine.
+func want_keyboard(on: bool) -> void:
+	if on == _typing:
+		return
+	_typing = on
+	if not on_screen_keyboard():
+		return
+	if on:
+		DisplayServer.virtual_keyboard_show("")
+	else:
+		DisplayServer.virtual_keyboard_hide()
+
+
+## A tap while typing: the keyboard back up if it was put away.
+func keyboard_again() -> void:
+	if _typing and on_screen_keyboard() and keyboard <= 0.0:
+		DisplayServer.virtual_keyboard_show("")
+
+
+## Whether this device types on a keyboard drawn on its screen (a phone or a tablet).
+func on_screen_keyboard() -> bool:
+	return (
+		DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) and DisplayServer.is_touchscreen_available()
+	)
 
 
 func _update() -> void:
@@ -57,12 +98,13 @@ func _safe_rect() -> Rect2:
 	return got if got.has_area() else all
 
 
-## The room under the picture in portrait (down to the safe bottom), in the coordinates of a layer placed on the
-## frame; nothing in landscape.
+## The room under the picture in portrait (down to the safe bottom, or the top of the on-screen keyboard), in the
+## coordinates of a layer placed on the frame; nothing in landscape.
 func under() -> Rect2:
 	if not portrait:
 		return Rect2(0, BASE.y, BASE.x, 0)
-	return Rect2(-frame.position.x, BASE.y, size.x, maxf(0.0, safe.end.y - frame.end.y))
+	var bottom := minf(safe.end.y, size.y - keyboard)
+	return Rect2(-frame.position.x, BASE.y, size.x, maxf(0.0, bottom - frame.end.y))
 
 
 ## Where a box `width` wide goes at the top of the room under the picture, `down` below its top (frame coordinates).

@@ -50,8 +50,14 @@ change their mind.
   (`Screen.safe`), the lake's water carrying on below it, and the boxes that sit over the picture in landscape
   (the passage box and Odile's brief, the tuning, the guide tip, the patch card, Odile's call panel) move into the
   room under it (`Screen.under_at`); the HUD keeps to the safe area. Text stays the same size (a phone's width
-  allows one whole step of scale either way). Next: the on-screen keyboard (layout above it): landscape with a
-  phone keyboard up leaves ~190 points, too thin, so typing on a phone is portrait first.
+  allows one whole step of scale either way). **On-screen keyboard** (2026-12-07): on a touch device the phone's
+  keyboard comes up while the passage or the tuning takes typing (`Screen.want_keyboard`, from main each frame)
+  and goes down after; a tap brings it back if it was put away; `Screen.keyboard` is its height (polled) and the
+  room under the picture ends at its top. Its keys arrive as ordinary key events. The project follows how the
+  device is held (`handheld/orientation` sensor). Landscape with a phone keyboard up leaves ~190 points: the
+  passage box stays at the top and the guide tip moves under it, but portrait is the better way to type on a
+  phone. Not yet: the prototype's phone rules (punctuation fills in, capitals ignored; PORT "Mobile"), Android and
+  iOS export presets, and a try on a real phone (the keyboard can't be shown on the Mac).
 - **Godot owns `data/`** from now on: edited here, no more `mix typecast.export`.
 - **Passages are plain ASCII**: curly quotes and dashes normalized on load, no accented letters (any keyboard
   layout can type them).
