@@ -70,7 +70,7 @@ func _initialize() -> void:
 	await shot("2_card")
 	main._cast()
 	# The angler walks out and sits, the rod stowed, and Odile's notes come up (or the countdown, with none).
-	while not main._note_up and not main._count_box.visible and main.state != main.State.TRIP:
+	while not main._note_up and not main._passage_box.count_box.visible and main.state != main.State.TRIP:
 		await wait(0.1)
 	await wait(0.3)
 	await shot("3_note")

@@ -12,11 +12,7 @@ const LAYERS := ["back", "stars", "shimmer", "ark", "pier", "bucket"]
 const ROD := Palette.DEEP_NIGHT
 const LINE := Palette.LINE
 const PATCH_Y := 131.0
-const C_REST := Palette.FRAME
-const C_DONE := Palette.FRAME_DIM
 const C_GOLD := Palette.GOLD
-const C_INK := Palette.SHADOW
-const C_BAD := Palette.BAD
 const C_BLUE := Palette.BLUE
 
 var state := State.PICK
@@ -39,9 +35,6 @@ var _drops: Array = []
 var _recast := 1.0
 var _plop := -1.0
 ## The passage box's flash when a fish is landed, its rarity's color (style.css land-flash).
-var _land_flash: Panel
-var _run_flash: Panel
-var _slip_glow: Panel
 ## When the fish bit and when the last typo was (the clock, ms; -1 none): the bite's rings, the line's jolt.
 var _bit_at := -1.0
 var _slip_at := -1.0
@@ -69,14 +62,9 @@ var home: Home
 var comm: Comm
 var _card: PanelContainer
 var _hint: Label
-var _passage_box: PanelContainer
-var _passage: RichTextLabel
-var _tension: ProgressBar
-var _spares: Label
+var _passage_box: PassageBox
 ## The trip's skill buttons, in key order ([ ] \\, or Alt+1/2/3).
-var _skills: HBoxContainer
 ## WPM, accuracy and fish so far (the prototype's trip hud).
-var _stats: Label
 ## Odile's briefing note before the countdown (hooks.js briefing): her face, an emote, her lines for a first
 ## visit, "Press any key to start".
 var _brief: PanelContainer
@@ -86,8 +74,6 @@ var _brief_text: RichTextLabel
 var _brief_at := 0
 var _cast_target := Vector2.ZERO
 ## The countdown over the passage (the prototype's .countdown): a dark veil and a big gold number.
-var _count_box: ColorRect
-var _count: Label
 var _tip: PanelContainer
 var _tip_text: RichTextLabel
 var _report: Report
@@ -394,9 +380,9 @@ func _process(delta: float) -> void:
 		_paint_tension()
 	# A fish's run: the box red, its border flashing between two reds (style.css run-flash).
 	var run := fight != null and fight.active and fight.running(_now())
-	_run_flash.modulate.a = 1.0 if run else 0.0
+	_passage_box.run_flash.modulate.a = 1.0 if run else 0.0
 	# (Reduced motion: a steady red border, style.css .water.running.)
-	_run_flash.self_modulate = Palette.RUN if int(_clock / 250.0) % 2 == 0 or not Settings.motion_ok() else Palette.RUN_DEEP
+	_passage_box.run_flash.self_modulate = Palette.RUN if int(_clock / 250.0) % 2 == 0 or not Settings.motion_ok() else Palette.RUN_DEEP
 	bob_dip = move_toward(bob_dip, 0.0, delta * 6.0)
 	_catch_step(delta)
 	_line.queue_redraw()
@@ -721,17 +707,17 @@ func _end_brief() -> void:
 func _countdown() -> void:
 	_tip.visible = false
 	angler.ready_rod()
-	_count_box.visible = true
+	_passage_box.count_box.visible = true
 	for i in 3:
 		get_tree().create_timer(i * 0.8).timeout.connect(func() -> void:
-			_count.text = str(3 - i)
+			_passage_box.count.text = str(3 - i)
 			Sfx.play("count")
-			_count.pivot_offset = _count.size / 2.0
-			_count.scale = Vector2(1.6, 1.6) if Settings.motion_ok() else Vector2.ONE
-			_count.modulate.a = 0.0
+			_passage_box.count.pivot_offset = _passage_box.count.size / 2.0
+			_passage_box.count.scale = Vector2(1.6, 1.6) if Settings.motion_ok() else Vector2.ONE
+			_passage_box.count.modulate.a = 0.0
 			var tw := create_tween().set_parallel(true)
-			tw.tween_property(_count, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
-			tw.tween_property(_count, "modulate:a", 1.0, 0.28))
+			tw.tween_property(_passage_box.count, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+			tw.tween_property(_passage_box.count, "modulate:a", 1.0, 0.28))
 	get_tree().create_timer(1.76).timeout.connect(func() -> void:
 		angler.cast()
 		get_tree().create_timer(0.1).timeout.connect(func() -> void:
@@ -741,7 +727,7 @@ func _countdown() -> void:
 			Sfx.play("cast")
 			create_tween().tween_method(func(t: float) -> void: bob = tip.lerp(_cast_target, t) + Vector2(0, -sin(t * PI) * 20), 0.0, 1.0, 0.55)))
 	get_tree().create_timer(2.4).timeout.connect(func() -> void:
-		_count_box.visible = false
+		_passage_box.count_box.visible = false
 		_begin_trip())
 
 
@@ -757,8 +743,8 @@ func _setup_fight() -> void:
 	fight.slipped.connect(func() -> void:
 		slip_ms = _now()
 		_slip_at = _clock
-		_slip_glow.modulate.a = 1.0
-		create_tween().tween_property(_slip_glow, "modulate:a", 0.0, 0.3).set_ease(Tween.EASE_OUT)
+		_passage_box.slip_glow.modulate.a = 1.0
+		create_tween().tween_property(_passage_box.slip_glow, "modulate:a", 0.0, 0.3).set_ease(Tween.EASE_OUT)
 		Sfx.play("miss")
 		angler.flinch())
 	fight.run_started.connect(func() -> void: Sfx.play("run"))
@@ -766,8 +752,9 @@ func _setup_fight() -> void:
 		if on:
 			Sfx.play("rush"))
 	fight.finished.connect(_on_finished)
-	_spares.visible = trip.params["snap"] != false
-	_build_skills()
+	_passage_box.fight = fight
+	_passage_box.spares.visible = trip.params["snap"] != false
+	_passage_box.build_skills(trip.params["skills"])
 
 
 func _begin_trip() -> void:
@@ -1064,27 +1051,8 @@ func _draw_flights() -> void:
 
 
 ## The passage box flashes the landed fish's color and gives a little punch (style.css land-flash, land-punch).
-func _overlay(variation: String) -> Panel:
-	var p := Panel.new()
-	p.theme_type_variation = variation
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.set_anchors_preset(Control.PRESET_FULL_RECT)
-	p.modulate.a = 0.0
-	_passage_box.add_child(p)
-	return p
-
-
 func _flash_box(col: Color) -> void:
-	_land_flash.self_modulate = col
-	_land_flash.modulate.a = 1.0
-	var tw := create_tween()
-	tw.tween_property(_land_flash, "modulate:a", 0.0, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	if not Settings.motion_ok():
-		return
-	_passage_box.pivot_offset = _passage_box.size / 2.0
-	var p := create_tween()
-	p.tween_property(_passage_box, "scale", Vector2(1.03, 1.03), 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	p.tween_property(_passage_box, "scale", Vector2.ONE, 0.19)
+	_passage_box.flash(col)
 
 
 func _float_text(text: String, color: Color, fish_name := "") -> void:
@@ -1106,61 +1074,8 @@ func _float_text(text: String, color: Color, fish_name := "") -> void:
 
 
 func _paint_passage() -> void:
-	if not fight:
-		return
-	var text := fight.text
-	var fight_from := -1
-	var fight_to := -1
-	if not fight.fight.is_empty():
-		var words := text.split(" ")
-		var start := 0
-		for w in int(fight.fight["at"]):
-			start += words[w].length() + 1
-		var end := start
-		for w in range(int(fight.fight["at"]), int(fight.fight["at"]) + int(fight.fight["len"])):
-			end += words[w].length() + 1
-		fight_from = start
-		fight_to = end - 1
-	var slip := slip_ms >= 0 and _now() - slip_ms < 400
-	var out := ""
-	for i in text.length():
-		var ch := text[i].replace("[", "[lb]")
-		var c := (C_DONE if i < fight.index else C_REST).to_html(false)
-		var piece := "[color=#%s]%s[/color]" % [c, ch]
-		if i == fight.index:
-			piece = "[bgcolor=#%s][color=#%s]%s[/color][/bgcolor]" % [(C_BAD if slip else C_GOLD).to_html(false), (Palette.INK if slip else C_INK).to_html(false), ch if ch != " " else " "]
-		if i >= fight_from and i < fight_to:
-			piece = "[u]%s[/u]" % piece
-		out += piece
-	_passage.text = out
-	if fight.locked():
-		_passage_box.modulate = Palette.PASSAGE_TINT
-	else:
-		_passage_box.modulate = Color.WHITE
-
-
-## A button per skill owned: its icon and key, greyed with the seconds left while it rests.
-func _build_skills() -> void:
-	for c in _skills.get_children():
-		c.queue_free()
-	var list: Array = trip.params["skills"]
-	for i in list.size():
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.tooltip_text = tr("%s (%s or Alt+%d)") % [list[i]["name"], Settings.key_label("skill_%d" % (i + 1)), i + 1]
-		b.add_theme_font_size_override("font_size", 10)
-		b.pressed.connect(_use_skill.bind(i))
-		# While it rests a shade covers it, shrinking down to its foot as the rest runs out (style.css rest).
-		var skill: Dictionary = list[i]
-		b.draw.connect(func() -> void:
-			if not fight:
-				return
-			var k := fight.rest_left(skill["id"], _now()) / (float(skill["cooldown"]) * 1000.0)
-			if k > 0.0:
-				var h := roundf(b.size.y * minf(1.0, k))
-				b.draw_rect(Rect2(0, b.size.y - h, b.size.x, h), Color(Palette.SHADOW, 0.75)))
-		_skills.add_child(b)
-	_paint_skills()
+	if fight:
+		_passage_box.paint_text(slip_ms >= 0 and _now() - slip_ms < 400)
 
 
 func _use_skill(i: int) -> void:
@@ -1176,35 +1091,18 @@ func _use_skill(i: int) -> void:
 		Sfx.play("devNo")
 
 
-func _paint_skills() -> void:
-	var list: Array = trip.params["skills"]
-	for i in mini(list.size(), _skills.get_child_count()):
-		var b: Button = _skills.get_child(i)
-		var left := fight.rest_left(list[i]["id"], _now()) if fight else 0
-		b.queue_redraw()
-		b.text = "%s %s" % [list[i]["icon"], ("%ds" % ceili(left / 1000.0)) if left > 0 else Settings.key_label("skill_%d" % (i + 1))]
-		b.disabled = left > 0
-
-
 func _paint_tension() -> void:
 	if not fight:
 		return
-	_paint_skills()
 	# The angler feels the line: tense over half, in danger over 80%; gold eyes in a streak; straining on a run.
 	angler.strain = "danger" if fight.tension > 80 else ("tense" if fight.tension > 50 else "")
 	angler.rush = fight.rush
 	angler.running = fight.running(_now())
-	var st := fight.live_stats(_now())
-	_stats.text = tr(" %d wpm  %d%%  %d fish") % [st[0], st[1], trip.landed.size()]
-	_tension.value = fight.tension
 	var hot := fight.tension >= 70
+	_passage_box.paint_line(trip, hot)
 	# The music builds with a fish on, a heartbeat when the line is tight, open hats in a streak.
 	Music.set_mood(0 if fight.fight.is_empty() else (2 if hot else 1))
 	Music.set_rush(fight.rush)
-	_tension.theme_type_variation = ("TensionBarHotSafe" if Settings.safe_colors else "TensionBarHot") if hot else "TensionBar"
-	if trip.params["snap"] != false:
-		var left := maxi(0, int(trip.params["snaps"]) - fight.snaps)
-		_spares.text = tr("Spares ") + "🧵".repeat(left)
 	if slip_ms >= 0 and _now() - slip_ms >= 400:
 		slip_ms = -1
 		_paint_passage()
@@ -1277,63 +1175,10 @@ func _build_ui() -> void:
 	_card.visible = false
 	_ui.add_child(_card)
 
-	_passage_box = PanelContainer.new()
-	_passage_box.position = Vector2(8, 6)
-	_passage_box.custom_minimum_size = Vector2(304, 0)
-	var pv := VBoxContainer.new()
-	_passage_box.add_child(pv)
-	_land_flash = Panel.new()
-	_land_flash.theme_type_variation = "LandFlash"
-	_land_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_land_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_land_flash.modulate.a = 0.0
-	_run_flash = _overlay("RunFlash")
-	_slip_glow = _overlay("SlipGlow")
-	_passage = RichTextLabel.new()
-	_passage.bbcode_enabled = true
-	_passage.fit_content = true
-	_passage.scroll_active = false
-	_passage.custom_minimum_size = Vector2(296, 0)
-	_passage.add_theme_font_override("normal_font", UiTheme.font())
-	_passage.add_theme_font_size_override("normal_font_size", 11)
-	pv.add_child(_passage)
-	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0, 23) # tall enough for the skill buttons, so the box never changes size
-	_tension = ProgressBar.new()
-	_tension.show_percentage = false
-	_tension.custom_minimum_size = Vector2(72, 4)
-	_tension.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_tension.theme_type_variation = "TensionBar"
-	row.add_child(UiBits.label(tr("Line"), 10, Palette.DIM))
-	row.add_child(_tension)
-	_spares = UiBits.label("", 10, Palette.DIM)
-	row.add_child(_spares)
-	_stats = UiBits.label("", 10, Palette.DIM)
-	row.add_child(_stats)
-	_skills = HBoxContainer.new()
-	_skills.add_theme_constant_override("separation", 2)
-	_skills.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_skills.alignment = BoxContainer.ALIGNMENT_END
-	row.add_child(_skills)
-	pv.add_child(row)
-	_passage_box.visible = false
+	_passage_box = PassageBox.new()
+	_passage_box.clock = _now
+	_passage_box.skill_used.connect(_use_skill)
 	_ui.add_child(_passage_box)
-
-	_count_box = ColorRect.new()
-	_count_box.color = Color(Palette.SHADOW, 0.75)
-	_count_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_count_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_count_box.visible = false
-	_passage_box.add_child(_count_box)
-	_passage_box.add_child(_land_flash)
-	_count = UiBits.label("", 32, Palette.GOLD)
-	_count.add_theme_color_override("font_shadow_color", Palette.SHADOW)
-	_count.add_theme_constant_override("shadow_offset_x", 2)
-	_count.add_theme_constant_override("shadow_offset_y", 2)
-	_count.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_count_box.add_child(_count)
 
 	_brief = PanelContainer.new()
 	_brief.custom_minimum_size = Vector2(304, 0)
