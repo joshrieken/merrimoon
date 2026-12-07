@@ -32,6 +32,7 @@ Rules for this repo:
 - **The screen** (for now one scene, `scripts/main.gd`): the lake layers, the angler (`Angler`: parts rendered from the prototype, posed
   and moved as its style.css did), the patches (`PatchMarker`), the card and
   Cast, the trip (Odile's first-visit notes, the guide tip on the very first trip, the passage, the line's
-  tension), the report. `Trip` does the bookkeeping, `Fight` the typing, `Rules` the numbers, `Save` the file.
+  tension), the report. `Sfx` plays `audio/sfx/*.ogg` (recorded from the
+  prototype's synth as placeholders). `Trip` does the bookkeeping, `Fight` the typing, `Rules` the numbers, `Save` the file.
 - Run headless checks with `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --quit-after 5`.
 - Commits: Conventional Commits; no model names or Co-Authored-By lines. Never push unless the owner asks.

@@ -156,6 +156,7 @@ func pick_patch(i: int) -> void:
 		return
 	selected = i
 	state = State.CARD
+	Sfx.play("click")
 	_hint.visible = false
 	_fill_card()
 	_mark_selected()
@@ -206,6 +207,7 @@ func _fill_card() -> void:
 
 
 func _unpick() -> void:
+	Sfx.play("close")
 	state = State.PICK
 	_card.visible = false
 	_hint.visible = true
@@ -231,6 +233,7 @@ func _cast() -> void:
 	var tip := angler.rod_tip()
 	bob = tip
 	line_out = true
+	Sfx.play("cast")
 	var tw := create_tween()
 	tw.tween_method(func(t: float): bob = tip.lerp(target, t) + Vector2(0, -sin(t * PI) * 20), 0.0, 1.0, 0.7)
 	tw.tween_callback(_begin_trip)
@@ -244,7 +247,12 @@ func _begin_trip() -> void:
 	fight.snapped.connect(_on_snap)
 	fight.slipped.connect(func():
 		slip_ms = Time.get_ticks_msec()
+		Sfx.play("miss")
 		angler.flinch())
+	fight.run_started.connect(func(): Sfx.play("run"))
+	fight.rush_changed.connect(func(on: bool):
+		if on:
+			Sfx.play("rush"))
 	fight.finished.connect(_on_finished)
 	state = State.TRIP
 	_passage_box.visible = true
@@ -284,7 +292,10 @@ func _input(event: InputEvent) -> void:
 	if not fight.active and not fight.done:
 		fight.start(now)
 		tick_left = 0.0
+	var before := fight.index
 	fight.type_char(char(code), now)
+	if fight.index > before and fight.keys % 4 == 0:
+		Sfx.play("reelClick")
 	if guiding and fight.index >= 4:
 		guiding = false
 		_tip.visible = false
@@ -328,6 +339,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_bite(_b: Dictionary) -> void:
 	bob_dip = 2.0
+	Sfx.play("bite")
 	angler.nod()
 	_paint_passage()
 
@@ -339,6 +351,7 @@ func _on_fight_won(i: int, words: Array) -> void:
 
 
 func _on_snap(left: int) -> void:
+	Sfx.play("snap")
 	_float_text("Snap! %d spare%s left" % [left, "" if left == 1 else "s"], "ff9ec0")
 	_paint_passage()
 
@@ -350,12 +363,17 @@ func _on_finished(report: Dictionary) -> void:
 		extra = trip.bonus()
 		if not extra.is_empty():
 			_float_fish(extra)
+	var level_before := int(Save.data["level"])
 	var score := trip.finish(Save.data, report)
 	Save.write()
 	if report["cleared"]:
 		angler.cheer()
+		Sfx.play("cleared")
 	else:
 		angler.slump()
+		Sfx.play("failed")
+	if int(Save.data["level"]) > level_before:
+		Sfx.play("levelup", 2.4)
 	await get_tree().create_timer(1.4 if extra.is_empty() else 2.2).timeout
 	line_out = false
 	_passage_box.visible = false
@@ -365,6 +383,11 @@ func _on_finished(report: Dictionary) -> void:
 
 func _float_fish(fish: Dictionary) -> void:
 	bob_dip = 2.5
+	# Out of the water, into the bucket; a rarer fish gets its own fanfare.
+	Sfx.play("catch")
+	Sfx.play("catchLand", 0.9)
+	if fish["rarity"] != "common":
+		Sfx.play(fish["rarity"], 0.25)
 	_float_text("%s, %s lb" % [fish["name"], str(fish["lb"])], C_GOLD, fish["name"])
 
 
@@ -484,6 +507,7 @@ func _show_report(score: Dictionary) -> void:
 
 
 func _close_report() -> void:
+	Sfx.play("click")
 	_report.visible = false
 	fight = null
 	trip = null
