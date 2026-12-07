@@ -34,10 +34,10 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 ## Home between trips (home.gd, hud.gd)
 - Idle moves (Top 10 #1); idle sounds idleStretch/Step/Star/Blub/Rub/Cloak/CloakShut/Moth/Crunch/Flap/Comm/Skip* exist as .ogg but are never played. [large]
 - Angler poke has 3 moves; web has a 4th: stands with hands clasped (H:4433-4449; home.gd:_poke_angler). [small]
-- Title sparkles winking every second or so and a moonlight band crossing the letters every ~12 s (Home.twinkle, H:4177-4205). [small]
-- Fish leaping out of the lake before Call Odile appears (FishFirst, H:4359-4395, two splashes). [small]
-- Secret word: typing "cast" on Home rains fish and gives $100 once a day (H:4160-4170; anglers.ex:172, flash "secret-cast"). Not in Godot. [small]
-- Lily poke: half the time a small fish leaps out beside the pad (H:4560); home.gd only rings/darts. [small]
+- ~~Title sparkles winking every second or so and a moonlight band crossing the letters every ~12 s (Home.twinkle, H:4177-4205). [small]~~ (done)
+- ~~Fish leaping out of the lake before Call Odile appears (FishFirst, H:4359-4395, two splashes). [small]~~ (done)
+- ~~Secret word: typing "cast" on Home rains fish and gives $100 once a day (H:4160-4170; anglers.ex:172, flash "secret-cast"). Not in Godot. [small]~~ (done)
+- ~~Lily poke: half the time a small fish leaps out beside the pad (H:4560); home.gd only rings/darts. [small]~~ (done)
 - Stone skim after a toss: rings with idleSkip, idleSkip1, idleSkip2 (H:4700-4712). [small]
 - Dock "fresh" unlock: new button pops in (scale from 0.2) and glows 4 times (S:1878-1881). hud.gd just shows tiles when unlocked. [small]
 - XP and level counters in the purse count up like money (Bump, H:4245-4284; hud.gd animates gold only). [small]

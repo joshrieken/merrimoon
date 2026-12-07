@@ -29,6 +29,12 @@ var _t := 0.0
 var _title: Control
 var _title_k := 0.0
 var _title_shown := false
+## The title sitting there twinkles (hooks.js Home.twinkle): a sparkle winks somewhere on the word every second
+## or so ({at, t}), and now and then a band of moonlight crosses the letters (`_shine` 0..1, -1 when none).
+var _sparkles: Array = []
+var _sparkle_in := 4.0
+var _shine := -1.0
+var _shine_in := 12.0
 var _tackle: Node2D
 var _tackle_open := false
 var _tackle_anim := -1.0
@@ -51,6 +57,12 @@ var _cast_to := Vector2.ZERO
 var _cast_catch: Dictionary = {}
 var _label: Dictionary = {}
 var _call_btn: Button
+var _call_wanted := false
+## Where the fish leaps before Call Odile comes in.
+const LEAP_AT := Vector2(186, 138)
+var _secret := ""
+var _flash_box: PanelContainer
+var _ui: Control
 var _shell_btn: Button
 var _device: Device
 ## The Earshell coming out or going back (the cloak moving): no other click starts it meanwhile.
@@ -98,10 +110,116 @@ func show_title(on: bool) -> void:
 	_title_shown = on
 
 
+func _twinkle(delta: float) -> void:
+	for sp in _sparkles:
+		sp["t"] += delta
+	_sparkles = _sparkles.filter(func(sp): return sp["t"] < 1.0)
+	if _shine >= 0.0:
+		_shine += delta / 1.8
+		if _shine >= 1.0:
+			_shine = -1.0
+	if not _title.visible or _title_k < 1.0:
+		return
+	_sparkle_in -= delta
+	if _sparkle_in <= 0.0:
+		_sparkle_in = randf_range(1.2, 3.0)
+		_sparkles.append({"at": Vector2(randf_range(0.06, 0.92), randf_range(0.08, 0.58)), "t": 0.0})
+	_shine_in -= delta
+	if _shine_in <= 0.0:
+		_shine_in = randf_range(12.0, 20.0)
+		_shine = 0.0
+
+
+## Call Odile comes in after a fish leaps out on the lake, to turn the eye to the water (hooks.js FishFirst):
+## the fish and its splash, the second splash where it goes back in, then the button.
 func show_call_button(on: bool) -> void:
-	_call_btn.visible = on
-	if on:
-		_call_btn.grab_focus.call_deferred()
+	var was := _call_wanted
+	_call_wanted = on
+	if not on:
+		_call_btn.visible = false
+		return
+	if was or _call_btn.visible:
+		return
+	_leap(LEAP_AT, 6.0, true)
+	get_tree().create_timer(1.7).timeout.connect(func():
+		if _call_wanted and not _call_btn.visible:
+			_call_btn.visible = true
+			_call_btn.modulate.a = 0.0
+			create_tween().tween_property(_call_btn, "modulate:a", 1.0, 0.6).set_ease(Tween.EASE_OUT)
+			_call_btn.grab_focus.call_deferred())
+
+
+## A small fish leaping out of the water at `at` and back in `dx` * 2 along, with rings and a splash both ends
+## (`big`: the Call Odile leap) or a drop where it goes in (a lily's).
+func _leap(at: Vector2, dx: float, big: bool) -> void:
+	_bit("ring", at, 1.3)
+	_bit("ring", at, 1.3, Vector2.ZERO, 0.22)
+	_bit("leap", at, 1.2, Vector2(dx, 0))
+	Sfx.play("pokeSplash" if big else "pokeDrop")
+	var back := at + Vector2(12 if big else 8, 0)
+	get_tree().create_timer(1.1 if big else 1.05).timeout.connect(func():
+		_bit("ring", back, 1.6)
+		_bit("ring", back, 1.6, Vector2.ZERO, 0.3)
+		Sfx.play("pokeSplash" if big else "pokeDrop"))
+
+
+## Typed at home (not into a practice word): "cast" pays once a day and rains fish (hooks.js Home onKey,
+## anglers.ex secret_cast).
+func _secret_key(ch: String) -> void:
+	var sc: Dictionary = GameData.home["secret_cast"]
+	var word: String = sc["word"]
+	_secret = (_secret + ch.to_lower()).right(word.length())
+	if _secret != word:
+		return
+	_secret = ""
+	_fish_rain()
+	var today := Time.get_date_string_from_system()
+	if Save.data.get("last_secret_cast", "") == today:
+		_flash(sc["already"])
+		return
+	Save.data["last_secret_cast"] = today
+	Save.data["gold"] = int(Save.data["gold"]) + int(GameData.constants["secret_cast_gold"])
+	Save.write()
+	_flash(sc["found"])
+
+
+## Fish rising up the screen from below, turning as they go (style.css .rain-fish).
+func _fish_rain() -> void:
+	var kinds: Array = GameData.home["secret_cast"]["rain"]
+	for i in 24:
+		var f := Label.new()
+		f.text = kinds.pick_random()
+		f.add_theme_font_size_override("font_size", 16)
+		f.position = Vector2(randf_range(0.05, 0.9) * 320.0, 184)
+		f.pivot_offset = Vector2(8, 8)
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		f.modulate.a = 0.0
+		_ui.add_child(f)
+		var tw := create_tween()
+		tw.tween_interval(i * 0.09)
+		tw.tween_property(f, "modulate:a", 1.0, 0.0)
+		tw.tween_property(f, "position:y", -30.0, 2.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(f, "rotation_degrees", 200.0, 2.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(f, "modulate:a", 0.0, 2.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(f.queue_free)
+
+
+## A line at the top of the screen for a few seconds (the prototype's flash).
+func _flash(text: String) -> void:
+	if is_instance_valid(_flash_box):
+		_flash_box.queue_free()
+	_flash_box = PanelContainer.new()
+	var l := Label.new()
+	l.text = text
+	_flash_box.add_child(l)
+	_flash_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(_flash_box)
+	_flash_box.size = _flash_box.get_combined_minimum_size()
+	_flash_box.position = Vector2(160 - _flash_box.size.x / 2.0, 22).round()
+	var tw := _flash_box.create_tween()
+	tw.tween_interval(3.5)
+	tw.tween_property(_flash_box, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(_flash_box.queue_free)
 
 
 func show_earshell(on: bool) -> void:
@@ -122,6 +240,7 @@ func _process(delta: float) -> void:
 		_title_k = minf(1.0, _title_k + delta / 2.4)
 	else:
 		_title_k = maxf(0.0, _title_k - delta / 0.4)
+	_twinkle(delta)
 	_title.modulate.a = _title_k
 	_title.visible = _title_k > 0.0
 	_title.queue_redraw()
@@ -190,6 +309,15 @@ func poke(p: Vector2) -> void:
 		_moon_flash = _t
 		_bit("streak", p + Vector2(20, -22), 1.0)
 		Sfx.play("pokeChime")
+	elif _lily_at(p) >= 0:
+		main.lily_poked = main._t
+		Sfx.play("pokeDrop")
+		if randf() < 0.5:
+			_bit("leap", p, 1.2, Vector2(4, 0))
+			get_tree().create_timer(1.05).timeout.connect(func():
+				_bit("ring", p + Vector2(8, 0), 1.6)
+				_bit("ring", p + Vector2(8, 0), 1.6, Vector2.ZERO, 0.3)
+				Sfx.play("pokeDrop"))
 	elif p.y > 117.0 and p.x > 100.0:
 		_bit("ring", p, 1.6)
 		_bit("ring", p, 1.6, Vector2.ZERO, 0.3)
@@ -203,6 +331,15 @@ func poke(p: Vector2) -> void:
 		_bit("spark", p, 1.2)
 		_bit("vspark", p, 1.2)
 		Sfx.play("pokeChime")
+
+
+## Which lily pad is at `p` (within 3 px), -1 none.
+func _lily_at(p: Vector2) -> int:
+	for i in main.LILIES.size():
+		var l: Array = main.LILIES[i]
+		if Rect2(l[0], l[1], l[2], 3).grow(3).has_point(p):
+			return i
+	return -1
 
 
 var _angler_last := -1
@@ -439,7 +576,10 @@ func _drop_word() -> void:
 
 ## A letter typed while a word is on the water; true if it was taken.
 func type_char(ch: String) -> bool:
-	if _word == "" or not _free():
+	if not _free():
+		return false
+	if _word == "":
+		_secret_key(ch)
 		return false
 	if ch.to_lower() != _word[_word_at]:
 		Sfx.play("pokeWood")
@@ -495,6 +635,26 @@ func _tip() -> Vector2:
 	return _hand() + Vector2(13, -11)
 
 
+const LEAPER_PARTS := [["body", -2, -3, 6, 3], ["body", -1, -4, 4, 1], ["belly", -1, -1, 4, 1],
+	["fin", -4, -4, 2, 1], ["fin", -3, -3, 1, 1], ["fin", -4, -2, 2, 1], ["eye", 2, -3, 1, 1]]
+
+
+## The leaping fish at `k` (0..1) of its arc (style.css poke-leap, each half eased in and out): up `dx` and 10
+## px nose up, then down `dx` more and nose into the water, fading in and out at the ends; turned about the
+## middle of its body.
+func _draw_leaper(at: Vector2, dx: float, k: float) -> void:
+	var h := smoothstep(0.0, 1.0, k * 2.0) if k < 0.5 else smoothstep(0.0, 1.0, k * 2.0 - 1.0)
+	var off := Vector2(dx * h, -10.0 * h) if k < 0.5 else Vector2(dx + dx * h, -10.0 + 10.0 * h)
+	var rot := -40.0 * h if k < 0.5 else -40.0 - 50.0 * h
+	var a := minf(1.0, k / 0.1) if k < 0.9 else (1.0 - k) / 0.1
+	var mid := Vector2(0, -2)
+	var cols := {"body": Palette.LEAPER, "belly": Palette.LEAPER_BELLY, "fin": Palette.LEAPER_FIN, "eye": Palette.LEAPER_EYE}
+	_fx.draw_set_transform(at + off + mid, deg_to_rad(rot))
+	for part in LEAPER_PARTS:
+		_fx.draw_rect(Rect2(Vector2(part[1], part[2]) - mid, Vector2(part[3], part[4])), Color(cols[part[0]], a))
+	_fx.draw_set_transform(Vector2.ZERO)
+
+
 func _draw_fx() -> void:
 	var font: Font = main._theme.default_font
 	# The lantern turned up: a bigger, warmer glow and moths round it.
@@ -529,9 +689,15 @@ func _draw_fx() -> void:
 		var k: float = b["life"] / b["max"]
 		var p: Vector2 = b["p"] + b["move"] * k
 		match b["kind"]:
+			"leap":
+				_draw_leaper(b["p"], b["move"].x, k)
 			"ring":
-				var rx := 4.0 + 10.0 * k
-				_fx.draw_arc(p, rx, 0, TAU, 24, Color(0.85, 0.9, 1.0, 0.6 * (1.0 - k)), 1.0)
+				# A flat ring on the water, 4 by 1 grown from a third to 2.6 times, easing out (style.css poke-ring).
+				var g := lerpf(0.3, 2.6, 1.0 - pow(1.0 - k, 3.0))
+				var pts := PackedVector2Array()
+				for j in 25:
+					pts.append(p + Vector2(cos(j * TAU / 24.0) * 4.0 * g, sin(j * TAU / 24.0) * g))
+				_fx.draw_polyline(pts, Color(0.85, 0.9, 1.0, 0.9 * (1.0 - k)), 1.0)
 			"drop":
 				var y := -4.0 * sin(k * PI) * absf(b["move"].y) / 5.0 if b["move"].y < 0 else 0.0
 				_fx.draw_rect(Rect2((b["p"] + Vector2(b["move"].x * k, y)).round(), Vector2(1, 1)), Color(0.8, 0.9, 1.0, 1.0 - k))
@@ -659,6 +825,7 @@ func _build_ui() -> void:
 	ui.size = Vector2(320, 180)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(ui)
+	_ui = ui
 	_title = Control.new()
 	_title.size = Vector2(320, 80)
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -676,6 +843,34 @@ func _build_ui() -> void:
 		for dy in [3, 2, 1]:
 			_title.draw_string(title_font, Vector2(x, 52 + dy), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW)
 		_title.draw_string(title_font, Vector2(x, 52), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.INK)
+		# The band of moonlight: each letter lit gold as it passes, left to right (style.css title-shimmer).
+		if _shine >= 0.0:
+			var band := x - 20.0 + (w + 40.0) * ease(_shine, -2.0)
+			var fade := 1.0 if _shine < 0.9 else (1.0 - _shine) / 0.1
+			for i in word.length():
+				var cx := x + title_font.get_string_size(word.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+				var cw := title_font.get_string_size(word[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+				var k := clampf(1.0 - absf(cx + cw / 2.0 - band) / 16.0, 0.0, 1.0)
+				if k > 0.0:
+					# A soft gold glow round the lit letter, then the letter itself warmed (the prototype's drop-shadow).
+					for g in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+						_title.draw_char(title_font, Vector2(cx, 52) + g, word[i], size, Color(Palette.GOLD, 0.3 * k * fade))
+					_title.draw_char(title_font, Vector2(cx, 52), word[i], size, Color(Palette.GOLD.lerp(Palette.CREAM, k), 0.85 * k * fade))
+		# The sparkles: a little four-point star growing, turning and gone in a second (style.css title-twinkle).
+		for sp in _sparkles:
+			var t: float = sp["t"]
+			var g := t / 0.4 if t < 0.4 else 1.0 - (t - 0.4) / 0.6
+			var arm := roundi(g * 3.0)
+			if arm <= 0:
+				continue
+			var spot: Vector2 = sp["at"]
+			var at := (Vector2(x, 52 - size * 0.8) + Vector2(w, size * 0.9) * spot).round()
+			var col := Color(Palette.GOLD, 0.9 * g)
+			var core := 1 if arm > 1 else 0
+			_title.draw_rect(Rect2(at - Vector2(core, core), Vector2(1 + 2 * core, 1 + 2 * core)), Color(Palette.CREAM, 0.95 * g))
+			for d in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+				for k in range(1 + core, arm + 1):
+					_title.draw_rect(Rect2(at + d * k, Vector2(1, 1)), col)
 		var sub: String = GameData.home["tagline"]
 		var sw := sub_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 		for i in 4:
@@ -713,6 +908,7 @@ func _build_ui() -> void:
 	_call_btn.pressed.connect(func():
 		Sfx.play("click")
 		_call_btn.visible = false
+		_call_wanted = false
 		call_odile.emit())
 	ui.add_child(_call_btn)
 	_call_btn.size = _call_btn.get_combined_minimum_size() + Vector2(10, 4)

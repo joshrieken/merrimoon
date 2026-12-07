@@ -39,6 +39,8 @@ static func fresh() -> Dictionary:
 		"tutorial_done": false,
 		"calls": 0,
 		"practiced": false,
+		# The day ("YYYY-MM-DD") of the last secret cast ("cast" typed at home pays once a day).
+		"last_secret_cast": "",
 		# The spot fished last (its patches show on the lake).
 		"spot": 0,
 		"trips": 0,

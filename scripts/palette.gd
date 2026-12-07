@@ -96,6 +96,11 @@ const FIREFLY_GLOW := Color("d6ff6a")
 
 ## Cream: sparks and cream bits in the scenes.
 const CREAM := Color("fff3d6")
+## The small fish that leaps out of the lake (style.css .leaper-*).
+const LEAPER := Color("6fd8c4")
+const LEAPER_BELLY := Color("c8fff2")
+const LEAPER_FIN := Color("3fa898")
+const LEAPER_EYE := Color("0e1a2a")
 
 ## Wood: the plant pot and soil.
 const WOOD := Color("8a5a3a")

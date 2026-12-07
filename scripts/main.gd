@@ -403,6 +403,8 @@ const BUCKET_FOOT := Vector2(54, 112)
 const DROPS := [Vector2(-9, -10), Vector2(-3, -15), Vector2(4, -13), Vector2(9, -8)]
 const SPLASH := [Vector2(-7, -8), Vector2(-3, -11), Vector2(2, -12), Vector2(6, -9), Vector2(-10, -4), Vector2(10, -5)]
 const C_FLOWER := Palette.FLOWER
+## When the lilies were last poked (they bob a pixel down and back, style.css poke-bob), -1 never.
+var lily_poked := -1.0
 
 
 func _draw_lilies() -> void:
@@ -411,6 +413,9 @@ func _draw_lilies() -> void:
 		# A pixel up and down on a slow swell, each pad out of step; a little sideways drift with it.
 		var phase := _t * 0.9 + i * 2.1
 		var dy := 1.0 if sin(phase) > 0.35 else 0.0
+		var pk := (_t - lily_poked) / 0.8
+		if lily_poked >= 0.0 and pk > 0.1 and pk < 0.45:
+			dy += 1.0
 		var dx := roundf(sin(_t * 0.23 + i * 1.7) * 1.0)
 		var at := Vector2(l[0] + dx, l[1] + dy)
 		var w: int = l[2]

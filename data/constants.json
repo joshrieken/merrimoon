@@ -6,18 +6,18 @@
     "gale": {
       "chance": 0.02,
       "damage": 10,
-      "icon": "💨"
+      "icon": "\ud83d\udca8"
     },
     "mist": null,
     "rapids": {
       "chance": 0.02,
       "damage": 5,
-      "icon": "⚡"
+      "icon": "\u26a1"
     },
     "swell": {
       "chance": 0.01,
       "damage": 10,
-      "icon": "🌊"
+      "icon": "\ud83c\udf0a"
     }
   },
   "secret_cast_gold": 100,
