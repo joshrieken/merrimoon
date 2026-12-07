@@ -72,7 +72,8 @@ func bonus() -> Dictionary:
 
 
 ## The trip's result from the fight's report, applied to `save`: the score plus goals ([{text, met, new}]),
-## pace ({before, after}), opened (the next spot's name or "") and odile (her notes on how it went).
+## pace ({before, after}), opened (the next spot's name or ""), demo_end (the demo's last spot opened its
+## first star), demo_done (every star at the demo's spots, as of this trip) and odile (her notes on how it went).
 func finish(save: Dictionary, report: Dictionary) -> Dictionary:
 	var catches := landed.duplicate()
 	var score := Rules.score_trip(bite_spot, report, catches)
@@ -93,6 +94,7 @@ func finish(save: Dictionary, report: Dictionary) -> Dictionary:
 			save["collection"].append(name)
 
 	# Goals: met now or before; the next spot opens with the first star here.
+	var mastered_before := Rules.demo_mastered(save["stars"])
 	var had: Array = save["stars"].get(key, []).map(func(i): return int(i))
 	var goals := []
 	var now := []
@@ -106,6 +108,10 @@ func finish(save: Dictionary, report: Dictionary) -> Dictionary:
 		save["stars"][key] = now
 	var next := Rules.next_on_path(spot)
 	var opened: String = next["name"] if not next.is_empty() and had.is_empty() and not now.is_empty() else ""
+	# In the demo, the spot past its last one doesn't open: the report says the demo ends there instead.
+	var demo_end := opened != "" and not Rules.in_build(next)
+	if demo_end:
+		opened = ""
 	if opened != "" and int(next["id"]) == 9 and int(save["upgrades"].get("anchor", 0)) == 0:
 		save["upgrades"]["anchor"] = 1
 
@@ -138,6 +144,9 @@ func finish(save: Dictionary, report: Dictionary) -> Dictionary:
 	score["goals"] = goals
 	score["pace"] = {"before": pace, "after": after}
 	score["opened"] = opened
+	score["demo_end"] = demo_end
+	# This trip met the last goal at the demo's spots: the report shows the demo's ending over it, once.
+	score["demo_done"] = int(GameData.constants.get("demo_path", 0)) > 0 and not mastered_before and Rules.demo_mastered(save["stars"])
 	score["odile"] = odile
 	score["catch_list"] = catches
 	return score

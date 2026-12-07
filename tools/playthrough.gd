@@ -1,6 +1,7 @@
 extends SceneTree
 ## Plays a first trip by itself and saves frames along the way: OUT=/dir/ Godot --path . --disable-vsync
-## --always-on-top -s tools/playthrough.gd (needs a window; macOS skips drawing a hidden one). Uses its own save.
+## --always-on-top -s tools/playthrough.gd (needs a window; macOS skips drawing a hidden one). Uses its own save;
+## SPOT=<id> plays at another spot.
 var OUT := OS.get_environment("OUT") if OS.has_environment("OUT") else "user://play/"
 var main
 
@@ -33,6 +34,10 @@ func _initialize() -> void:
 	save.data["opened"] = true
 	save.data["tutorial_done"] = true
 	save.data["notes_seen"].append("hello")
+	# SPOT=7 plays at that spot (a star at the one before is given, so it's open).
+	if OS.get_environment("SPOT") != "":
+		save.data["spot"] = int(OS.get_environment("SPOT"))
+		save.data["stars"] = {"0": [0]}
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await wait(0.6)

@@ -751,7 +751,9 @@ func _show_report(score: Dictionary) -> void:
 		var col := C_GOLD if g["new"] else ("eeebff" if g["met"] else "6e68a0")
 		box.add_child(_label("%s %s%s" % [mark, g["text"], "  new!" if g["new"] else ""], 10, col))
 	if score["opened"] != "":
-		box.add_child(_label("%s is open on the chart." % score["opened"], 10, C_GOLD))
+		box.add_child(_label("%s is open." % score["opened"], 10, C_GOLD))
+	if score.get("demo_end", false):
+		box.add_child(_label("That's the end of the demo. More of Stillglass is on the way!", 10, C_GOLD))
 	for n in score["odile"]:
 		var r := RichTextLabel.new()
 		r.bbcode_enabled = true
@@ -768,6 +770,8 @@ func _show_report(score: Dictionary) -> void:
 	_report.reset_size()
 	await get_tree().process_frame
 	_report.position = ((Vector2(320, 180) - _report.size) / 2.0).round()
+	if score.get("demo_done", false):
+		_demo_done()
 	back.grab_focus()
 
 
@@ -784,6 +788,36 @@ func _leave_trip() -> void:
 	angler.stand()
 	angler.walk_to(Angler.HOME_X)
 	_show_patches()
+
+
+## The demo's ending, over the report (the prototype's TripLive #demo-done): every star at its spots is yours.
+func _demo_done() -> void:
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(220, 0)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	card.add_child(v)
+	var head := _label("That's the demo", 16, C_GOLD)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(head)
+	for t in ["Every star at Stillglass Lake and the Reedbed is yours. That's all there is to fish in the demo.",
+			"Thanks for playing! The full game is in the works, with the rest of the lake and the worlds past it."]:
+		var l := _label(t, 10, "eeebff")
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(210, 0)
+		v.add_child(l)
+	var keep := Button.new()
+	keep.text = "Keep fishing"
+	keep.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	keep.pressed.connect(func():
+		Sfx.play("click")
+		card.queue_free())
+	v.add_child(keep)
+	_ui.add_child(card)
+	card.reset_size()
+	await get_tree().process_frame
+	card.position = ((Vector2(320, 180) - card.size) / 2.0).round()
+	keep.grab_focus()
 
 
 func _close_report() -> void:

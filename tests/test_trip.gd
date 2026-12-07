@@ -187,3 +187,39 @@ func test_the_opening_eases_as_the_prototype():
 	assert_almost_eq(Opening._ease(0.25), 0.125, 0.0001)
 	assert_almost_eq(Opening._ease(0.75), 0.875, 0.0001)
 	assert_almost_eq(Opening._ease(1.0), 1.0, 0.0001)
+
+
+func test_the_demo_keeps_to_two_spots_and_ends_when_their_stars_are_won():
+	assert_true(Rules.in_build(GameData.spot(0)))
+	assert_true(Rules.in_build(GameData.spot(7)))
+	assert_false(Rules.in_build(GameData.spot(8)), "Lantern Shallows waits for the full game")
+	assert_false(Rules.in_build(GameData.spot(1)), "so do the side spots")
+	var save := Save.fresh()
+	save["stars"] = {"0": [0, 1, 2], "7": [1, 2]}
+	assert_false(Rules.demo_mastered(save["stars"]))
+	var t := Trip.begin(save, 7, "p1", 30, first(), zero_int(), half())
+	var words := t.passage.split(" ")
+	var report := {"cleared": true, "snaps": 0, "keys": t.passage.length(), "errors": 0, "ms": 30000,
+		"flow": 0, "words": clean_words(words.size())}
+	for b in t.bites.size():
+		t.land(b, clean_words(int(t.bites[b]["len"])))
+	var score := t.finish(save, report)
+	assert_true(score["goals"][0]["met"], "two fish landed")
+	assert_true(score["demo_done"], "the last star at the demo's spots ends it")
+	assert_false(score["demo_end"], "Lantern Shallows had already been reached by its first star")
+	assert_true(Rules.demo_mastered(save["stars"]))
+	var again := Trip.begin(save, 7, "p1", 30, first(), zero_int(), half())
+	for b in again.bites.size():
+		again.land(b, clean_words(int(again.bites[b]["len"])))
+	assert_false(again.finish(save, report)["demo_done"], "only once")
+
+
+func test_the_first_star_at_the_demos_last_spot_says_the_demo_ends_there():
+	var save := Save.fresh()
+	save["stars"] = {"0": [0]}
+	var t := Trip.begin(save, 7, "p1", 30, first(), zero_int(), half())
+	var report := {"cleared": true, "snaps": 0, "keys": t.passage.length(), "errors": 0, "ms": 30000,
+		"flow": 0, "words": clean_words(t.passage.split(" ").size())}
+	var score := t.finish(save, report)
+	assert_eq(score["opened"], "", "nothing opens past the demo")
+	assert_true(score["demo_end"])

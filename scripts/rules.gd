@@ -505,3 +505,11 @@ static func difficulty(spot: Dictionary) -> int:
 static func map_spots() -> Array:
 	var side := GameData.spots.filter(func(s): return s["path"] == null)
 	return GameData.path() + side
+
+
+## Every goal met at every spot the demo has (Game.demo_mastered?).
+static func demo_mastered(stars: Dictionary) -> bool:
+	for s in GameData.path():
+		if in_build(s) and stars.get(str(int(s["id"])), []).size() < s["goals"].size():
+			return false
+	return true
