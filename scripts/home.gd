@@ -304,14 +304,20 @@ func _later(secs: float, f: Callable) -> void:
 	get_tree().create_timer(secs).timeout.connect(f)
 
 
-## The angler, poked: a hop, a nod, a look round, or a moment with a "hm" mark; never the same twice running.
+## The angler, poked: a hop, a nod, a look round, or a moment with the hands clasped; never the same twice running.
 func _poke_angler() -> void:
 	var angler: Angler = main.angler
-	var i := randi() % 3
+	var i := randi() % 4
 	if i == _angler_last:
-		i = (i + 1) % 3
+		i = (i + 1) % 4
 	_angler_last = i
-	angler.react(["hop", "nod", "lookup"][i])
+	if i == 3:
+		# Standing about a moment with the hands clasped, a "!" over the hood.
+		angler.move("clasped", 1.8)
+		angler.rx_mark = "bang"
+		get_tree().create_timer(1.2).timeout.connect(func(): angler.rx_mark = "")
+	else:
+		angler.react(["hop", "nod", "lookup"][i])
 	get_tree().create_timer(1.4).timeout.connect(func(): if main.home_free(): angler.unreact())
 	Sfx.play("pokeHey")
 
