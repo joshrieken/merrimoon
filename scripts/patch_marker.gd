@@ -1,0 +1,44 @@
+class_name PatchMarker
+extends Node2D
+## A shimmering patch on the water: a soft glow, rings and glints, brighter when picked. Click or tap it to pick
+## it (the main scene also moves between patches with the arrows or a stick).
+
+var n := 0
+var selected := false
+var locked := false
+var main: Node
+var _t := randf() * 10.0
+
+
+func _process(delta: float) -> void:
+	_t += delta
+
+
+func _draw() -> void:
+	var pulse := 0.5 + 0.5 * sin(_t * 2.4)
+	var a := 0.35 if locked else 0.6
+	if selected:
+		a = 0.95
+	var glow := Color(0.62, 0.96, 0.84, (0.10 + 0.08 * pulse) * a)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.35))
+	draw_circle(Vector2.ZERO, 16, glow)
+	draw_circle(Vector2.ZERO, 9, Color(glow, glow.a * 1.6))
+	var ring := 6.0 + fmod(_t * 6.0, 12.0)
+	draw_arc(Vector2.ZERO, ring, 0, TAU, 24, Color(0.85, 0.95, 1.0, (1.0 - ring / 18.0) * 0.5 * a), 1.0)
+	if selected:
+		draw_arc(Vector2.ZERO, 18, 0, TAU, 32, Color(1.0, 0.85, 0.54, 0.9), 1.0)
+	draw_set_transform(Vector2.ZERO)
+	for i in 4:
+		var phase := _t * 1.7 + i * 1.9
+		if sin(phase) > 0.4:
+			var gx: float = round(cos(i * 2.3 + floor(phase / TAU)) * 10.0)
+			var gy: float = round(sin(i * 1.7) * 2.0)
+			draw_rect(Rect2(Vector2(gx, gy), Vector2(1, 1)), Color(1, 1, 1, 0.8 * a))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var d := get_local_mouse_position()
+		if (d.x / 18.0) ** 2 + (d.y / 7.0) ** 2 <= 1.0:
+			get_viewport().set_input_as_handled()
+			main.pick_patch(n)

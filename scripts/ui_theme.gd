@@ -1,0 +1,36 @@
+class_name UiTheme
+## The look of panels, buttons and text over the lake: the prototype's colors (style.css), Pixelify Sans.
+
+const WIN := Color(0.086, 0.075, 0.18, 0.94)
+const WIN_2 := Color("2a2552")
+const FRAME := Color("cdc8f2")
+const GOLD := Color("ffd98a")
+const ON_WIN := Color("eeebff")
+
+
+static func make() -> Theme:
+	var t := Theme.new()
+	t.default_font = load("res://fonts/pixelify-sans-latin-400-normal.woff2")
+	t.default_font_size = 8
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = WIN
+	panel.border_color = Color(FRAME, 0.6)
+	panel.set_border_width_all(1)
+	panel.set_content_margin_all(4)
+	t.set_stylebox("panel", "PanelContainer", panel)
+	for s in ["normal", "hover", "pressed", "focus"]:
+		var b := StyleBoxFlat.new()
+		b.bg_color = WIN_2 if s == "normal" else Color("3a2a7a")
+		b.border_color = GOLD if s == "focus" or s == "hover" else Color(FRAME, 0.5)
+		b.set_border_width_all(1)
+		b.content_margin_left = 6
+		b.content_margin_right = 6
+		b.content_margin_top = 1
+		b.content_margin_bottom = 1
+		t.set_stylebox(s, "Button", b)
+	t.set_color("font_color", "Button", ON_WIN)
+	t.set_color("font_hover_color", "Button", GOLD)
+	t.set_color("font_focus_color", "Button", GOLD)
+	t.set_font_size("font_size", "Button", 8)
+	t.set_color("default_color", "RichTextLabel", ON_WIN)
+	return t

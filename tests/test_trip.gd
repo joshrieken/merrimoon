@@ -109,3 +109,8 @@ func test_the_save_writes_and_reads_back():
 	Save.reset()
 	Save.path = "user://save.json"
 	Save.load_save()
+
+
+func test_odile_markup_keeps_the_emoji_and_marks_emphasis():
+	assert_eq(Odile.markup("{calm 🤫} Type *at an even pace*."), "🤫 Type [color=#ffd98a]at an even pace[/color].")
+	assert_eq(Odile.markup("{🍪} keep the _underlined words_"), "🍪 keep the [u]underlined words[/u]")

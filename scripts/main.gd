@@ -1,22 +1,73 @@
 extends Node2D
-## Stillglass Lake at night, as layers rendered from the web prototype's scene (art/stillglass, AI draft per
-## docs/PROVENANCE.md), stacked back to front. The stars twinkle, the moon's path on the water shimmers and the
-## fireflies drift, each on a slow loop.
+## Stillglass Lake: the scene (layers rendered from the prototype, art/stillglass), the patches on the water,
+## and a trip from cast to report. One screen for the slice (docs/PORT.md); it moves into its own scenes as
+## the game grows.
+##
+## States: PICK (choose a patch: arrows/stick or click), CARD (its fish and Cast), TRIP (Odile's notes, then
+## typing the passage), REPORT (the result; any confirm goes back to the water). Keys type only in TRIP.
+
+enum State { PICK, CARD, CASTING, TRIP, LANDING, REPORT }
 
 const LAYERS := ["back", "stars", "shimmer", "ark", "fireflies", "pier", "angler"]
+const SPOT_ID := 0
+const ROD_TIP := Vector2(84, 80)
+const PATCH_Y := 131.0
+const C_REST := "d4d0f4"
+const C_DONE := "5e5890"
+const C_GOLD := "ffd98a"
+const C_INK := "05040f"
+const C_BAD := "9a3a6a"
+const C_BLUE := "8ea2ff"
+
+var state := State.PICK
+var spot: Dictionary
+var patch_list: Array = []
+var selected := 0
+var trip: Trip
+var fight: Fight
+var bob := Vector2(150, 132)
+var bob_dip := 0.0
+var line_out := false
+var notes_queue: Array = []
+var guiding := false
+var slip_ms := -1
+var tick_left := 0.0
 
 var _layer := {}
 var _t := 0.0
+var _theme: Theme
+var _ui: Control
+var _patches_root: Node2D
+var _line: Node2D
+var _note_up := false
+var _card: PanelContainer
+var _hint: Label
+var _passage_box: PanelContainer
+var _passage: RichTextLabel
+var _tension: ProgressBar
+var _spares: Label
+var _tip: PanelContainer
+var _tip_text: RichTextLabel
+var _report: PanelContainer
 
 
 func _ready() -> void:
+	spot = GameData.spot(SPOT_ID)
 	for name in LAYERS:
 		var s := Sprite2D.new()
-		s.name = name.capitalize()
 		s.texture = load("res://art/stillglass/%s.png" % name)
 		s.centered = false
 		add_child(s)
 		_layer[name] = s
+	_patches_root = Node2D.new()
+	add_child(_patches_root)
+	move_child(_patches_root, LAYERS.find("pier"))
+	# The line and bobber, above the pier and the angler.
+	_line = Node2D.new()
+	_line.draw.connect(_draw_line)
+	add_child(_line)
+	_build_ui()
+	_show_patches()
 
 
 func _process(delta: float) -> void:
@@ -25,3 +76,428 @@ func _process(delta: float) -> void:
 	_layer["shimmer"].modulate.a = 0.7 + 0.3 * sin(_t * 2.1)
 	_layer["fireflies"].position = Vector2(round(sin(_t * 0.4) * 2.0), round(sin(_t * 0.7) * 1.0))
 	_layer["ark"].position.y = round(sin(_t * 0.5) * 1.0)
+	for m in _patches_root.get_children():
+		m.queue_redraw()
+	if fight and fight.active:
+		tick_left += delta * 1000.0
+		while tick_left >= Fight.TICK_MS and fight and fight.active:
+			tick_left -= Fight.TICK_MS
+			fight.tick(Time.get_ticks_msec())
+		_paint_tension()
+	bob_dip = move_toward(bob_dip, 0.0, delta * 6.0)
+	_line.queue_redraw()
+
+
+# --- drawing the line and the bobber ------------------------------------------------------------------
+
+
+func _draw_line() -> void:
+	if not line_out:
+		return
+	var at := bob + Vector2(0, round(bob_dip * 2.0))
+	var sag := (ROD_TIP + at) / 2.0 + Vector2(0, 6 - (fight.tension / 20.0 if fight else 0.0))
+	var pts := PackedVector2Array()
+	for i in 9:
+		var t := i / 8.0
+		pts.append(ROD_TIP.lerp(sag, t).lerp(sag.lerp(at, t), t))
+	_line.draw_polyline(pts, Color(0.85, 0.83, 0.95, 0.55), 1.0)
+	_line.draw_rect(Rect2(at + Vector2(-1, -2), Vector2(2, 2)), Color("ff7a8a"))
+	_line.draw_rect(Rect2(at + Vector2(-1, 0), Vector2(2, 1)), Color("eeebff"))
+
+
+# --- the patches --------------------------------------------------------------------------------------
+
+
+func _show_patches() -> void:
+	state = State.PICK
+	for c in _patches_root.get_children():
+		c.queue_free()
+	patch_list = Rules.patches(spot)
+	var lo := 108.0
+	var hi := 250.0
+	for i in patch_list.size():
+		var m := PatchMarker.new()
+		var x := lo + (hi - lo) * ((i + 0.5) / patch_list.size())
+		m.position = Vector2(round(x), PATCH_Y + i * 5)
+		m.n = i
+		m.locked = not Rules.patch_open(patch_list[i], Save.data["upgrades"])
+		m.main = self
+		_patches_root.add_child(m)
+	selected = clampi(selected, 0, patch_list.size() - 1)
+	_mark_selected()
+	_hint.visible = true
+	_card.visible = false
+
+
+func _mark_selected() -> void:
+	for m in _patches_root.get_children():
+		m.selected = m.n == selected
+
+
+func pick_patch(i: int) -> void:
+	if state != State.PICK and state != State.CARD:
+		return
+	selected = i
+	state = State.CARD
+	_hint.visible = false
+	_fill_card()
+	_mark_selected()
+
+
+func _fill_card() -> void:
+	var p: Dictionary = patch_list[selected]
+	var box: VBoxContainer = _card.get_child(0)
+	for c in box.get_children():
+		c.queue_free()
+	box.add_child(_label(p["name"], 8, C_GOLD))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	for name in Rules.patch_fish(p):
+		var caught: bool = name in Save.data["collection"]
+		var l := _label(GameData.fish[name]["icon"] if caught else "?", 9, "eeebff" if caught else "6e68a0")
+		l.tooltip_text = name if caught else "Not caught yet"
+		row.add_child(l)
+	box.add_child(row)
+	if Rules.patch_open(p, Save.data["upgrades"]):
+		var cast := Button.new()
+		cast.text = "Cast"
+		cast.pressed.connect(_cast)
+		box.add_child(cast)
+		cast.call_deferred("grab_focus")
+	else:
+		box.add_child(_label(Rules.patch_needs(p), 6, "b6b0dc"))
+	var m: Node2D = _patches_root.get_child(selected)
+	_card.visible = true
+	_card.reset_size()
+	await get_tree().process_frame
+	var size := _card.size
+	_card.position = Vector2(clampf(m.position.x - size.x / 2.0, 4, 316 - size.x), m.position.y - size.y - 8)
+
+
+func _unpick() -> void:
+	state = State.PICK
+	_card.visible = false
+	_hint.visible = true
+	_mark_selected()
+
+
+# --- a trip -------------------------------------------------------------------------------------------
+
+
+func _cast() -> void:
+	var p: Dictionary = patch_list[selected]
+	trip = Trip.begin(Save.data, SPOT_ID, p["id"], Save.pace())
+	if trip == null:
+		return
+	state = State.CASTING
+	_card.visible = false
+	_hint.visible = false
+	var target: Vector2 = _patches_root.get_child(selected).position + Vector2(0, 1)
+	bob = ROD_TIP
+	line_out = true
+	var tw := create_tween()
+	tw.tween_method(func(t: float): bob = ROD_TIP.lerp(target, t) + Vector2(0, -sin(t * PI) * 24), 0.0, 1.0, 0.7)
+	tw.tween_callback(_begin_trip)
+
+
+func _begin_trip() -> void:
+	bob_dip = 1.5
+	fight = Fight.new(trip.passage, trip.params, trip.bites)
+	fight.fight_started.connect(_on_bite)
+	fight.fight_won.connect(_on_fight_won)
+	fight.snapped.connect(_on_snap)
+	fight.slipped.connect(func(): slip_ms = Time.get_ticks_msec())
+	fight.finished.connect(_on_finished)
+	state = State.TRIP
+	_passage_box.visible = true
+	_spares.visible = trip.params["snap"] != false
+	notes_queue = []
+	for k in ["start", "bite"]:
+		if trip.notes.has(k):
+			notes_queue.append(trip.notes[k])
+	guiding = int(Save.data["trips"]) == 0
+	_next_note()
+	_paint_passage()
+	_paint_tension()
+
+
+func _next_note() -> void:
+	_note_up = not notes_queue.is_empty()
+	if notes_queue.is_empty():
+		_tip.visible = guiding
+		if guiding:
+			_tip_text.text = "[center]Type the [color=#%s]glowing letter[/color] to reel. Keep going, word by word.[/center]" % C_GOLD
+		return
+	_tip.visible = true
+	_tip_text.text = "[color=#%s]Odile[/color]  %s\n[color=#6e68a0]Press any key[/color]" % [C_GOLD, Odile.markup(notes_queue.pop_front())]
+
+
+func _input(event: InputEvent) -> void:
+	if state != State.TRIP or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	get_viewport().set_input_as_handled()
+	if _note_up:
+		_next_note()
+		return
+	var code: int = event.unicode
+	if code < 32:
+		return
+	var now := Time.get_ticks_msec()
+	if not fight.active and not fight.done:
+		fight.start(now)
+		tick_left = 0.0
+	fight.type_char(char(code), now)
+	if guiding and fight.index >= 4:
+		guiding = false
+		_tip.visible = false
+	_paint_passage()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	match state:
+		State.PICK:
+			if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
+				var d := -1 if event.is_action_pressed("ui_left") else 1
+				selected = clampi(selected + d, 0, patch_list.size() - 1)
+				pick_patch(selected)
+			elif event.is_action_pressed("ui_accept"):
+				pick_patch(selected)
+		State.CARD:
+			if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
+				var d := -1 if event.is_action_pressed("ui_left") else 1
+				pick_patch(clampi(selected + d, 0, patch_list.size() - 1))
+			elif event.is_action_pressed("ui_cancel"):
+				_unpick()
+
+
+func _on_bite(_b: Dictionary) -> void:
+	bob_dip = 2.0
+	_paint_passage()
+
+
+func _on_fight_won(i: int, words: Array) -> void:
+	var fish := trip.land(i, words)
+	_float_fish(fish)
+	_paint_passage()
+
+
+func _on_snap(left: int) -> void:
+	_float_text("Snap! %d spare%s left" % [left, "" if left == 1 else "s"], "ff9ec0")
+	_paint_passage()
+
+
+func _on_finished(report: Dictionary) -> void:
+	state = State.LANDING
+	var extra := {}
+	if report["cleared"]:
+		extra = trip.bonus()
+		if not extra.is_empty():
+			_float_fish(extra)
+	var score := trip.finish(Save.data, report)
+	Save.write()
+	await get_tree().create_timer(1.4 if extra.is_empty() else 2.2).timeout
+	line_out = false
+	_passage_box.visible = false
+	_tip.visible = false
+	_show_report(score)
+
+
+func _float_fish(fish: Dictionary) -> void:
+	bob_dip = 2.5
+	_float_text("%s %s, %s lb" % [fish["icon"], fish["name"], str(fish["lb"])], C_GOLD)
+
+
+func _float_text(text: String, color: String) -> void:
+	var l := _label(text, 7, color)
+	_ui.add_child(l)
+	l.reset_size()
+	l.position = Vector2(clampf(bob.x - l.size.x / 2.0, 2, 318 - l.size.x), bob.y - 22)
+	var tw := create_tween()
+	tw.tween_property(l, "position:y", l.position.y - 14, 1.6)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.6).set_delay(0.6)
+	tw.tween_callback(l.queue_free)
+
+
+# --- painting the trip --------------------------------------------------------------------------------
+
+
+func _paint_passage() -> void:
+	if not fight:
+		return
+	var text := fight.text
+	var fight_from := -1
+	var fight_to := -1
+	if not fight.fight.is_empty():
+		var words := text.split(" ")
+		var start := 0
+		for w in int(fight.fight["at"]):
+			start += words[w].length() + 1
+		var end := start
+		for w in range(int(fight.fight["at"]), int(fight.fight["at"]) + int(fight.fight["len"])):
+			end += words[w].length() + 1
+		fight_from = start
+		fight_to = end - 1
+	var slip := slip_ms >= 0 and Time.get_ticks_msec() - slip_ms < 400
+	var out := ""
+	for i in text.length():
+		var ch := text[i].replace("[", "[lb]")
+		var c := C_DONE if i < fight.index else C_REST
+		var piece := "[color=#%s]%s[/color]" % [c, ch]
+		if i == fight.index:
+			piece = "[bgcolor=#%s][color=#%s]%s[/color][/bgcolor]" % [C_BAD if slip else C_GOLD, "f4f4f4" if slip else C_INK, ch if ch != " " else " "]
+		if i >= fight_from and i < fight_to:
+			piece = "[u]%s[/u]" % piece
+		out += piece
+	_passage.text = out
+	if fight.locked():
+		_passage_box.modulate = Color(1, 0.8, 0.85)
+	else:
+		_passage_box.modulate = Color.WHITE
+
+
+func _paint_tension() -> void:
+	if not fight:
+		return
+	_tension.value = fight.tension
+	var hot := fight.tension >= 70
+	var fill: StyleBoxFlat = _tension.get_theme_stylebox("fill")
+	fill.bg_color = Color("ff9ec0") if hot else Color(C_BLUE)
+	if trip.params["snap"] != false:
+		var left := maxi(0, int(trip.params["snaps"]) - fight.snaps)
+		_spares.text = "Spares " + "|".repeat(left)
+	if slip_ms >= 0 and Time.get_ticks_msec() - slip_ms >= 400:
+		slip_ms = -1
+		_paint_passage()
+
+
+# --- the report ---------------------------------------------------------------------------------------
+
+
+func _show_report(score: Dictionary) -> void:
+	state = State.REPORT
+	var box: VBoxContainer = _report.get_child(0)
+	for c in box.get_children():
+		c.queue_free()
+	box.add_child(_label("Passage cleared" if score["cleared"] else "Out of line", 10, C_GOLD))
+	var catches: Array = score["catch_list"]
+	if catches.is_empty():
+		box.add_child(_label("Nothing in the bucket this time.", 7, "b6b0dc"))
+	for c in catches:
+		box.add_child(_label("%s %s  %s lb" % [c["icon"], c["name"], str(c["lb"])], 7, "eeebff"))
+	box.add_child(_label("%d WPM   %d%% accuracy" % [score["wpm"], score["accuracy"]], 7, "b6b0dc"))
+	for l in score["lines"]:
+		if int(l[1]) > 0:
+			box.add_child(_label("%s  +%d XP" % [l[0], int(l[1])], 6, "9ef5d6"))
+	for g in score["goals"]:
+		var mark := "[x]" if g["met"] else "[ ]"
+		var col := C_GOLD if g["new"] else ("eeebff" if g["met"] else "6e68a0")
+		box.add_child(_label("%s %s%s" % [mark, g["text"], "  new!" if g["new"] else ""], 6, col))
+	if score["opened"] != "":
+		box.add_child(_label("%s is open on the chart." % score["opened"], 6, C_GOLD))
+	for n in score["odile"]:
+		var r := RichTextLabel.new()
+		r.bbcode_enabled = true
+		r.fit_content = true
+		r.custom_minimum_size = Vector2(200, 0)
+		r.add_theme_font_size_override("normal_font_size", 6)
+		r.text = "[color=#%s]Odile[/color]  %s" % [C_GOLD, Odile.markup(n)]
+		box.add_child(r)
+	var back := Button.new()
+	back.text = "Back to the water"
+	back.pressed.connect(_close_report)
+	box.add_child(back)
+	_report.visible = true
+	_report.reset_size()
+	await get_tree().process_frame
+	_report.position = ((Vector2(320, 180) - _report.size) / 2.0).round()
+	back.grab_focus()
+
+
+func _close_report() -> void:
+	_report.visible = false
+	fight = null
+	trip = null
+	_show_patches()
+
+
+# --- building the UI ----------------------------------------------------------------------------------
+
+
+func _build_ui() -> void:
+	_theme = UiTheme.make()
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_ui = Control.new()
+	_ui.theme = _theme
+	_ui.size = Vector2(320, 180)
+	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_ui)
+
+	_hint = _label("Pick a shimmer on the water to cast there.", 7, "eeebff")
+	_hint.position = Vector2(0, 166)
+	_hint.size = Vector2(320, 10)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ui.add_child(_hint)
+
+	_card = PanelContainer.new()
+	_card.add_child(VBoxContainer.new())
+	_card.visible = false
+	_ui.add_child(_card)
+
+	_passage_box = PanelContainer.new()
+	_passage_box.position = Vector2(8, 6)
+	_passage_box.custom_minimum_size = Vector2(304, 0)
+	var pv := VBoxContainer.new()
+	_passage_box.add_child(pv)
+	_passage = RichTextLabel.new()
+	_passage.bbcode_enabled = true
+	_passage.fit_content = true
+	_passage.scroll_active = false
+	_passage.custom_minimum_size = Vector2(296, 0)
+	_passage.add_theme_font_override("normal_font", load("res://fonts/vt323-latin-400-normal.woff2"))
+	_passage.add_theme_font_size_override("normal_font_size", 11)
+	pv.add_child(_passage)
+	var row := HBoxContainer.new()
+	_tension = ProgressBar.new()
+	_tension.show_percentage = false
+	_tension.custom_minimum_size = Vector2(120, 4)
+	_tension.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("2a2552")
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(C_BLUE)
+	_tension.add_theme_stylebox_override("background", bg)
+	_tension.add_theme_stylebox_override("fill", fill)
+	row.add_child(_label("Line", 6, "b6b0dc"))
+	row.add_child(_tension)
+	_spares = _label("", 6, "b6b0dc")
+	row.add_child(_spares)
+	pv.add_child(row)
+	_passage_box.visible = false
+	_ui.add_child(_passage_box)
+
+	_tip = PanelContainer.new()
+	_tip.position = Vector2(40, 140)
+	_tip.custom_minimum_size = Vector2(240, 0)
+	_tip_text = RichTextLabel.new()
+	_tip_text.bbcode_enabled = true
+	_tip_text.fit_content = true
+	_tip_text.add_theme_font_size_override("normal_font_size", 7)
+	_tip.add_child(_tip_text)
+	_tip.visible = false
+	_ui.add_child(_tip)
+
+	_report = PanelContainer.new()
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 1)
+	_report.add_child(rv)
+	_report.visible = false
+	_ui.add_child(_report)
+
+
+func _label(text: String, size: int, color: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", Color(color))
+	return l

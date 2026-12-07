@@ -1,0 +1,60 @@
+extends SceneTree
+## Plays a first trip by itself and saves frames along the way: OUT=/dir/ Godot --path . --disable-vsync
+## --always-on-top -s tools/playthrough.gd (needs a window; macOS skips drawing a hidden one). Uses its own save.
+var OUT := OS.get_environment("OUT") if OS.has_environment("OUT") else "user://play/"
+var main
+
+func shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(OUT + name + ".png")
+
+func key(ch: String) -> void:
+	var e := InputEventKey.new()
+	e.pressed = true
+	e.unicode = ch.unicode_at(0)
+	e.keycode = KEY_A
+	root.push_input(e)
+	var u := InputEventKey.new()
+	u.pressed = false
+	u.keycode = KEY_A
+	root.push_input(u)
+
+func wait(s: float) -> void:
+	await create_timer(s).timeout
+
+func _initialize() -> void:
+	create_timer(60).timeout.connect(quit)
+	await process_frame
+	var save = root.get_node_or_null("Save")
+	save.path = "user://play_save.json"
+	save.reset()
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	await wait(0.6)
+	await shot("1_pick")
+	main.pick_patch(1)
+	await wait(0.3)
+	await shot("2_card")
+	main._cast()
+	await wait(1.2)
+	await shot("3_note")
+	while main._note_up:
+		key("x")
+		await wait(0.1)
+	await shot("4_guide")
+	var text: String = main.fight.text
+	for i in text.length():
+		if i == 12:
+			key("#")
+		key(text[i])
+		await wait(0.12)
+		if i == 30:
+			await shot("5_typing")
+		if main.fight and not main.fight.fight.is_empty() and not FileAccess.file_exists(OUT + "6_fight.png"):
+			await shot("6_fight")
+	print("end: index=", main.fight.index if main.fight else -1, " len=", text.length(), " keys=", main.fight.keys if main.fight else -1, " errors=", main.fight.errors if main.fight else -1, " state=", main.state)
+	await wait(4.0)
+	print("after wait: state=", main.state, " report visible=", main._report.visible, " passage visible=", main._passage_box.visible)
+	await shot("7_report")
+	root.get_node("Save").reset()
+	quit()
