@@ -4,6 +4,11 @@ extends ScreenWindow
 ## angler's level; Sell one, or Sell everything for the lot.
 
 
+## Rows by fish, to bump one whose count went down or sink those sold out (inventory_live.ex: Bump, sink).
+var _rows := {}
+var _bump_fish := ""
+
+
 func _init() -> void:
 	super("Bag")
 
@@ -25,6 +30,7 @@ func build() -> void:
 	bar.add_child(all)
 	body.add_child(bar)
 	var level := int(Save.data["level"])
+	_rows.clear()
 	for f in fish:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 5)
@@ -38,12 +44,28 @@ func build() -> void:
 		one.pressed.connect(_sell.bind(f))
 		row.add_child(one)
 		body.add_child(row)
+		_rows[f] = row
+		if f == _bump_fish:
+			bump.call_deferred(row)
+	_bump_fish = ""
 
 
 func _sell(what: String) -> void:
-	if Purse.sell(Save.data, what) > 0:
-		Save.write()
+	var inv: Dictionary = Save.data["inventory"]
+	var gone: Array = inv.keys() if what == "" else ([what] if int(inv.get(what, 0)) <= 1 else [])
+	if Purse.sell(Save.data, what) <= 0:
+		return
+	Save.write()
+	if gone.is_empty():
+		_bump_fish = what
 		refresh()
+		return
+	# Sold out: the row fades and sinks away (0.25 s), then the bag is rebuilt.
+	var tw := create_tween().set_parallel(true)
+	for f in gone:
+		if _rows.has(f):
+			tw.tween_property(_rows[f], "modulate:a", 0.0, 0.25).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_callback(refresh)
 
 
 ## The prototype's rarity colors (style.css .fish-chip.rarity-*).

@@ -41,8 +41,8 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 - ~~Stone skim after a toss: rings with idleSkip, idleSkip1, idleSkip2 (H:4700-4712). [small]~~ (done)
 - ~~Dock "fresh" unlock: new button pops in (scale from 0.2) and glows 4 times (S:1878-1881). hud.gd just shows tiles when unlocked. [small]~~ (done)
 - ~~XP and level counters in the purse count up like money (Bump, H:4245-4284; hud.gd animates gold only). [small]~~ (done)
-- Tackle box: slot rows bump when bought (Bump on shop slots, shop_live.ex:62). [small]
-- Bag: sold rows sink out (phx-remove sink, inventory_live.ex:44); Godot just refreshes. [small]
+- ~~Tackle box: slot rows bump when bought (Bump on shop slots, shop_live.ex:62). [small]~~ (done)
+- ~~Bag: sold rows sink out (phx-remove sink, inventory_live.ex:44); Godot just refreshes. [small]~~ (done)
 
 ## Map / spots (spot_map.gd)
 - ~~Odile's first-time map note and the "Call Odile" button on the map (map_live.ex:17-56, 134-153). data/odile.json has chart.planet text but nothing reads it. [medium]~~ (done: the planet note; the chart and system views are still to come)

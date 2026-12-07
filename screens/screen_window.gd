@@ -63,6 +63,13 @@ func _ready() -> void:
 
 
 ## Builds the page again from the save (after a purchase or a sale), keeping the scroll and the focus's place.
+## A row that just changed lights up and settles (style.css bump-sm; the list lays its rows out, so it brightens
+## rather than grows).
+static func bump(row: Control) -> void:
+	row.modulate = Color(1.3, 1.3, 1.3)
+	row.create_tween().tween_property(row, "modulate", Color.WHITE, 0.4).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+
+
 func refresh() -> void:
 	var at := _scroll.scroll_vertical
 	var focused := -1

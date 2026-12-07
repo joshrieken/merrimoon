@@ -8,6 +8,10 @@ extends ScreenWindow
 const GEAR_ICONS := {"reel": "⚙️", "luck": "✨", "line": "🧵", "stab": "🧭", "light": "🔦"}
 
 
+## The slot just bought (it bumps once the shop is rebuilt).
+var _bought := ""
+
+
 func _init() -> void:
 	super("Tackle shop")
 
@@ -57,10 +61,14 @@ func _slot(u: Dictionary) -> Control:
 		buy.pressed.connect(func():
 			if Purse.buy(Save.data, u["id"]) == "":
 				Save.write()
+				_bought = u["id"]
 				refresh())
 		row.add_child(buy)
 	else:
 		var owned := label("Maxed" if int(u["max"]) > 1 else "Owned", 10, GOOD)
 		owned.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(owned)
+	if u["id"] == _bought:
+		_bought = ""
+		bump.call_deferred(row)
 	return row
