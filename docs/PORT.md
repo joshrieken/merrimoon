@@ -20,7 +20,10 @@ change their mind.
 
 - **The pixel grid**: 16 px art unit, 8 px for UI (PROCESS.md "The pixel grid").
 - **One scene per screen** (the lake, the trip, the shop, the bag, the log) and a small screen switcher, in
-  place of the single `main.gd`. Split as the shop, bag and log come in.
+  place of the single `main.gd`. Split as the shop, bag and log come in. (2026-12-07: the shop, bag, log, map,
+  report, patch card, trip brief and passage box are their own pieces in `screens/`; `main.gd` is the lake and the
+  trip's flow, ~1140 lines. The lake's drawing (lilies, line, bobber, the catch flight) moves out when the new art
+  replaces it.)
 - **One named palette** (`Palette`, about 32 colors from STORY.md): scripts use the names, never hex.
 - **One UI theme** (`.tres`): pixel 9-slice panels and buttons on the 8 px grid; no StyleBoxFlat built in code.
 - **New art**: Aseprite sources in `art/src/`, exported to sprite sheets, played with AnimatedSprite2D or
