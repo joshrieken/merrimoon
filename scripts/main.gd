@@ -671,6 +671,44 @@ func _cast() -> void:
 ## All her lines in one note under the passage, her face in the mood of the first, the first emote among them
 ## popping beside it; a key or a click starts the countdown, but not in the first 0.6 s (a key still held from
 ## before doesn't skip it unread).
+## One of Odile's lines on the report (trip_live.ex report-odile): her face in the line's mood, its emote popping
+## beside it, the words.
+func _odile_note(line: String) -> PanelContainer:
+	var tag := Odile.tag(line)
+	var note := PanelContainer.new()
+	note.theme_type_variation = "OdileNote"
+	note.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	note.add_child(h)
+	var fbox := Control.new()
+	fbox.custom_minimum_size = Vector2(OdileFace.SIZE, OdileFace.SIZE)
+	fbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(fbox)
+	var face := OdileFace.new()
+	face.mood = String(tag["mood"]) if String(tag["mood"]) != "" else "happy"
+	fbox.add_child(face)
+	var emote := _label(String(tag["emote"]), 10, Palette.INK)
+	emote.position = Vector2(OdileFace.SIZE - 8, OdileFace.SIZE - 8)
+	emote.pivot_offset = Vector2(5, 5)
+	fbox.add_child(emote)
+	# The emote pops in as the note fades in (the report's fade calls it).
+	emote.scale = Vector2.ZERO
+	note.set_meta("pop", func():
+		create_tween().tween_property(emote, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.fit_content = true
+	r.scroll_active = false
+	r.custom_minimum_size = Vector2(200, 0)
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.add_theme_font_size_override("normal_font_size", 10)
+	r.add_theme_color_override("default_color", Palette.ODILE_INK)
+	r.text = "[color=#%s]Odile[/color]  %s" % [C_GOLD.to_html(false), Odile.markup(RegEx.create_from_string("^\\{[^}]*\\}\\s*").sub(line, ""))]
+	h.add_child(r)
+	return note
+
+
 func _show_brief(lines: Array) -> void:
 	var mood := String(Odile.tag(lines[0])["mood"])
 	var emote := ""
@@ -1267,13 +1305,7 @@ func _show_report(score: Dictionary) -> void:
 	if score.get("demo_end", false):
 		later.append(_label("That's the end of the demo. More of Stillglass is on the way!", 10, C_GOLD))
 	for n in score["odile"]:
-		var r := RichTextLabel.new()
-		r.bbcode_enabled = true
-		r.fit_content = true
-		r.custom_minimum_size = Vector2(200, 0)
-		r.add_theme_font_size_override("normal_font_size", 10)
-		r.text = "[color=#%s]Odile[/color]  %s" % [C_GOLD.to_html(false), Odile.markup(n)]
-		later.append(r)
+		later.append(_odile_note(n))
 	var level_up: Label = null
 	if score.get("level_up", false):
 		level_up = _label(" Level %d! " % int(Save.data["level"]), 11, Palette.SHADOW)
@@ -1361,6 +1393,8 @@ func _show_report(score: Dictionary) -> void:
 	for c in later:
 		var tw := create_tween()
 		tw.tween_property(c, "modulate:a", 1.0, 0.5).set_ease(Tween.EASE_OUT)
+		if c.has_meta("pop"):
+			c.get_meta("pop").call()
 	for btn in buttons:
 		btn.disabled = false
 	buttons[0].grab_focus()

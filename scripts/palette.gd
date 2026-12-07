@@ -104,6 +104,10 @@ const WATER_PATH := Color("e4e8ff")
 const RUN := Color("ff5a5a")
 const RUN_DEEP := Color("ff3a5a")
 const SLIP := Color("ff8278")
+## Odile's notes on the report (style.css .report-odile): deep teal, a glowing rim, pale words.
+const ODILE_NOTE := Color("0a1c22")
+const ODILE_RIM := Color("6fd8c4")
+const ODILE_INK := Color("dff7f1")
 ## The small fish that leaps out of the lake (style.css .leaper-*).
 const LEAPER := Color("6fd8c4")
 const LEAPER_BELLY := Color("c8fff2")

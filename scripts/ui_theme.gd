@@ -50,6 +50,15 @@ static func make() -> Theme:
 	flash.border_color = Color.WHITE
 	flash.set_border_width_all(2)
 	t.set_stylebox("panel", "LandFlash", flash)
+	# Odile's note on the report.
+	t.set_type_variation("OdileNote", "PanelContainer")
+	var note := StyleBoxFlat.new()
+	note.bg_color = Palette.ODILE_NOTE
+	note.border_color = Palette.ODILE_RIM
+	note.set_border_width_all(1)
+	note.set_corner_radius_all(2)
+	note.set_content_margin_all(4)
+	t.set_stylebox("panel", "OdileNote", note)
 	# A fish's run: the box goes red and its border flashes (self_modulate blinks it).
 	t.set_type_variation("RunFlash", "Panel")
 	var run := StyleBoxFlat.new()
