@@ -23,6 +23,7 @@ replacement.
 | UI text (buttons, guide, labels) | prototype `GuideLive`, layouts; `scripts/main.gd` (hint, guide tip, card, report) | AI draft | |
 | Fish, spot, upgrade names | prototype `Typecast.Game` | AI draft | |
 | Scene art (the lake, the angler, the ark) | `art/stillglass/*.png`, rendered from prototype `TypecastWeb.Scene` | AI draft | layers: back, stars, shimmer, ark, fireflies, pier, angler; redraw as sprites |
+| Fish sprites (13, 16x12) | `art/fish/*.png`, drawn by `tools/art/fish.py` | AI draft | replace the emoji in cards, report, catches; redraw fresh from a brief, not traced |
 | Odile's portrait and poses | prototype `GameComponents.odile_face` | AI draft | |
 | Sound effects and music | prototype hooks.js `Sfx` | AI draft | to be replaced by new recordings |
 | Fonts | `fonts/` | third party (OFL) | not AI; credit in README |

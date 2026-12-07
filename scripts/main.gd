@@ -160,18 +160,15 @@ func _fill_card() -> void:
 	for name in names:
 		var caught: bool = name in Save.data["collection"]
 		var slot := Control.new()
-		slot.custom_minimum_size = Vector2(12, 12)
+		slot.custom_minimum_size = Vector2(16, 12)
 		slot.tooltip_text = name if caught else "Not caught yet"
-		var icon := _label(GameData.fish[name]["icon"], 10, "eeebff")
-		icon.position = Vector2(0, -1)
+		var icon := _fish_icon(name)
+		slot.add_child(icon)
 		if not caught:
-			icon.modulate = Color(0.16, 0.14, 0.32)
+			icon.modulate = Color(0.2, 0.18, 0.38)
 			var q := _label("?", 7, "b6b0dc")
-			q.position = Vector2(7, 4)
-			slot.add_child(icon)
+			q.position = Vector2(6, 2)
 			slot.add_child(q)
-		else:
-			slot.add_child(icon)
 		row.add_child(slot)
 	box.add_child(row)
 	box.add_child(_label("%d of %d found" % [found, names.size()], 6, "b6b0dc"))
@@ -340,11 +337,15 @@ func _on_finished(report: Dictionary) -> void:
 
 func _float_fish(fish: Dictionary) -> void:
 	bob_dip = 2.5
-	_float_text("%s %s, %s lb" % [fish["icon"], fish["name"], str(fish["lb"])], C_GOLD)
+	_float_text("%s, %s lb" % [fish["name"], str(fish["lb"])], C_GOLD, fish["name"])
 
 
-func _float_text(text: String, color: String) -> void:
-	var l := _label(text, 7, color)
+func _float_text(text: String, color: String, fish_name := "") -> void:
+	var l := HBoxContainer.new()
+	l.add_theme_constant_override("separation", 2)
+	if fish_name != "":
+		l.add_child(_fish_icon(fish_name))
+	l.add_child(_label(text, 7, color))
 	_ui.add_child(l)
 	l.reset_size()
 	l.position = Vector2(clampf(bob.x - l.size.x / 2.0, 2, 318 - l.size.x), bob.y - 22)
@@ -420,7 +421,11 @@ func _show_report(score: Dictionary) -> void:
 	if catches.is_empty():
 		box.add_child(_label("Nothing in the bucket this time.", 7, "b6b0dc"))
 	for c in catches:
-		box.add_child(_label("%s %s  %s lb" % [c["icon"], c["name"], str(c["lb"])], 7, "eeebff"))
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 3)
+		line.add_child(_fish_icon(c["name"]))
+		line.add_child(_label("%s  %s lb" % [c["name"], str(c["lb"])], 7, "eeebff"))
+		box.add_child(line)
 	box.add_child(_label("%d WPM   %d%% accuracy" % [score["wpm"], score["accuracy"]], 7, "b6b0dc"))
 	for l in score["lines"]:
 		if int(l[1]) > 0:
@@ -532,6 +537,19 @@ func _build_ui() -> void:
 	_report.add_child(rv)
 	_report.visible = false
 	_ui.add_child(_report)
+
+
+## A fish's sprite (art/fish, 16x12), or its emoji if it has none yet.
+func _fish_icon(name: String) -> Control:
+	var path := "res://art/fish/%s.png" % name
+	if ResourceLoader.exists(path):
+		var t := TextureRect.new()
+		t.texture = load(path)
+		t.custom_minimum_size = Vector2(16, 12)
+		t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		return t
+	return _label(GameData.fish[name]["icon"], 10, "eeebff")
 
 
 func _label(text: String, size: int, color: String) -> Label:
