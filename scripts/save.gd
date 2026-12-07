@@ -116,6 +116,15 @@ static func _move(from: String, to: String) -> void:
 		DirAccess.rename_absolute(ProjectSettings.globalize_path(from), ProjectSettings.globalize_path(to))
 
 
+## Start over (the menu, as the prototype's Anglers.reset): the save back to the start, the logbook's trips kept.
+## The file written over keeps its backups.
+func start_over() -> void:
+	var log: Array = data.get("log", [])
+	data = fresh()
+	data["log"] = log
+	write()
+
+
 func reset() -> void:
 	data = fresh()
 	for p in [path, path + ".tmp"] + range(1, BACKUPS + 1).map(func(i): return "%s.%d" % [path, i]):

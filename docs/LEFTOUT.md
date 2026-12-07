@@ -67,7 +67,7 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 - ~~Ambience volume slider (the night around the lake); Godot has an Ambience bus but no ambience. [small, with Top 10 #2]~~ (done)
 
 ## Menu
-- Start over (with the fade to dark, Dialog H:4967-4985). Godot menu: Resume, Leave trip, Tune, Fullscreen, volumes, Quit. [small] (maybe deliberate: save reset)
+- ~~Start over (with the fade to dark, Dialog H:4967-4985). Godot menu: Resume, Leave trip, Tune, Fullscreen, volumes, Quit. [small] (maybe deliberate: save reset)~~ (done)
 - ~~Text speed, Next song, Music toggle (above).~~ (done)
 
 ## Accessibility

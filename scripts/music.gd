@@ -86,6 +86,19 @@ func next() -> void:
 	tw.tween_callback(func(): _next(0.3))
 
 
+## Silence and back to the start (Start over): the theme plays first again.
+func restart() -> void:
+	_rest.stop()
+	_player.stop()
+	for l in LAYERS:
+		_layers[l].stop()
+	_wanted = false
+	_played = false
+	_order.clear()
+	_mood = 0
+	_rush = false
+
+
 ## The menu's music switch.
 func set_on(on: bool) -> void:
 	Settings.set_music_on(on)

@@ -19,6 +19,8 @@ var _full: Button
 var _music: Button
 var _song: Button
 var _speed: Button
+var _over: Button
+var _confirm: PanelContainer
 var _cursor: Node2D
 var _t := 0.0
 
@@ -78,6 +80,7 @@ func build(base: Theme) -> void:
 		Music.next())
 	for bus in Settings.BUSES:
 		_pips({"Master": "Volume", "Sfx": "Sounds", "Ambience": "Around the lake"}.get(bus, bus), bus)
+	_over = _button("Start over", _ask_start_over)
 	if OS.has_feature("pc"):
 		_button("Quit", func(): get_tree().quit())
 	_panel.resized.connect(func(): _panel.position = ((Vector2(320, 180) - _panel.size) / 2).round())
@@ -89,6 +92,9 @@ func build(base: Theme) -> void:
 func open() -> void:
 	_leave.visible = in_trip
 	_tune.visible = can_tune
+	# Once there's something to lose (the prototype's brand_new?), and not mid-trip.
+	var d: Dictionary = Save.data
+	_over.visible = not in_trip and (Hud.stage() > 0 or d["tutorial_done"] or not d["pace"].is_empty() or not d["notes_seen"].is_empty())
 	_label_full()
 	_label_music()
 	_label_speed()
@@ -96,6 +102,72 @@ func open() -> void:
 	get_tree().paused = true
 	Sfx.play("click")
 	_box.get_child(1).grab_focus()
+
+
+## Start over? (layouts.ex start-over-dialog): what goes and what stays, Keep playing (focused) or Start over.
+func _ask_start_over() -> void:
+	_panel.visible = false
+	_confirm = PanelContainer.new()
+	_panel.get_parent().add_child(_confirm)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	_confirm.add_child(v)
+	var title := Label.new()
+	title.text = "Start over?"
+	title.add_theme_color_override("font_color", UiTheme.GOLD)
+	title.add_theme_font_size_override("font_size", 11)
+	v.add_child(title)
+	var text := Label.new()
+	text.text = "Money, level, tackle, permits, fish, stars and your pace go back to the start, and the game opens again from the beginning. Your logbook keeps your trips."
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(200, 0)
+	text.add_theme_font_size_override("font_size", 10)
+	v.add_child(text)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 6)
+	v.add_child(row)
+	var keep := Button.new()
+	keep.text = "Keep playing"
+	keep.pressed.connect(_keep_playing)
+	row.add_child(keep)
+	var go := Button.new()
+	go.text = "Start over"
+	go.add_theme_color_override("font_color", Palette.PINK)
+	go.add_theme_color_override("font_focus_color", Palette.PINK)
+	go.pressed.connect(_start_over)
+	row.add_child(go)
+	_confirm.reset_size()
+	_confirm.position = ((Vector2(320, 180) - _confirm.size) / 2).round()
+	Sfx.play("click")
+	keep.grab_focus()
+
+
+func _keep_playing() -> void:
+	_confirm.queue_free()
+	_confirm = null
+	_panel.visible = true
+	Sfx.play("close")
+	_over.grab_focus()
+
+
+## The dialog goes, everything fades to dark, then the save starts over and the game opens from the beginning.
+func _start_over() -> void:
+	_confirm.queue_free()
+	_confirm = null
+	var curtain := ColorRect.new()
+	curtain.color = Color(Palette.SHADOW, 0.0)
+	curtain.size = Vector2(320, 180)
+	_panel.get_parent().add_child(curtain)
+	Music.restart()
+	Ambience.to(0.0, 0.9)
+	var tw := curtain.create_tween()
+	tw.tween_property(curtain, "color:a", 1.0, 0.9)
+	tw.tween_callback(func():
+		Sfx.cut()
+		Save.start_over()
+		get_tree().paused = false
+		get_tree().reload_current_scene())
 
 
 func close() -> void:
@@ -114,7 +186,10 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
 		get_viewport().set_input_as_handled()
-		close()
+		if is_instance_valid(_confirm):
+			_keep_playing()
+		else:
+			close()
 
 
 ## The cursor: a little bobber floating beside the focused item.
