@@ -1,0 +1,119 @@
+{
+  "Angler": {
+    "icon": "👾",
+    "lb": [
+      5.0,
+      50.0
+    ],
+    "rarity": "legendary",
+    "value": 6000
+  },
+  "Bass": {
+    "icon": "🐡",
+    "lb": [
+      1.0,
+      10.0
+    ],
+    "rarity": "uncommon",
+    "value": 120
+  },
+  "Eel": {
+    "icon": "🐍",
+    "lb": [
+      1.0,
+      9.0
+    ],
+    "rarity": "rare",
+    "value": 500
+  },
+  "Koi": {
+    "icon": "🎏",
+    "lb": [
+      2.0,
+      15.0
+    ],
+    "rarity": "rare",
+    "value": 250
+  },
+  "Marlin": {
+    "icon": "🦈",
+    "lb": [
+      100.0,
+      900.0
+    ],
+    "rarity": "legendary",
+    "value": 1500
+  },
+  "Minnow": {
+    "icon": "🐟",
+    "lb": [
+      0.1,
+      0.4
+    ],
+    "rarity": "common",
+    "value": 10
+  },
+  "Pike": {
+    "icon": "🐊",
+    "lb": [
+      3.0,
+      25.0
+    ],
+    "rarity": "rare",
+    "value": 450
+  },
+  "Salmon": {
+    "icon": "🐠",
+    "lb": [
+      4.0,
+      30.0
+    ],
+    "rarity": "rare",
+    "value": 300
+  },
+  "Sardine": {
+    "icon": "🐟",
+    "lb": [
+      0.2,
+      0.6
+    ],
+    "rarity": "common",
+    "value": 30
+  },
+  "Shark": {
+    "icon": "🦈",
+    "lb": [
+      100.0,
+      1.5e3
+    ],
+    "rarity": "legendary",
+    "value": 3500
+  },
+  "Stillfin": {
+    "icon": "🐠",
+    "lb": [
+      18.0,
+      40.0
+    ],
+    "rarity": "legendary",
+    "value": 2500
+  },
+  "Trout": {
+    "icon": "🐡",
+    "lb": [
+      1.0,
+      8.0
+    ],
+    "rarity": "uncommon",
+    "value": 80
+  },
+  "Tuna": {
+    "icon": "🐟",
+    "lb": [
+      50.0,
+      600.0
+    ],
+    "rarity": "legendary",
+    "value": 4000
+  }
+}

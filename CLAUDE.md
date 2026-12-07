@@ -18,6 +18,9 @@ Rules for this repo:
   through scripts. The passages and Odile's lines are the owner's text: move them word for word.
 - **Writing**: American spelling, no captain pronouns, Odile's voice per STORY.md; offer 3-4 takes for new
   dialogue.
-- **Tests**: GUT, in `tests/`, porting the prototype's game tests so the numbers match.
+- **Tests**: GUT 9.7 (`addons/gut`), in `tests/`, porting the prototype's game tests so the numbers match. Run:
+  `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s addons/gut/gut_cmdln.gd`.
+- **Data**: `data/*.json`, loaded by the `GameData` autoload. Regenerate from the prototype with
+  `cd ../typecast && mix typecast.export` until Godot owns the data. JSON numbers load as floats: `int()` them.
 - Run headless checks with `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --quit-after 5`.
 - Commits: Conventional Commits; no model names or Co-Authored-By lines. Never push unless the owner asks.

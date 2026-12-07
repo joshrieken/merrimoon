@@ -1,0 +1,334 @@
+[
+  {
+    "bites": 1,
+    "blurb": "The lake by your pier. So still it reads like glass.",
+    "goals": [
+      [
+        "fish",
+        1
+      ],
+      [
+        "accuracy",
+        90
+      ],
+      [
+        "pace",
+        100
+      ]
+    ],
+    "hazard": "calm",
+    "id": 0,
+    "name": "Stillglass Lake",
+    "notes": {
+      "bite": "{🍲} I underline things too, mostly soup recipes. When something bites, keep the rhythm through the _underlined words_.",
+      "land": "{beam 🐟} Your first one's in the bucket! I've written it in your *Log* as Gerald. Hope that's all right.",
+      "start": "{calm 🤫} Fish here like a steady tap more than a fast one; I practice on the tank glass at night, very softly. Type what I send *at an even pace*."
+    },
+    "path": 1,
+    "permit": 0,
+    "pool": {
+      "Minnow": 70,
+      "Sardine": 30
+    },
+    "risk": 0.6,
+    "snap": false,
+    "streak": false,
+    "stretch": 0.7,
+    "trophy": null,
+    "xp": 1.0
+  },
+  {
+    "bites": 2,
+    "blurb": "Tall reeds and fish that pull back.",
+    "goals": [
+      [
+        "fish",
+        2
+      ],
+      [
+        "clear"
+      ],
+      [
+        "pace",
+        100
+      ]
+    ],
+    "hazard": "calm",
+    "id": 7,
+    "name": "The Reedbed",
+    "notes": {
+      "snap": "{🗄️} That's a *spare line* gone. It's going in my drawer of broken ones, in case they're useful one day. You carry three, and you keep what you've already landed.",
+      "start": "{✏️} Fish here pull back. I've drawn a little face on my copy of the *line tension* meter that frowns at the top, so watch it when one's on.",
+      "tight": "When the line tightens, *right keys* calm the fish, and stopping lets it pull harder."
+    },
+    "path": 2,
+    "permit": 0,
+    "pool": {
+      "Bass": 20,
+      "Minnow": 50,
+      "Sardine": 30
+    },
+    "risk": 0.9,
+    "snap": true,
+    "streak": false,
+    "stretch": 0.78,
+    "trophy": null,
+    "xp": 1.2
+  },
+  {
+    "bites": null,
+    "blurb": "Lanterns on poles in the shallows. The shy fish come to a streak.",
+    "goals": [
+      [
+        "fish",
+        2
+      ],
+      [
+        "streak"
+      ],
+      [
+        "pace",
+        100
+      ]
+    ],
+    "hazard": "calm",
+    "id": 8,
+    "name": "Lantern Shallows",
+    "notes": {
+      "start": "{🫧} I count these out loud, and the tanks bubble when I get to thirty: thirty clean keys in a row is a *streak*. The shy ones only come up for that.",
+      "streak": "{beam 🎉} That was your first *streak*! I'm starting a tally on the galley wall."
+    },
+    "path": 3,
+    "permit": 0,
+    "pool": {
+      "Bass": 35,
+      "Koi": 25,
+      "Minnow": 40
+    },
+    "risk": 1.0,
+    "snap": true,
+    "streak": true,
+    "stretch": 0.85,
+    "trophy": null,
+    "xp": 1.4
+  },
+  {
+    "bites": null,
+    "blurb": "Fog off the falls hides the words.",
+    "goals": [
+      [
+        "fish",
+        3
+      ],
+      [
+        "accuracy",
+        95
+      ],
+      [
+        "pace",
+        100
+      ]
+    ],
+    "hazard": "mist",
+    "id": 2,
+    "name": "Mistfall Creek",
+    "notes": {
+      "start": "{laugh 🌫️} The mist hides words a bit. I tried blowing on my screen, which didn't help, but a *Floodlight* from the shop clears it."
+    },
+    "path": 4,
+    "permit": 0,
+    "pool": {
+      "Bass": 30,
+      "Pike": 20,
+      "Trout": 50
+    },
+    "risk": 1.3,
+    "snap": true,
+    "streak": true,
+    "stretch": 0.9,
+    "trophy": null,
+    "xp": 1.8
+  },
+  {
+    "bites": null,
+    "blurb": "Water over the old weir jolts the line.",
+    "goals": [
+      [
+        "fish",
+        3
+      ],
+      [
+        "clear"
+      ],
+      [
+        "pace",
+        105
+      ]
+    ],
+    "hazard": "rapids",
+    "id": 9,
+    "name": "Old Weir",
+    "notes": {
+      "start": "{smirk ⚓} The weir jolts the line. I've put an *Anchor* on your reel. It has a dent, so I call it Dent. Press *[* when the line's about to go."
+    },
+    "path": 5,
+    "permit": 0,
+    "pool": {
+      "Pike": 35,
+      "Salmon": 25,
+      "Trout": 40
+    },
+    "risk": 1.6,
+    "snap": true,
+    "streak": true,
+    "stretch": 0.95,
+    "trophy": null,
+    "xp": 2.2
+  },
+  {
+    "bites": null,
+    "blurb": "The deepest water in the lake. Something old lives here.",
+    "goals": [
+      [
+        "trophy"
+      ],
+      [
+        "accuracy",
+        95
+      ],
+      [
+        "pace",
+        105
+      ]
+    ],
+    "hazard": "calm",
+    "id": 10,
+    "name": "The Glass Deep",
+    "notes": {
+      "start": "{happy 🏷️} *The Stillfin* is down there. Its tank has been ready since we got here, name already on the label, and it's always the last bite and a long fight."
+    },
+    "path": 6,
+    "permit": 0,
+    "pool": {
+      "Bass": 40,
+      "Eel": 25,
+      "Pike": 35
+    },
+    "risk": 1.8,
+    "snap": true,
+    "streak": true,
+    "stretch": 1.05,
+    "trophy": "Stillfin",
+    "xp": 3.0
+  },
+  {
+    "bites": null,
+    "blurb": "A walled pond of koi and floating lanterns.",
+    "goals": [],
+    "hazard": "calm",
+    "id": 1,
+    "name": "Koi Garden",
+    "notes": {},
+    "path": null,
+    "permit": 100,
+    "pool": {
+      "Bass": 40,
+      "Koi": 20,
+      "Minnow": 40
+    },
+    "risk": 1.5,
+    "snap": true,
+    "streak": true,
+    "stretch": 0.85,
+    "trophy": null,
+    "xp": 1.5
+  },
+  {
+    "bites": null,
+    "blurb": "Rapids jolt the line.",
+    "goals": [],
+    "hazard": "rapids",
+    "id": 3,
+    "name": "Fast River",
+    "notes": {},
+    "path": null,
+    "permit": 800,
+    "pool": {
+      "Pike": 40,
+      "Salmon": 30,
+      "Trout": 30
+    },
+    "risk": 2.5,
+    "snap": true,
+    "streak": true,
+    "stretch": 1.0,
+    "trophy": null,
+    "xp": 2.2
+  },
+  {
+    "bites": null,
+    "blurb": "Dark water. Words fade in and out.",
+    "goals": [],
+    "hazard": "dark",
+    "id": 4,
+    "name": "Deep Cavern",
+    "notes": {},
+    "path": null,
+    "permit": 2000,
+    "pool": {
+      "Angler": 20,
+      "Bass": 40,
+      "Eel": 40
+    },
+    "risk": 3.0,
+    "snap": true,
+    "streak": true,
+    "stretch": 1.05,
+    "trophy": null,
+    "xp": 3.5
+  },
+  {
+    "bites": null,
+    "blurb": "Waves heave the boat.",
+    "goals": [],
+    "hazard": "swell",
+    "id": 5,
+    "name": "Stormy Ocean",
+    "notes": {},
+    "path": null,
+    "permit": 5000,
+    "pool": {
+      "Marlin": 40,
+      "Salmon": 30,
+      "Tuna": 30
+    },
+    "risk": 3.5,
+    "snap": true,
+    "streak": true,
+    "stretch": 1.1,
+    "trophy": null,
+    "xp": 5.0
+  },
+  {
+    "bites": null,
+    "blurb": "Gusts and deep water. Bring your best tackle.",
+    "goals": [],
+    "hazard": "gale",
+    "id": 6,
+    "name": "The Abyss",
+    "notes": {},
+    "path": null,
+    "permit": 10000,
+    "pool": {
+      "Angler": 30,
+      "Shark": 50,
+      "Tuna": 20
+    },
+    "risk": 4.5,
+    "snap": true,
+    "streak": true,
+    "stretch": 1.15,
+    "trophy": null,
+    "xp": 10.0
+  }
+]

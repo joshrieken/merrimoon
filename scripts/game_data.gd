@@ -1,0 +1,59 @@
+extends Node
+## The game's tables and text, from data/*.json (exported from the prototype by `mix typecast.export` for now;
+## docs/PORT.md). An autoload: `GameData.spot(0)`, `GameData.fish["Minnow"]`, `GameData.passages(0)`.
+
+var fish: Dictionary = {}
+var spots: Array = []
+var upgrades: Array = []
+var constants: Dictionary = {}
+var odile: Dictionary = {}
+var _passages: Dictionary = {}
+
+
+func _init() -> void:
+	fish = _load("fish")
+	spots = _load("spots")
+	upgrades = _load("upgrades")
+	constants = _load("constants")
+	odile = _load("odile")
+	_passages = _load("passages")
+
+
+## A spot by its id, or an empty Dictionary.
+func spot(id: int) -> Dictionary:
+	for s in spots:
+		if int(s["id"]) == id:
+			return s
+	return {}
+
+
+## Stillglass's main path, in order.
+func path() -> Array:
+	var p := spots.filter(func(s): return s["path"] != null)
+	p.sort_custom(func(a, b): return a["path"] < b["path"])
+	return p
+
+
+## A spot's passages, read in order.
+func passages(spot_id: int) -> Array:
+	return _passages["spots"].get(str(spot_id), [])
+
+
+## The tuning's galley notes.
+func tuning_notes() -> Array:
+	return _passages["tuning"]
+
+
+func upgrade(id: String) -> Dictionary:
+	for u in upgrades:
+		if u["id"] == id:
+			return u
+	return {}
+
+
+func _load(name: String) -> Variant:
+	var path := "res://data/%s.json" % name
+	var text := FileAccess.get_file_as_string(path)
+	var data = JSON.parse_string(text)
+	assert(data != null, "couldn't read %s" % path)
+	return data

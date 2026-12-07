@@ -1,0 +1,72 @@
+[
+  {
+    "base": 100,
+    "desc": "10% less line pull a level",
+    "id": "reel",
+    "kind": "gear",
+    "max": 5,
+    "name": "Carbon Drag"
+  },
+  {
+    "base": 200,
+    "desc": "Rarer fish on every bite",
+    "id": "luck",
+    "kind": "gear",
+    "max": 10,
+    "name": "Golden Lure"
+  },
+  {
+    "base": 150,
+    "desc": "Typos pull the line less",
+    "id": "line",
+    "kind": "gear",
+    "max": 10,
+    "name": "Titanium Line"
+  },
+  {
+    "base": 500,
+    "desc": "20% softer jolts and fewer runs a level",
+    "id": "stab",
+    "kind": "gear",
+    "max": 5,
+    "name": "Gyroscope"
+  },
+  {
+    "base": 800,
+    "desc": "See through mist and dark",
+    "id": "light",
+    "kind": "gear",
+    "max": 1,
+    "name": "Floodlight"
+  },
+  {
+    "base": 500,
+    "cooldown": 15,
+    "desc": "Skill: tension back to zero",
+    "icon": "⚓",
+    "id": "anchor",
+    "kind": "skill",
+    "max": 1,
+    "name": "Anchor"
+  },
+  {
+    "base": 1000,
+    "cooldown": 25,
+    "desc": "Skill: finish the current word",
+    "icon": "🕸️",
+    "id": "net",
+    "kind": "skill",
+    "max": 1,
+    "name": "Net"
+  },
+  {
+    "base": 2000,
+    "cooldown": 45,
+    "desc": "Skill: tension holds still for 5 seconds",
+    "icon": "⏳",
+    "id": "chum",
+    "kind": "skill",
+    "max": 1,
+    "name": "Chum"
+  }
+]
