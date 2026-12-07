@@ -43,6 +43,13 @@ static func make() -> Theme:
 		var g := StyleBoxFlat.new()
 		g.bg_color = Color(FRAME, 0.6) if s == "grabber" else GOLD
 		t.set_stylebox(s, "VScrollBar", g)
+	# The passage box's flash when a fish is landed: white, tinted to the fish's rarity by self_modulate.
+	t.set_type_variation("LandFlash", "Panel")
+	var flash := StyleBoxFlat.new()
+	flash.bg_color = Color(1, 1, 1, 0.22)
+	flash.border_color = Color.WHITE
+	flash.set_border_width_all(2)
+	t.set_stylebox("panel", "LandFlash", flash)
 	t.set_color("default_color", "RichTextLabel", ON_WIN)
 	# [bgcolor] (the letter to type) hugs its letter: Godot pads it 3px each way by default.
 	t.set_constant("text_highlight_h_padding", "RichTextLabel", 0)

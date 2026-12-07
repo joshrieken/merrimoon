@@ -14,7 +14,7 @@ Godot side is merrimoon/scripts or screens. Every item below was grepped in Godo
 7. Odile's briefing note has no face/mood/emote and no "Press any key to start" gating look (H:3368-3452); Godot is a plain text box (main.gd:_next_note). Report notes also lose her face/mood (trip_live.ex:263-275). [medium]
 8. Mood music during a fight: a pulse + shaker join at a bite, a heartbeat kick from 70% tension (Sfx.mood, H:3588, 3669; Sfx.rush H:3651). Godot music never reacts. [large]
 ~~9. Going to another spot: the shuttle comes down, angler boards with the bucket, ark glides off, shuttle sets them down at the new spot (H:2415-2536, Trip intro `dropoff` H:3224). Godot swaps the lake art in set_spot (main.gd:283) with no travel. [large]~~ (done)
-10. Catch effects: the fish rides the line up to the rod (reelIn H:3987), splash, per-rarity water flash, "thrill" jump on rare/legendary (H:3641-3642), bobber/head bite reactions. Godot only floats text and plays sounds (main.gd:_float_fish). [medium]
+~~10. Catch effects: the fish rides the line up to the rod (reelIn H:3987), splash, per-rarity water flash, "thrill" jump on rare/legendary (H:3641-3642), bobber/head bite reactions. Godot only floats text and plays sounds (main.gd:_float_fish). [medium]~~ (done)
 
 ## The angler (checked 2026-12-07 against style.css and hooks.js)
 Ported: idle moves and the five cloak bits, breathing and mist, the look round and glances, the stride, the

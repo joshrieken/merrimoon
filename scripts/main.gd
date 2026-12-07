@@ -28,6 +28,16 @@ var fight: Fight
 var bob := Vector2(150, 132)
 var bob_dip := 0.0
 var line_out := false
+## Fish coming up on the line out of the water and over into the bucket (hooks.js reelIn): each {t, dur, w, col,
+## from}; the newest has the line.
+var _flights: Array = []
+## Drops thrown up at the bobber: the drops as a fish leaves the water, the splash (style.css drop, splash).
+var _drops: Array = []
+## The quick cast back out after a catch: how far along (1 = the bobber is on the water).
+var _recast := 1.0
+var _plop := -1.0
+## The passage box's flash when a fish is landed, its rarity's color (style.css land-flash).
+var _land_flash: Panel
 var notes_queue: Array = []
 var guiding := false
 var slip_ms := -1
@@ -363,6 +373,7 @@ func _process(delta: float) -> void:
 			fight.tick(_now())
 		_paint_tension()
 	bob_dip = move_toward(bob_dip, 0.0, delta * 6.0)
+	_catch_step(delta)
 	_line.queue_redraw()
 	_lilies.queue_redraw()
 	home.show_title(state in [State.LOOK, State.PICK] and int(spot["id"]) == 0 and not home.tackle_or_device_open())
@@ -379,6 +390,11 @@ func _process(delta: float) -> void:
 ## The prototype's three pads (scene.ex @lilies: x, y, width) and the flower on the middle one.
 const LILIES := [[214, 125, 10], [232, 134, 13], [262, 121, 8]]
 const C_LILY := Color(Palette.LILY, 0.7)
+## Where a landed fish drops into the bucket, and the bucket's foot (it squashes from there).
+const BUCKET_MOUTH := Vector2(54, 103)
+const BUCKET_FOOT := Vector2(54, 112)
+const DROPS := [Vector2(-9, -10), Vector2(-3, -15), Vector2(4, -13), Vector2(9, -8)]
+const SPLASH := [Vector2(-7, -8), Vector2(-3, -11), Vector2(2, -12), Vector2(6, -9), Vector2(-10, -4), Vector2(10, -5)]
 const C_FLOWER := Palette.FLOWER
 
 
@@ -411,11 +427,27 @@ func _draw_line() -> void:
 		return
 	# The rod bends and its tip dips as the line tightens.
 	var pull := fight.tension / 100.0 if fight else 0.0
-	var tip := angler.rod_tip(round(pull * 3.0 + bob_dip))
+	# A fish coming up hauls the rod down hardest as it leaves the water, easing off as it swings over.
+	var haul := 0.0
+	if not _flights.is_empty():
+		var f: Dictionary = _flights.back()
+		haul = pow(1.0 - minf(1.0, f["t"] / f["dur"]), 0.6) * (1.0 + 4.0 * float(f["w"]))
+	var tip := angler.rod_tip(round(pull * 3.0 + bob_dip + haul))
 	var hand := angler.rod_hand()
-	var bend := (hand + tip) / 2.0 + Vector2(-2, -6 + pull * 6.0)
+	var bend := (hand + tip) / 2.0 + Vector2(-2, -6 + pull * 6.0 + haul)
 	_line.draw_polyline(_curve(hand, bend, tip), ROD, 2.0)
+	_draw_flights()
+	if not _flights.is_empty():
+		var pose := _flight_pose(_flights.back())
+		_line.draw_line(tip, pose[0] + Vector2(0, -5.0 * pose[1]).rotated(deg_to_rad(pose[2] + 90.0)), Color(LINE, 0.7), 1.0)
+		return
 	if not line_out:
+		return
+	if _recast < 1.0:
+		# The bobber flying back out to its spot.
+		var p := tip.lerp(bob, _recast) + Vector2(0, -sin(_recast * PI) * 14.0)
+		_line.draw_line(tip, p, Color(LINE, 0.7), 1.0)
+		_line.draw_rect(Rect2(p + Vector2(-1, -2), Vector2(2, 2)), Palette.PINK)
 		return
 	var at := bob + Vector2(0, round(bob_dip * 2.0))
 	var sag := (tip + at) / 2.0 + Vector2(0, 10 - pull * 10.0)
@@ -600,6 +632,9 @@ func _countdown() -> void:
 
 func _setup_fight() -> void:
 	bob_dip = 1.5
+	_flights.clear()
+	_drops.clear()
+	_recast = 1.0
 	fight = Fight.new(trip.passage, trip.params, trip.bites)
 	fight.fight_started.connect(_on_bite)
 	fight.fight_won.connect(_on_fight_won)
@@ -790,12 +825,121 @@ func _on_finished(report: Dictionary) -> void:
 
 func _float_fish(fish: Dictionary) -> void:
 	bob_dip = 2.5
-	# Out of the water, into the bucket; a rarer fish gets its own fanfare.
-	Sfx.play("catch")
-	Sfx.play("catchLand", 0.9)
-	if fish["rarity"] != "common":
-		Sfx.play(fish["rarity"], 0.25)
+	# Out of the water on the line and into the bucket, a splash, the box flashing its rarity's color; a rarer
+	# fish gets its own fanfare (hooks.js landFight).
+	var rarity: String = fish["rarity"]
+	var col: Color = {"common": Palette.GOOD, "uncommon": Palette.PINK}.get(rarity, Palette.GOLD)
+	_reel_in(0.25 + 0.75 * float(fish.get("size", 0.3)), col)
+	_drops.append({"t": 0.0, "at": bob, "kind": "splash"})
+	_flash_box(col)
+	if rarity != "common":
+		Sfx.play(rarity, 0.25)
 	_float_text("%s, %s" % [fish["name"], Fmt.lb(float(fish["lb"]))], C_GOLD, fish["name"])
+
+
+## A fish up out of the water at the bobber, high over and down into the bucket, hanging nose up from the hook
+## and wriggling (a big one slower and wider), the rod hauling; then a quick cast back out (hooks.js reelIn).
+func _reel_in(weight: float, col: Color) -> void:
+	Sfx.play("catch")
+	_drops.append({"t": 0.0, "at": bob, "kind": "drops"})
+	_flights.append({"t": 0.0, "dur": 0.65 + 0.35 * weight, "w": weight, "col": col, "from": bob})
+	_recast = 0.0
+
+
+func _catch_step(delta: float) -> void:
+	for d in _drops:
+		d["t"] += delta
+	_drops = _drops.filter(func(d): return d["t"] < 0.8)
+	if _plop >= 0.0:
+		_plop += delta
+		# The bucket squashes as the fish drops in (style.css plop), from its bottom.
+		var k := clampf(_plop / 0.3, 0.0, 1.0)
+		var e := k / 0.4 if k < 0.4 else (1.0 - k) / 0.6
+		var sc := Vector2(1.0 + 0.15 * e, 1.0 - 0.15 * e)
+		var bucket: Sprite2D = _layer["bucket"]
+		bucket.scale = sc
+		bucket.position = BUCKET_FOOT * (Vector2.ONE - sc)
+		if k >= 1.0:
+			_plop = -1.0
+	var newest: Variant = null if _flights.is_empty() else _flights.back()
+	for f in _flights.duplicate():
+		f["t"] += delta
+		if f["t"] < f["dur"]:
+			continue
+		_flights.erase(f)
+		Sfx.play("catchLand")
+		_plop = 0.0
+		if f == newest:
+			angler.nod()
+			# A quick cast back out, the bobber away until it lands (not once the trip is over).
+			if state == State.TRIP and fight and fight.active:
+				Sfx.play("cast")
+				_recast = 0.001
+			else:
+				_recast = 1.0
+	if _flights.is_empty() and _recast > 0.0 and _recast < 1.0:
+		_recast = minf(1.0, _recast + delta / 0.5)
+
+
+## Where a fish in flight is, how big, and how it hangs: [position, scale, rotation in degrees].
+func _flight_pose(f: Dictionary) -> Array:
+	var k: float = minf(1.0, f["t"] / f["dur"])
+	var e := 2.0 * k * k if k < 0.5 else 1.0 - pow(-2.0 * k + 2.0, 2.0) / 2.0
+	var a: Vector2 = f["from"]
+	var c := Vector2((a.x + BUCKET_MOUTH.x) / 2.0 + 14.0, 22.0)
+	var at := a.lerp(c, e).lerp(c.lerp(BUCKET_MOUTH, e), e)
+	var w: float = f["w"]
+	var wiggle := sin(k * (28.0 - 8.0 * w)) * (18.0 + 14.0 * w) * (1.0 - k * 0.5)
+	return [at, 0.75 + 0.6 * w, -90.0 + wiggle]
+
+
+func _draw_flights() -> void:
+	for f in _flights:
+		var pose := _flight_pose(f)
+		var col: Color = f["col"]
+		_line.draw_set_transform(pose[0], deg_to_rad(pose[2]), Vector2(pose[1], pose[1]))
+		# A soft glow in its color, then the fish: body, tail, belly, eye (scene.ex .catch, nose to the right).
+		for rc in [Rect2(-4, -3, 10, 6), Rect2(-6, -4, 4, 8)]:
+			_line.draw_rect(rc, Color(col, 0.25))
+		_line.draw_rect(Rect2(-3, -2, 8, 4), col)
+		_line.draw_rect(Rect2(-5, -3, 2, 6), col)
+		_line.draw_rect(Rect2(-2, 1, 6, 1), Palette.INK)
+		_line.draw_rect(Rect2(3, -1, 1, 1), Palette.SHADOW)
+	_line.draw_set_transform(Vector2.ZERO)
+	# Drops: four bigger ones as the fish leaves the water, six small ones in the splash (style.css drop, splash).
+	for d in _drops:
+		var t: float = d["t"]
+		var at: Vector2 = d["at"]
+		if d["kind"] == "drops":
+			var k := minf(1.0, t / 0.5)
+			var e := 1.0 - pow(1.0 - k, 2.0)
+			var a := 1.0 if k < 0.6 else 1.0 - (k - 0.6) / 0.4
+			for v in DROPS:
+				_line.draw_rect(Rect2((at + Vector2(-1, -1) + Vector2(v.x, v.y + 12.0) * e).round(), Vector2(2, 2)), Color(LINE, a))
+		else:
+			var k := minf(1.0, t / 0.8)
+			for v in SPLASH:
+				var p: Vector2
+				var a := 1.0
+				if k < 0.55:
+					p = v * (1.0 - pow(1.0 - k / 0.55, 2.0))
+				else:
+					var j := (k - 0.55) / 0.45
+					p = v.lerp(Vector2(v.x * 1.3, 2.0), j)
+					a = 1.0 - j
+				_line.draw_rect(Rect2((at + p).round(), Vector2(1, 1)), Color(LINE, a))
+
+
+## The passage box flashes the landed fish's color and gives a little punch (style.css land-flash, land-punch).
+func _flash_box(col: Color) -> void:
+	_land_flash.self_modulate = col
+	_land_flash.modulate.a = 1.0
+	var tw := create_tween()
+	tw.tween_property(_land_flash, "modulate:a", 0.0, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_passage_box.pivot_offset = _passage_box.size / 2.0
+	var p := create_tween()
+	p.tween_property(_passage_box, "scale", Vector2(1.03, 1.03), 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	p.tween_property(_passage_box, "scale", Vector2.ONE, 0.19)
 
 
 func _float_text(text: String, color: Color, fish_name := "") -> void:
@@ -1216,6 +1360,11 @@ func _build_ui() -> void:
 	_passage_box.custom_minimum_size = Vector2(304, 0)
 	var pv := VBoxContainer.new()
 	_passage_box.add_child(pv)
+	_land_flash = Panel.new()
+	_land_flash.theme_type_variation = "LandFlash"
+	_land_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_land_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_land_flash.modulate.a = 0.0
 	_passage = RichTextLabel.new()
 	_passage.bbcode_enabled = true
 	_passage.fit_content = true
@@ -1257,6 +1406,7 @@ func _build_ui() -> void:
 	_count_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_count_box.visible = false
 	_passage_box.add_child(_count_box)
+	_passage_box.add_child(_land_flash)
 	_count = _label("", 32, Palette.GOLD)
 	_count.add_theme_color_override("font_shadow_color", Palette.SHADOW)
 	_count.add_theme_constant_override("shadow_offset_x", 2)
