@@ -117,6 +117,13 @@ func type_char(ch: String, now: int) -> void:
 		_miss(now)
 
 
+## The trip screen's running numbers (the prototype's stats()): words a minute so far and accuracy, 0-100.
+func live_stats(now: int) -> Array:
+	var mins := maxf(0.01, float(now - _start) / 60000.0) if active or done else 0.01
+	var typed := keys + errors
+	return [roundi(keys / 5.0 / mins), (keys * 100) / typed if typed > 0 else 100]
+
+
 ## Milliseconds until a skill can be used again (0 when ready).
 func rest_left(id: String, now: int) -> int:
 	return maxi(0, int(_cooldowns.get(id, 0)) - now)

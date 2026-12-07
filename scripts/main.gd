@@ -59,6 +59,8 @@ var _tension: ProgressBar
 var _spares: Label
 ## The trip's skill buttons, in key order ([ ] \\, or Alt+1/2/3).
 var _skills: HBoxContainer
+## WPM, accuracy and fish so far (the prototype's trip hud).
+var _stats: Label
 const SKILL_KEYS := [KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_BACKSLASH]
 const SKILL_KEY_LABELS := ["[", "]", "\\"]
 var _tip: PanelContainer
@@ -556,7 +558,8 @@ func _begin_trip() -> void:
 	_spares.visible = trip.params["snap"] != false
 	_build_skills()
 	notes_queue = []
-	for k in ["start", "bite"]:
+	# Her first-visit notes before the cast, as the prototype's briefing: the start, the bite, the line tightening.
+	for k in ["start", "bite", "tight"]:
 		if trip.notes.has(k):
 			notes_queue.append(trip.notes[k])
 	guiding = int(Save.data["trips"]) == 0
@@ -817,13 +820,15 @@ func _paint_tension() -> void:
 	if not fight:
 		return
 	_paint_skills()
+	var st := fight.live_stats(_now())
+	_stats.text = " %d wpm  %d%%  %d fish" % [st[0], st[1], trip.landed.size()]
 	_tension.value = fight.tension
 	var hot := fight.tension >= 70
 	var fill: StyleBoxFlat = _tension.get_theme_stylebox("fill")
 	fill.bg_color = Palette.PINK if hot else C_BLUE
 	if trip.params["snap"] != false:
 		var left := maxi(0, int(trip.params["snaps"]) - fight.snaps)
-		_spares.text = "Spares " + "|".repeat(left)
+		_spares.text = "Spares " + "🧵".repeat(left)
 	if slip_ms >= 0 and _now() - slip_ms >= 400:
 		slip_ms = -1
 		_paint_passage()
@@ -994,7 +999,7 @@ func _build_ui() -> void:
 	var row := HBoxContainer.new()
 	_tension = ProgressBar.new()
 	_tension.show_percentage = false
-	_tension.custom_minimum_size = Vector2(120, 4)
+	_tension.custom_minimum_size = Vector2(72, 4)
 	_tension.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Palette.WINDOW
@@ -1006,6 +1011,8 @@ func _build_ui() -> void:
 	row.add_child(_tension)
 	_spares = _label("", 10, Palette.DIM)
 	row.add_child(_spares)
+	_stats = _label("", 10, Palette.DIM)
+	row.add_child(_stats)
 	_skills = HBoxContainer.new()
 	_skills.add_theme_constant_override("separation", 2)
 	_skills.size_flags_horizontal = Control.SIZE_EXPAND_FILL
