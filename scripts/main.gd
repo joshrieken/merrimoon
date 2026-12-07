@@ -52,6 +52,7 @@ var _report: PanelContainer
 
 
 func _ready() -> void:
+	_fit_window()
 	spot = GameData.spot(SPOT_ID)
 	for name in LAYERS:
 		var s := Sprite2D.new()
@@ -253,7 +254,25 @@ func _input(event: InputEvent) -> void:
 	_paint_passage()
 
 
+## On a desktop: the biggest whole-number multiple of 320x180 that fits 90% of the screen (in its real pixels, so
+## a Retina screen gets a properly big window), centered.
+func _fit_window() -> void:
+	if not OS.has_feature("pc") or DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		return
+	var screen := DisplayServer.window_get_current_screen()
+	var area := DisplayServer.screen_get_usable_rect(screen)
+	var scale := maxi(1, int(floor(minf(area.size.x / 320.0, area.size.y / 180.0) * 0.9)))
+	var size := Vector2i(320 * scale, 180 * scale)
+	DisplayServer.window_set_size(size)
+	DisplayServer.window_set_position(area.position + (area.size - size) / 2)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F11:
+		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		get_viewport().set_input_as_handled()
+		return
 	match state:
 		State.PICK:
 			if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
