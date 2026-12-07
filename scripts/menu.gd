@@ -33,17 +33,9 @@ func _init() -> void:
 
 
 func build(base: Theme) -> void:
-	var theme := base.duplicate() as Theme
-	# Menu items are text, not boxes: the cursor shows focus.
-	for s in ["normal", "hover", "pressed", "focus", "disabled"]:
-		var e := StyleBoxEmpty.new()
-		e.content_margin_left = 10
-		e.content_margin_right = 4
-		theme.set_stylebox(s, "Button", e)
-	theme.set_color("font_hover_color", "Button", UiTheme.ON_WIN)
-	theme.set_color("font_pressed_color", "Button", UiTheme.GOLD)
+	# (Menu items are text, not boxes: the MenuItem variation; the cursor shows focus.)
 	var root := Control.new()
-	root.theme = theme
+	root.theme = base
 	root.size = Vector2(320, 180)
 	add_child(root)
 	var dim := ColorRect.new()
@@ -132,10 +124,12 @@ func _ask_start_over() -> void:
 	row.add_theme_constant_override("separation", 6)
 	v.add_child(row)
 	var keep := Button.new()
+	keep.theme_type_variation = "MenuItem"
 	keep.text = "Keep playing"
 	keep.pressed.connect(_keep_playing)
 	row.add_child(keep)
 	var go := Button.new()
+	go.theme_type_variation = "MenuItem"
 	go.text = "Start over"
 	go.add_theme_color_override("font_color", Palette.PINK)
 	go.add_theme_color_override("font_focus_color", Palette.PINK)
@@ -226,6 +220,7 @@ func _label_full() -> void:
 func _button(text: String, on_press: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
+	b.theme_type_variation = "MenuItem"
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.focus_entered.connect(func(): Sfx.play("blip"))
 	b.pressed.connect(func():

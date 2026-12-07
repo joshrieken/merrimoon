@@ -21,13 +21,7 @@ var _calling := false
 func _init() -> void:
 	position = Vector2(110, 24)
 	custom_minimum_size = Vector2(100, 132)
-	var box := StyleBoxFlat.new()
-	box.bg_color = Palette.WINDOW_DEEP
-	box.border_color = Palette.SLATE
-	box.set_border_width_all(2)
-	box.set_corner_radius_all(4)
-	box.set_content_margin_all(5)
-	add_theme_stylebox_override("panel", box)
+	theme_type_variation = "Device"
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
 	add_child(v)
@@ -43,10 +37,7 @@ func _init() -> void:
 	bar.add_child(close_btn)
 	v.add_child(bar)
 	var screen := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Palette.DEVICE_PANEL
-	sb.set_content_margin_all(3)
-	screen.add_theme_stylebox_override("panel", sb)
+	screen.theme_type_variation = "DeviceScreen"
 	screen.custom_minimum_size = Vector2(0, 88)
 	v.add_child(screen)
 	var stack := Control.new()

@@ -51,12 +51,7 @@ func _init() -> void:
 	_clock.custom_minimum_size = Vector2(60, 4)
 	_clock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_clock.max_value = Rules.TUNING_MS
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Palette.WINDOW
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = C_GOLD
-	_clock.add_theme_stylebox_override("background", bg)
-	_clock.add_theme_stylebox_override("fill", fill)
+	_clock.theme_type_variation = "TuningClock"
 	bar.add_child(_clock)
 	_hint = Label.new()
 	_hint.add_theme_font_size_override("font_size", 10)

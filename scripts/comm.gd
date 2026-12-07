@@ -566,35 +566,11 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- building the UI -----------------------------------------------------------------------------------
 
 
-func _box(bg: Color, border: Color, width := 1, radius := 1) -> StyleBoxFlat:
-	var b := StyleBoxFlat.new()
-	b.bg_color = bg
-	b.border_color = border
-	b.set_border_width_all(width)
-	b.set_corner_radius_all(radius)
-	b.set_content_margin_all(0)
-	return b
-
-
 func _button(text: String, filled: bool) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
-	for s in ["normal", "hover", "pressed", "focus"]:
-		var hot: bool = s != "normal"
-		var box := _box(GLOW if filled else Color(0, 0, 0, 0), Palette.INK if hot else (GLOW.darkened(0.3) if filled else Color(GLOW, 0.5)))
-		if filled and s == "pressed":
-			box.bg_color = GLOW.darkened(0.15)
-		if not filled and hot:
-			box.bg_color = Color(GLOW, 0.15)
-		box.content_margin_left = 5
-		box.content_margin_right = 5
-		box.content_margin_top = 0
-		box.content_margin_bottom = 0
-		b.add_theme_stylebox_override(s, box)
-	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-		b.add_theme_color_override(c, DARK if filled else INK)
-	b.add_theme_font_size_override("font_size", 10)
+	b.theme_type_variation = "CommButtonFilled" if filled else "CommButton"
 	return b
 
 
@@ -615,10 +591,7 @@ func _build() -> void:
 		tallest = maxf(tallest, rows * (font.get_height(10) + LINE_GAP))
 	var h := int(maxf(46.0, tallest + 6.0)) + 18
 	_panel = Panel.new()
-	var pb := _box(Palette.DEVICE_PANEL, GLOW.darkened(0.15), 1, 2)
-	pb.shadow_color = Color(GLOW, 0.18)
-	pb.shadow_size = 4
-	_panel.add_theme_stylebox_override("panel", pb)
+	_panel.theme_type_variation = "CommPanel"
 	_panel.size = Vector2(PANEL_W, h)
 	# As the prototype: the panel's bottom at 146, so it sits over the water, clear of the bottom edge.
 	_panel.position = Vector2(PANEL_X, 146.0 - h)
@@ -627,7 +600,7 @@ func _build() -> void:
 	_ui.add_child(_panel)
 	# The tab with her name and the signal bars; Skip on the right.
 	var tab := Panel.new()
-	tab.add_theme_stylebox_override("panel", _box(GLOW, EDGE, 1, 1))
+	tab.theme_type_variation = "CommTab"
 	tab.position = Vector2(6, -11)
 	tab.size = Vector2(36, 12)
 	tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -651,10 +624,7 @@ func _build() -> void:
 	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tab.add_child(name)
 	_skip = _button("Skip >>", false)
-	var skip_box := _box(Palette.DEVICE_PANEL, EDGE, 1, 1)
-	skip_box.content_margin_left = 5
-	skip_box.content_margin_right = 5
-	_skip.add_theme_stylebox_override("normal", skip_box)
+	_skip.theme_type_variation = "CommSkip"
 	_skip.pressed.connect(hang_up)
 	_panel.add_child(_skip)
 	_skip.size = _skip.get_combined_minimum_size()
@@ -662,7 +632,7 @@ func _build() -> void:
 	_skip.position = Vector2(PANEL_W - 6 - _skip.size.x, -11)
 	# Her portrait in a frame, the line's emoji under it.
 	var frame := Panel.new()
-	frame.add_theme_stylebox_override("panel", _box(Color(0, 0, 0, 0), Color(GLOW, 0.5)))
+	frame.theme_type_variation = "CommFrame"
 	frame.position = Vector2(5, 5)
 	frame.size = Vector2(26, 26)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -714,7 +684,7 @@ func _build() -> void:
 	_caller.position = Vector2(160 - 15, 40)
 	_ui.add_child(_caller)
 	var clip := Panel.new()
-	clip.add_theme_stylebox_override("panel", _box(Palette.DEVICE_PANEL, Color(GLOW, 0.6)))
+	clip.theme_type_variation = "CommPhoto"
 	clip.clip_contents = true
 	clip.size = Vector2(30, 30)
 	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -733,9 +703,7 @@ func _build() -> void:
 	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	who.size = Vector2(80, 10)
 	who.position = Vector2(15 - 40, 32)
-	var wb := _box(Palette.DEVICE_PANEL, Color(GLOW, 0.6))
-	wb.content_margin_left = 2
-	who.add_theme_stylebox_override("normal", wb)
+	who.theme_type_variation = "CommWho"
 	_caller.add_child(who)
 	_answer = _button("Answer", true)
 	_answer.add_theme_font_size_override("font_size", 11)

@@ -493,19 +493,7 @@ func _build_ui() -> void:
 func _gate_button(text: String, on_press: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	var bg := Palette.GOOD
-	for s in ["normal", "hover", "pressed", "focus"]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = bg if s != "pressed" else bg.darkened(0.15)
-		box.border_color = Palette.INK if s in ["hover", "focus"] else bg.darkened(0.35)
-		box.set_border_width_all(1)
-		box.content_margin_left = 7
-		box.content_margin_right = 7
-		box.content_margin_top = 2
-		box.content_margin_bottom = 2
-		b.add_theme_stylebox_override(s, box)
-	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-		b.add_theme_color_override(c, Palette.SHADOW)
+	b.theme_type_variation = "GateButton"
 	b.pressed.connect(on_press)
 	_ui.add_child(b)
 	b.size = b.get_combined_minimum_size()

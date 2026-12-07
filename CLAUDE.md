@@ -12,7 +12,7 @@ Rules for this repo:
   only, on a 16 px grid (8 px for UI; PROCESS.md "The pixel grid"), the palette and moon energy in STORY.md. Text is VT323 throughout (`UiTheme.font()`, ligatures off; the owner picked it over
   Pixelify Sans, unreadable at 320x180), at 10 or 11. Fonts are in `fonts/` (OFL, licenses beside them).
 - **How it's built** (PORT.md "how the game is built", 2026-12-07): one scene per screen, the `Palette` names
-  (no hex in scripts), one UI theme `.tres` (no StyleBoxFlat in code), Aseprite sources in `art/src/`, a versioned
+  (no hex in scripts), one UI theme `ui/theme.tres` (no StyleBoxFlat in code: give a control its `theme_type_variation`; `UiTheme.make()` loads it, `tools/make_theme.gd` first wrote it), Aseprite sources in `art/src/`, a versioned
   save with ordered migrations, English first (UI words via `tr()`, translation kept possible), typed GDScript (untyped warnings are errors), audio buses Music /
   Sfx / Ambience / Voice, the accessibility baseline, `screens/<name>/` folders, one ink fade between screens,
   a gold focus outline, `Fmt` for lb and coins. Addons only GUT, GodotSteam, an Aseprite importer; Steam only
@@ -30,8 +30,9 @@ Rules for this repo:
 - **Data**: `data/*.json`, loaded by the `GameData` autoload, owned here (edited by hand since 2026-12-07; the
   prototype's `mix typecast.export` is retired). Passages plain ASCII. JSON numbers load as floats: `int()` them.
 - **Look at a frame**: `SHOT=/tmp/x.png /Applications/Godot.app/Contents/MacOS/Godot --path . --disable-vsync
-  --always-on-top -s tools/screenshot.gd` (opens a window for a moment; headless draws nothing, and macOS skips
-  drawing a hidden window, so frames come out stale without those flags). `tools/playthrough.gd` tunes the reel and plays a first
+  --audio-driver Dummy --position 9000,9000 -s tools/screenshot.gd` (a silent window off the screen: headless
+  draws nothing, and macOS draws nothing for a minimized window, so the run would hang). Every test run with a
+  window uses those flags, so it never plays sound or covers the owner's screen. `tools/playthrough.gd` tunes the reel and plays a first
   trip by itself and saves a frame at each stage (`OUT=/dir/`, `SPEED=4` to run it four times faster, `SPOT=7` at another spot, `SKILLS=1` owning skills and using one), on its own save.
 - **Exports**: `export_presets.cfg` has Windows, macOS (universal, ad-hoc signed) and Web (no threads):
   `Godot --headless --path . --export-release macOS` (or Windows, Web) into `build/` (ignored by git and by

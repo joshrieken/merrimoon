@@ -1,6 +1,7 @@
 extends SceneTree
 ## Plays a first trip by itself and saves frames along the way: OUT=/dir/ Godot --path . --disable-vsync
-## --always-on-top -s tools/playthrough.gd (needs a window; macOS skips drawing a hidden one). Uses its own save;
+## --audio-driver Dummy --position 9000,9000 -s tools/playthrough.gd (a silent window off the screen; headless and
+## minimized windows draw nothing). Uses its own save;
 ## SPOT=<id> plays at another spot.
 var OUT := OS.get_environment("OUT") if OS.has_environment("OUT") else "user://play/"
 var main

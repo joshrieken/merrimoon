@@ -1190,8 +1190,7 @@ func _paint_tension() -> void:
 	# The music builds with a fish on, a heartbeat when the line is tight, open hats in a streak.
 	Music.set_mood(0 if fight.fight.is_empty() else (2 if hot else 1))
 	Music.set_rush(fight.rush)
-	var fill: StyleBoxFlat = _tension.get_theme_stylebox("fill")
-	fill.bg_color = Palette.PINK if hot else C_BLUE
+	_tension.theme_type_variation = "TensionBarHot" if hot else "TensionBar"
 	if trip.params["snap"] != false:
 		var left := maxi(0, int(trip.params["snaps"]) - fight.snaps)
 		_spares.text = "Spares " + "🧵".repeat(left)
@@ -1288,9 +1287,7 @@ func _show_report(score: Dictionary) -> void:
 	if score.get("level_up", false):
 		level_up = _label(" Level %d! " % int(Save.data["level"]), 11, Palette.SHADOW)
 		var badge := PanelContainer.new()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = C_GOLD
-		badge.add_theme_stylebox_override("panel", sb)
+		badge.theme_type_variation = "LevelBadge"
 		badge.add_child(level_up)
 		badge.modulate.a = 0.0
 		head.add_child(badge)
@@ -1565,12 +1562,7 @@ func _build_ui() -> void:
 	_tension.show_percentage = false
 	_tension.custom_minimum_size = Vector2(72, 4)
 	_tension.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Palette.WINDOW
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = C_BLUE
-	_tension.add_theme_stylebox_override("background", bg)
-	_tension.add_theme_stylebox_override("fill", fill)
+	_tension.theme_type_variation = "TensionBar"
 	row.add_child(_label("Line", 10, Palette.DIM))
 	row.add_child(_tension)
 	_spares = _label("", 10, Palette.DIM)
