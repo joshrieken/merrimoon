@@ -45,7 +45,7 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 - Bag: sold rows sink out (phx-remove sink, inventory_live.ex:44); Godot just refreshes. [small]
 
 ## Map / spots (spot_map.gd)
-- Odile's first-time map note and the "Call Odile" button on the map (map_live.ex:17-56, 134-153). data/odile.json has chart.planet text but nothing reads it. [medium]
+- ~~Odile's first-time map note and the "Call Odile" button on the map (map_live.ex:17-56, 134-153). data/odile.json has chart.planet text but nothing reads it. [medium]~~ (done: the planet note; the chart and system views are still to come)
 - Keyboard: Godot has arrows/Enter/Esc; web Retune link lives in logbook text (logbook_live.ex:67), Godot says "from the menu" (fine, not a gap).
 
 ## The trip (main.gd, fight.gd, trip.gd)

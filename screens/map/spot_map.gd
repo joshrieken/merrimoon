@@ -26,6 +26,9 @@ var _prev: Button
 var _next: Button
 var _dots: Control
 var _go: Button
+## Odile on the map (map_live.ex map-odile): her note the first time, the 📟 button to call her back.
+var _odile: PanelContainer
+var _call: Button
 
 
 func _init() -> void:
@@ -68,9 +71,20 @@ func _ready() -> void:
 	_dots.size = Vector2(320, 6)
 	_dots.draw.connect(_draw_dots)
 	_ui.add_child(_dots)
+	_call = Button.new()
+	_call.text = "📟"
+	_call.tooltip_text = "Call Odile"
+	_call.focus_mode = Control.FOCUS_NONE
+	_call.pressed.connect(_show_odile)
+	_ui.add_child(_call)
+	_call.position = Vector2(280, 15)
 	_at = _start_at()
 	_show()
 	Sfx.play("devOpen")
+	if not "map-planet" in Save.data["notes_seen"]:
+		Save.data["notes_seen"].append("map-planet")
+		Save.write()
+		_show_odile()
 
 
 ## Where the map opens: the first open spot with a star still to win, as the prototype's next_spot.
@@ -93,6 +107,48 @@ func _arrow(text: String, dir: int, at: Vector2) -> Button:
 	b.pressed.connect(step.bind(dir))
 	_ui.add_child(b)
 	return b
+
+
+func _show_odile() -> void:
+	if is_instance_valid(_odile):
+		return
+	_call.visible = false
+	_odile = Odile.note(GameData.odile["chart"]["planet"], 232.0, Palette.ODILE_RIM)
+	var x := Button.new()
+	x.text = "x"
+	x.flat = true
+	x.focus_mode = Control.FOCUS_NONE
+	x.tooltip_text = "Close"
+	x.add_theme_color_override("font_color", Palette.ODILE_RIM)
+	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	x.pressed.connect(_hide_odile)
+	_odile.get_child(0).add_child(x)
+	# Over the title and the purse (its own layer, above the frame's), so the card and Cast here stay clear.
+	var top := CanvasLayer.new()
+	top.layer = 6
+	add_child(top)
+	var holder := Control.new()
+	holder.theme = _ui.theme
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(holder)
+	holder.add_child(_odile)
+	_odile.tree_exited.connect(top.queue_free)
+	_odile.reset_size()
+	_odile.position = Vector2(round(160 - _odile.size.x / 2.0), 2)
+	_odile.modulate.a = 0.0
+	_odile.create_tween().tween_property(_odile, "modulate:a", 1.0, 0.3)
+	_odile.get_meta("pop").call()
+	Sfx.play("blip")
+
+
+func _hide_odile() -> void:
+	Sfx.play("devClose")
+	var o := _odile
+	_odile = null
+	_call.visible = true
+	var tw := o.create_tween()
+	tw.tween_property(o, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(o.queue_free)
 
 
 func step(dir: int) -> void:
@@ -264,7 +320,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_right"):
 		step(1)
 	elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
-		close()
+		# Esc closes her note first, then the map.
+		if is_instance_valid(_odile):
+			_hide_odile()
+		else:
+			close()
 	else:
 		return
 	get_viewport().set_input_as_handled()
