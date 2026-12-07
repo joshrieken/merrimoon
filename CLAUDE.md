@@ -44,7 +44,7 @@ Rules for this repo:
   and moved as its style.css did), the patches (`PatchMarker`), the card and
   Cast, the trip (Odile's first-visit notes, the guide tip on the very first trip, the passage, the line's
   tension), the report. `Settings` keeps device settings (fullscreen, bus volumes) in `user://settings.cfg`. `Music` plays `audio/music/*.ogg` (the theme first, then a shuffle, quiet between; recorded from the
-  prototype). `Ambience` loops the night around the lake (`audio/ambience/`, calm or open by spot, under half under a song, its own slider). `Sfx` plays `audio/sfx/*.ogg` (recorded from the
+  prototype), with each song's trip layers as stems a trip brings in (`set_mood`, `set_rush`). `Ambience` loops the night around the lake (`audio/ambience/`, calm or open by spot, under half under a song, its own slider). `Sfx` plays `audio/sfx/*.ogg` (recorded from the
   prototype's synth as placeholders). `Trip` does the bookkeeping, `Fight` the typing, `Rules` the numbers, `Save` the file.
 - Run headless checks with `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --quit-after 5`.
 - Commits: Conventional Commits; no model names or Co-Authored-By lines. Never push unless the owner asks.

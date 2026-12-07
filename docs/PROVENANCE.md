@@ -32,6 +32,6 @@ replacement.
 | Opening text ("In a galaxy", "a considerable distance away...", Begin, Launch shuttle, the skip hint) | `scripts/opening.gd`, copied from the prototype | AI draft | |
 | Sound effects | `audio/sfx/*.ogg`, recorded from prototype hooks.js `Sfx` (85 sounds, the space hum among them, and Odile's 68 spoken hellos; `tools/port/sfx.js`) | AI draft | to be replaced by new recordings |
 | Ambience | `audio/ambience/night_calm.ogg`, `night_open.ogg`: the night around the lake, recorded from prototype hooks.js `Ambient` as seamless loops (`tools/port/ambience.js`, `ambience.py`) | AI draft | to be replaced by new recordings |
-| Music | `audio/music/*.ogg` (7 songs in rotation) and `audio/music/trial/` (4 trial songs), recorded from prototype hooks.js `Music` | AI draft | new recorded pieces (PORT.md) |
+| Music | `audio/music/*.ogg` (7 songs in rotation) and `audio/music/trial/` (4 trial songs), recorded from prototype hooks.js `Music`; the rotation's songs re-recorded with their trip layers as stems in step (`audio/music/stems/`, `tools/port/stems.js`) | AI draft | new recorded pieces (PORT.md) |
 | Fonts | `fonts/` | third party (OFL) | not AI; credit in README |
 | Store page (text, capsule art, trailer) | Steam | not made | |

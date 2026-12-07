@@ -841,6 +841,8 @@ func _on_snap(left: int) -> void:
 
 func _on_finished(report: Dictionary) -> void:
 	state = State.LANDING
+	Music.set_mood(0)
+	Music.set_rush(false)
 	angler.on_trip = false
 	angler.strain = ""
 	angler.rush = false
@@ -1085,6 +1087,9 @@ func _paint_tension() -> void:
 	_stats.text = " %d wpm  %d%%  %d fish" % [st[0], st[1], trip.landed.size()]
 	_tension.value = fight.tension
 	var hot := fight.tension >= 70
+	# The music builds with a fish on, a heartbeat when the line is tight, open hats in a streak.
+	Music.set_mood(0 if fight.fight.is_empty() else (2 if hot else 1))
+	Music.set_rush(fight.rush)
 	var fill: StyleBoxFlat = _tension.get_theme_stylebox("fill")
 	fill.bg_color = Palette.PINK if hot else C_BLUE
 	if trip.params["snap"] != false:
@@ -1310,6 +1315,8 @@ func _count_up(n: Label, to: int, pre: String, suf: String) -> void:
 
 ## Leaving partway (the menu): the trip is dropped, as the prototype's Leave: no fish, no pay, nothing saved.
 func _leave_trip() -> void:
+	Music.set_mood(0)
+	Music.set_rush(false)
 	fight = null
 	trip = null
 	_note_up = false
