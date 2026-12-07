@@ -474,3 +474,16 @@ static func tuning_text(shuffle := true) -> String:
 	if shuffle:
 		notes.shuffle()
 	return " ".join(PackedStringArray(notes))
+
+
+## What a practice cast off the pier brings in (Game.practice_catch): junk seven times in ten ({kind: "junk",
+## name, icon}), else a small fish weighed as a so-so fight ({kind: "fish", name, lb, ...}).
+static func practice_catch(rand: Callable = default_rand()) -> Dictionary:
+	var h: Dictionary = GameData.home
+	if rand.call() < float(h["practice_junk"]):
+		var junk: Array = h["junk"]
+		var j: Array = junk[mini(junk.size() - 1, int(floor(rand.call() * junk.size())))]
+		return {"kind": "junk", "name": j[0], "icon": j[1]}
+	var fish := weigh(roll(h["practice_pool"], 0.0, rand), 0.2, rand)
+	fish["kind"] = "fish"
+	return fish

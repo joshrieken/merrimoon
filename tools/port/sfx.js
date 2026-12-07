@@ -73,6 +73,16 @@ const grab = (trim) => {
     await p.waitForTimeout(Number(process.env.WAIT || 3500));
     await save(name, await p.evaluate(grab, true));
   }
+  // Odile's spoken hellos (Sfx odileHi), one file per word in HELLO_WORDS (a JSON list), as hello_<i>.wav.
+  if (process.env.HELLO_WORDS) {
+    const words = JSON.parse(require('fs').readFileSync(process.env.HELLO_WORDS, 'utf8'));
+    for (let i = 0; i < words.length; i += 1) {
+      await p.evaluate(() => { window.__rec.L = []; window.__rec.R = []; window.__rec.on = true; });
+      await p.evaluate((w) => window.__Sfx.play('odileHi', w), words[i]);
+      await p.waitForTimeout(2600);
+      await save(`hello_${i}`, await p.evaluate(grab, true));
+    }
+  }
   if (process.env.HUM) {
     await p.evaluate(() => window.__Sfx.spaceHum(true, 0.05));
     await p.waitForTimeout(11000);

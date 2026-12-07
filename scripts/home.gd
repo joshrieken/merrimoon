@@ -1,0 +1,601 @@
+class_name Home
+extends Node2D
+## The lake between trips, as the prototype's Home page and its Poke hook: the title over the lake, the tackle box
+## on the pier (out of the cloak the first time, as Odile hangs up after her hello; clicked, the lid lifts and its
+## window shows the gear with Odile's labels), things that answer a click (the lantern turns up and moths come,
+## or back down; the ark's lights flash back; the bucket knocks and a fish peeks out; the angler does a little
+## something; rings on the water, a spark in the sky, the moon brightens and a star shoots past), and now and then
+## a word floating over the water to type for a practice cast (it always brings something in: junk mostly, else
+## a small fish, into the bag). Before Odile's second call "Call Odile" waits once a practice cast has landed;
+## after it, the Earshell (Contacts, Keypad, Apps) calls her again.
+## The first thing done before calling her back is remembered for her (`did`).
+
+signal call_odile
+signal earshell_call
+
+const C_GOLD := Color("ffd98a")
+const C_INK := Color("dff7f1")
+const LANTERN := Vector2(91, 100)
+const MOON := Vector2(248, 37)
+const TACKLE := Rect2(37, 105, 12, 8)
+const BUCKET := Rect2(50, 102, 9, 11)
+
+var main: Node2D
+## What the angler did first before calling Odile back: "tackle", "cast", "lantern" or "ark".
+var did := ""
+var lantern_up := false
+var tackle_out := false
+var _t := 0.0
+var _title: Control
+var _title_k := 0.0
+var _title_shown := false
+var _tackle: Node2D
+var _tackle_open := false
+var _tackle_anim := -1.0
+var _tackle_window: PanelContainer
+var _fx: Node2D
+var _bits: Array = []
+var _ark_flash := -1.0
+var _moon_flash := -1.0
+var _lamp_flash := -1.0
+var _word := ""
+var _word_at := 0
+var _word_pos := Vector2.ZERO
+var _word_left := 0.0
+var _word_miss := -1.0
+var _offer_in := 7.0
+var _practiced := 0
+var _last_word := ""
+var _cast_t := -1.0
+var _cast_to := Vector2.ZERO
+var _cast_catch: Dictionary = {}
+var _label: Dictionary = {}
+var _call_btn: Button
+var _shell_btn: Button
+var _device: Device
+
+
+func _init(main_node: Node2D) -> void:
+	main = main_node
+
+
+func _ready() -> void:
+	# The tackle box and the lantern's glow, in the scene, over the pier; the pokes' bits over everything.
+	_tackle = Node2D.new()
+	_tackle.draw.connect(_draw_tackle)
+	_tackle.visible = false
+	main.add_child(_tackle)
+	main.move_child(_tackle, main.get_children().find(main._layer["bucket"]))
+	_fx = Node2D.new()
+	_fx.draw.connect(_draw_fx)
+	main.add_child(_fx)
+	_build_ui()
+
+
+# --- what's shown, from main ---------------------------------------------------------------------------
+
+
+## The tackle box on the pier (already out), or brought out of the cloak now (the first time).
+func show_tackle(bring := false) -> void:
+	tackle_out = true
+	_tackle.visible = true
+	if bring:
+		_tackle_anim = 0.0
+
+
+func show_title(on: bool) -> void:
+	if on and not _title_shown:
+		_title_k = 0.0
+	_title_shown = on
+
+
+func show_call_button(on: bool) -> void:
+	_call_btn.visible = on
+	if on:
+		_call_btn.grab_focus.call_deferred()
+
+
+func show_earshell(on: bool) -> void:
+	_shell_btn.visible = on
+
+
+## Whether the lake is free for a practice word and clicks: home, nothing open, the angler standing about.
+func _free() -> bool:
+	return main.home_free() and not _tackle_open and (_device == null or not _device.visible)
+
+
+# --- the clock -----------------------------------------------------------------------------------------
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if _title_shown:
+		_title_k = minf(1.0, _title_k + delta / 2.4)
+	else:
+		_title_k = maxf(0.0, _title_k - delta / 0.4)
+	_title.modulate.a = _title_k
+	_title.visible = _title_k > 0.0
+	_title.queue_redraw()
+	if _tackle_anim >= 0.0:
+		_tackle_anim += delta
+		if _tackle_anim > 1.7:
+			_tackle_anim = -1.0
+	for b in _bits:
+		b["life"] += delta
+	_bits = _bits.filter(func(b): return b["life"] < b["max"])
+	# A practice word now and then, fading if it's left alone (14 s).
+	if _word != "":
+		_word_left -= delta
+		if _word_left <= 0.0 or not _free():
+			_drop_word()
+	elif tackle_out and _cast_t < 0.0:
+		_offer_in -= delta
+		if _offer_in <= 0.0:
+			if _free():
+				_offer_word()
+				_offer_in = 9.0 + randf() * 12.0
+			else:
+				_offer_in = 4.0
+	if _cast_t >= 0.0:
+		_cast_step(delta)
+	_tackle.queue_redraw()
+	_fx.queue_redraw()
+
+
+# --- clicks on the lake --------------------------------------------------------------------------------
+
+
+## A click at `p` (scene units) while home: whatever is there answers.
+func poke(p: Vector2) -> void:
+	if not _free():
+		return
+	var angler: Angler = main.angler
+	var fig := Rect2(angler.position + Vector2(59, 74), Vector2(16, 34))
+	if tackle_out and TACKLE.grow(2).has_point(p):
+		_open_tackle()
+	elif BUCKET.grow(3).has_point(p):
+		Sfx.play("pokeKnock")
+		_bit("peek", Vector2(53, 103), 1.5)
+		_bit("drop", Vector2(52, 104), 1.5, Vector2(-2, 0))
+		_bit("drop", Vector2(56, 104), 1.5, Vector2(2, 0))
+	elif Rect2(87, 94, 9, 10).has_point(p):
+		lantern_up = not lantern_up
+		_lamp_flash = _t
+		Sfx.play("pokeFlame" if lantern_up else "lanternDown")
+		if lantern_up:
+			_did("lantern")
+	elif fig.has_point(p):
+		_poke_angler()
+	elif Rect2(76, 42, 22, 14).has_point(p + Vector2(0, -main._layer["ark"].position.y)):
+		_ark_flash = _t
+		Sfx.play("pokeHum")
+		Sfx.play("arkChirp", 0.25)
+		_did("ark")
+	elif p.distance_to(MOON) < 13.0:
+		_moon_flash = _t
+		_bit("streak", p + Vector2(20, -22), 1.0)
+		Sfx.play("pokeChime")
+	elif p.y > 117.0 and p.x > 100.0:
+		_bit("ring", p, 1.6)
+		_bit("ring", p, 1.6, Vector2.ZERO, 0.3)
+		if randf() < 0.35:
+			_bit("dart", p + Vector2(0, 2), 1.2, Vector2(-24 if randf() < 0.5 else 24, 0))
+		Sfx.play("pokeDrop")
+	elif p.y > 105.0 and p.x < 100.0:
+		_bit("spark", p, 1.2)
+		Sfx.play("pokeWood")
+	elif p.y < 100.0:
+		_bit("spark", p, 1.2)
+		_bit("vspark", p, 1.2)
+		Sfx.play("pokeChime")
+
+
+var _angler_last := -1
+
+
+## The angler, poked: a hop, a nod, a look round, or a moment with a "hm" mark; never the same twice running.
+func _poke_angler() -> void:
+	var angler: Angler = main.angler
+	var i := randi() % 3
+	if i == _angler_last:
+		i = (i + 1) % 3
+	_angler_last = i
+	angler.react(["hop", "nod", "lookup"][i])
+	get_tree().create_timer(1.4).timeout.connect(func(): if main.home_free(): angler.unreact())
+	Sfx.play("pokeHey")
+
+
+func _did(what: String) -> void:
+	if did == "" and not Save.data.get("tutorial_done", false):
+		did = what
+
+
+func _bit(kind: String, at: Vector2, secs: float, move := Vector2.ZERO, delay := 0.0) -> void:
+	_bits.append({"kind": kind, "p": at, "life": -delay, "max": secs, "move": move})
+
+
+# --- the tackle box ------------------------------------------------------------------------------------
+
+
+func _open_tackle() -> void:
+	_tackle_open = true
+	Sfx.play("tackleOpen")
+	_did("tackle")
+	var list: VBoxContainer = _tackle_window.get_node("V/Slots")
+	for c in list.get_children():
+		c.queue_free()
+	var ups: Dictionary = Save.data["upgrades"]
+	for id in ["reel", "luck", "line", "anchor", "net", "chum"]:
+		var row := Label.new()
+		row.add_theme_font_size_override("font_size", 11)
+		var lvl := int(ups.get(id, 0))
+		var u := _upgrade(id)
+		if id in ["reel", "luck", "line"]:
+			var st: Array = GameData.home["starter_labels"][id]
+			row.text = "%s %s" % [st[0], st[1]] if lvl == 0 else "%s %s. Level %d." % [st[0], str(u.get("name", id)).to_upper(), lvl]
+		elif lvl > 0:
+			row.text = "%s %s." % [u.get("icon", ""), str(u.get("name", id)).to_upper()]
+		else:
+			row.text = "   (empty)"
+			row.add_theme_color_override("font_color", Color("6e68a0"))
+		list.add_child(row)
+	_tackle_window.visible = true
+	_tackle_window.get_node("V/Close").grab_focus.call_deferred()
+
+
+func _upgrade(id: String) -> Dictionary:
+	for u in GameData.upgrades:
+		if u["id"] == id:
+			return u
+	return {}
+
+
+func _close_tackle() -> void:
+	_tackle_window.visible = false
+	_tackle_open = false
+	Sfx.play("tackleShut")
+
+
+func _draw_tackle() -> void:
+	var off := Vector2.ZERO
+	if _tackle_anim >= 0.0:
+		# Out of the cloak and down onto the pier (style.css tackle-out).
+		var k := _tackle_anim / 1.7
+		if k < 0.3:
+			return
+		var keys := [[0.34, Vector2(31, -12)], [0.58, Vector2(15, -19)], [0.82, Vector2.ZERO], [0.9, Vector2(0, -1)], [1.0, Vector2.ZERO]]
+		var prev := [0.3, Vector2(31, -12)]
+		for kf in keys:
+			if k <= kf[0]:
+				var e: float = (k - prev[0]) / maxf(0.001, kf[0] - prev[0])
+				e = 1.0 - pow(1.0 - e, 2.0) if kf[1].y <= prev[1].y else e * e
+				off = prev[1].lerp(kf[1], e).round()
+				break
+			prev = kf
+	var lid := Vector2(0, -3) if _tackle_open else Vector2.ZERO
+	var r := func(x, y, w, h, c): _tackle.draw_rect(Rect2(Vector2(x, y) + off, Vector2(w, h)), Color(c))
+	if _tackle_open:
+		r.call(38, 106, 10, 2, "142a20")
+		r.call(40, 106, 1, 1, "ff7a6a")
+		r.call(43, 106, 2, 1, "b8bcd0")
+		r.call(46, 107, 1, 1, "e8e0c0")
+	r.call(38, 108, 10, 5, "3f6a52")
+	r.call(38, 112, 10, 1, "2a4a3a")
+	r.call(39, 111, 1, 1, "8a5a3a")
+	r.call(46, 110, 1, 2, "8a5a3a")
+	r.call(44, 110, 2, 1, "335a45")
+	off += lid
+	r.call(37, 106, 12, 2, "4f8264")
+	r.call(37, 106, 12, 1, "6a9c7c")
+	r.call(41, 105, 4, 1, "2a4a3a")
+	r.call(42, 107, 2, 2, "d9a640")
+
+
+# --- the practice cast ---------------------------------------------------------------------------------
+
+
+func _offer_word() -> void:
+	var words: Array = GameData.home["practice_words"]
+	var w: String = words.pick_random()
+	if w == _last_word:
+		w = words[(words.find(w) + 1) % words.size()]
+	_last_word = w
+	_word = w
+	_word_at = 0
+	_word_left = 14.0
+	_word_pos = Vector2(120 + randf() * 50, 126 + randf() * 6).round()
+	Sfx.play("blip")
+
+
+func _drop_word() -> void:
+	if _word == "":
+		return
+	_bit("word_out", _word_pos, 0.7)
+	_bits[-1]["word"] = _word
+	_word = ""
+
+
+## A letter typed while a word is on the water; true if it was taken.
+func type_char(ch: String) -> bool:
+	if _word == "" or not _free():
+		return false
+	if ch.to_lower() != _word[_word_at]:
+		Sfx.play("pokeWood")
+		_word_miss = _t
+		return true
+	_word_at += 1
+	Sfx.play("blip")
+	if _word_at < _word.length():
+		return true
+	_practiced += 1
+	_cast_to = _word_pos
+	_cast_t = 0.0
+	_cast_catch = {}
+	get_tree().create_timer(1.0).timeout.connect(_drop_word)
+	_did("cast")
+	return true
+
+
+## The cast: a short rod out of the cloak, the lure on an arc to the word, a splash, the catch hooked, reeled
+## back across the water (a click a turn), and its name rising from the rod tip as it lands (hooks.js castTo).
+func _cast_step(delta: float) -> void:
+	var was := _cast_t
+	_cast_t += delta
+	if was < 0.38 and _cast_t >= 0.38:
+		Sfx.play("idleToss")
+	if was < 1.03 and _cast_t >= 1.03:
+		_bit("ring", _cast_to, 1.6)
+		_bit("ring", _cast_to, 1.6, Vector2.ZERO, 0.3)
+		for i in 3:
+			_bit("drop", _cast_to + Vector2(0, -1), 0.9, Vector2((i - 1) * 3, -5 - (i % 2) * 4))
+		Sfx.play("pokeSplash")
+		_cast_catch = main.practice_catch()
+	if _cast_t > 1.48 and _cast_t < 2.98 and int((_cast_t - 1.48) / 0.32) != int((was - 1.48) / 0.32):
+		Sfx.play("reelClick")
+	if was < 2.98 and _cast_t >= 2.98 and not _cast_catch.is_empty():
+		var c := _cast_catch
+		Sfx.play("pokeDrop" if c["kind"] == "junk" else "catch")
+		var txt := "%s %s" % [c["icon"], c["name"]]
+		if c.has("lb"):
+			txt += " %s lb" % str(c["lb"])
+		_label = {"text": txt, "at": _tip() + Vector2(0, -4), "t": _t, "junk": c["kind"] == "junk"}
+	if _cast_t >= 3.6:
+		_cast_t = -1.0
+
+
+func _hand() -> Vector2:
+	return main.angler.position + Vector2(80, 97) + Angler.STAND_OFFSET
+
+
+func _tip() -> Vector2:
+	return _hand() + Vector2(13, -11)
+
+
+func _draw_fx() -> void:
+	var font: Font = main._theme.default_font
+	# The lantern turned up: a bigger, warmer glow and moths round it.
+	var lamp := 0.0
+	if lantern_up:
+		lamp = 1.0
+	if _lamp_flash >= 0.0 and _t - _lamp_flash < 1.2:
+		lamp += 0.6 * (1.0 - (_t - _lamp_flash) / 1.2)
+	if lamp > 0.0:
+		for i in 6:
+			var rr := 6.0 + i * 3.5
+			_fx.draw_circle(LANTERN, rr, Color(1.0, 0.82, 0.45, 0.05 * lamp))
+		_fx.draw_rect(Rect2(90, 99, 3, 3), Color(1.0, 0.9, 0.63, minf(1.0, lamp)))
+	if lantern_up:
+		for i in 3:
+			var a := _t * (1.6 + i * 0.5) + i * 2.1
+			var p := LANTERN + Vector2(cos(a) * (7 + i * 2), sin(a * 1.3) * (4 + i)) + Vector2(0, -2)
+			_fx.draw_rect(Rect2(p.round(), Vector2(2 if i < 2 and int(_t * 8) % 2 == 0 else 1, 1)), Color("e8dcc0"))
+	# The ark's running lights flashing back; the moon brightening.
+	if _ark_flash >= 0.0 and _t - _ark_flash < 1.3:
+		var on := int((_t - _ark_flash) / 0.16) % 2 == 0
+		if on:
+			var ay: float = main._layer["ark"].position.y
+			_fx.draw_rect(Rect2(78, 52 + ay, 1, 1), Color("ff5a5a"))
+			_fx.draw_rect(Rect2(96, 52 + ay, 1, 1), Color("5aff8a"))
+			_fx.draw_rect(Rect2(87, 46 + ay, 1, 1), Color("ffffff"))
+	if _moon_flash >= 0.0 and _t - _moon_flash < 1.5:
+		_fx.draw_circle(MOON, 13.0, Color(1, 1, 1, 0.25 * (1.0 - (_t - _moon_flash) / 1.5)))
+	for b in _bits:
+		if b["life"] < 0.0:
+			continue
+		var k: float = b["life"] / b["max"]
+		var p: Vector2 = b["p"] + b["move"] * k
+		match b["kind"]:
+			"ring":
+				var rx := 4.0 + 10.0 * k
+				_fx.draw_arc(p, rx, 0, TAU, 24, Color(0.85, 0.9, 1.0, 0.6 * (1.0 - k)), 1.0)
+			"drop":
+				var y := -4.0 * sin(k * PI) * absf(b["move"].y) / 5.0 if b["move"].y < 0 else 0.0
+				_fx.draw_rect(Rect2((b["p"] + Vector2(b["move"].x * k, y)).round(), Vector2(1, 1)), Color(0.8, 0.9, 1.0, 1.0 - k))
+			"dart":
+				_fx.draw_rect(Rect2(p.round() - Vector2(4, 0), Vector2(8, 1)), Color(0.05, 0.05, 0.15, 0.5 * (1.0 - k)))
+			"spark":
+				_fx.draw_rect(Rect2(p.round() - Vector2(1, 0), Vector2(3, 1)), Color(1, 0.95, 0.8, 1.0 - k))
+			"vspark":
+				_fx.draw_rect(Rect2(p.round() - Vector2(0, 1), Vector2(1, 3)), Color(1, 0.95, 0.8, 1.0 - k))
+			"streak":
+				_fx.draw_rect(Rect2((p + Vector2(-30 * k, 18 * k)).round(), Vector2(6, 1)), Color(1, 1, 1, 1.0 - k))
+			"peek":
+				if k > 0.15 and k < 0.75:
+					_fx.draw_rect(Rect2(53, 103, 3, 2), Color("ff9a5a"))
+					_fx.draw_rect(Rect2(55, 103, 1, 1), Color("14102a"))
+			"word_out":
+				_fx.draw_string(font, p + Vector2(-12, -6 - 4 * k), b["word"], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(C_INK, 1.0 - k))
+	# The word on the water, swaying letter by letter; the typed part lit gold.
+	if _word != "":
+		var x := _word_pos.x - font.get_string_size(_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0
+		var shake := 1.0 if _word_miss >= 0.0 and _t - _word_miss < 0.2 else 0.0
+		for i in _word.length():
+			var c := _word[i]
+			var y: float = _word_pos.y - 6 + round(sin(_t * 2.2 - i * 0.6) * 1.0)
+			var col := C_GOLD if i < _word_at else Color(0.85, 0.83, 1.0, 0.85)
+			_fx.draw_string(font, Vector2(x + shake, y + 1), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.04, 0.03, 0.12, 0.6))
+			_fx.draw_string(font, Vector2(x + shake, y), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
+			x += font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		if _practiced < 2:
+			var hint := "type to practice casting"
+			var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			_fx.draw_string(font, Vector2(_word_pos.x - hw / 2.0, _word_pos.y + 3), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.7, 0.68, 0.9, 0.6))
+	# The practice rod, its line and lure.
+	if _cast_t >= 0.38 and _cast_t < 3.22:
+		var h := _hand()
+		var tip := _tip()
+		_fx.draw_line(h, tip, Color("2a2238"), 1.0)
+		_fx.draw_rect(Rect2(h + Vector2(1, -1), Vector2(2, 2)), Color("8a8fb0"))
+		var lure := tip
+		var sag := 0.0
+		var k := (_cast_t - 0.38) / 0.65
+		if k < 1.0:
+			lure = tip.lerp(_cast_to, k) + Vector2(0, -22 * 4 * k * (1.0 - k))
+			sag = -6.0 * (1.0 - k)
+		elif _cast_t < 1.48:
+			lure = _cast_to
+			sag = 2.0
+		else:
+			var r := clampf((_cast_t - 1.48) / 1.5, 0.0, 1.0)
+			var shore := Vector2(tip.x + 4, _cast_to.y)
+			if r < 0.8:
+				lure = _cast_to.lerp(shore, r / 0.8) + Vector2(0, sin(r * 18) * 0.3)
+				sag = 2.0
+			else:
+				lure = shore.lerp(tip + Vector2(0, 2), (r - 0.8) / 0.2)
+				sag = 1.0 - (r - 0.8) / 0.2
+		var mid := Vector2((tip.x + lure.x) / 2.0, maxf(tip.y, lure.y) + sag)
+		var pts := PackedVector2Array()
+		for i in 13:
+			var u := i / 12.0
+			pts.append(tip.lerp(mid, u).lerp(mid.lerp(lure, u), u))
+		_fx.draw_polyline(pts, Color(0.87, 0.89, 1.0, 0.7), 1.0)
+		var lc := Color("ff7a6a")
+		if not _cast_catch.is_empty() and _cast_t >= 1.48:
+			lc = Color("9aa2b0") if _cast_catch["kind"] == "junk" else Color("c0d8ff")
+			_fx.draw_rect(Rect2(lure.round() + Vector2(-1, 0), Vector2(3, 2)), lc)
+		else:
+			_fx.draw_rect(Rect2(lure.round(), Vector2(1, 1)), lc)
+	# What the cast brought in, rising from the rod tip.
+	if not _label.is_empty():
+		var age: float = _t - _label["t"]
+		if age > 2.2:
+			_label = {}
+		else:
+			var txt: String = _label["text"]
+			var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			var at: Vector2 = _label["at"] + Vector2(-w / 2.0 + 10, -6 * age)
+			var a := minf(1.0, (2.2 - age) / 0.5)
+			_fx.draw_string(font, at + Vector2(0, 1), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.04, 0.03, 0.12, 0.7 * a))
+			_fx.draw_string(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.75, 0.74, 0.85, a) if _label["junk"] else Color(C_GOLD, a))
+
+
+# --- the UI: the title, the tackle box's window, Call Odile, the Earshell ------------------------------
+
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 2
+	add_child(layer)
+	var ui := Control.new()
+	ui.theme = main._theme
+	ui.size = Vector2(320, 180)
+	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(ui)
+	_title = Control.new()
+	_title.size = Vector2(320, 80)
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.visible = false
+	var title_font := FontFile.new()
+	title_font = load("res://fonts/pirata-one-latin-400-normal.woff2")
+	var sub_font: Font = load("res://fonts/jersey-10-latin-400-normal.woff2")
+	_title.draw.connect(func():
+		var word := "Merrimoon"
+		var size := 34
+		var w := title_font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var x := 160.0 - w / 2.0
+		# A soft moonlit glow behind, then the letters; a glint runs across once they're in.
+		for d in [Vector2(0, 2), Vector2(-1, 1), Vector2(1, 1)]:
+			_title.draw_string(title_font, Vector2(x, 50) + d, word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.07, 0.05, 0.2, 0.7))
+		_title.draw_string(title_font, Vector2(x, 50), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("f2efff"))
+		var g := fmod(_t, 9.0) - 2.4
+		if g > 0.0 and g < 1.2:
+			var gx := x + (w + 20) * g / 1.2 - 10
+			_title.draw_rect(Rect2(gx, 24, 3, 30), Color(1, 1, 1, 0.18))
+		var sub: String = GameData.home["tagline"]
+		var sw := sub_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		_title.draw_string(sub_font, Vector2(160 - sw / 2.0 + 1, 65), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.05, 0.04, 0.15, 0.8))
+		_title.draw_string(sub_font, Vector2(160 - sw / 2.0, 64), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("e9e5ff")))
+	ui.add_child(_title)
+	# The tackle box's window.
+	_tackle_window = PanelContainer.new()
+	_tackle_window.visible = false
+	_tackle_window.position = Vector2(84, 30)
+	_tackle_window.custom_minimum_size = Vector2(152, 0)
+	var v := VBoxContainer.new()
+	v.name = "V"
+	_tackle_window.add_child(v)
+	var head := Label.new()
+	head.text = "Tackle box"
+	head.add_theme_color_override("font_color", C_GOLD)
+	v.add_child(head)
+	var slots := VBoxContainer.new()
+	slots.name = "Slots"
+	slots.add_theme_constant_override("separation", -1)
+	v.add_child(slots)
+	var close := Button.new()
+	close.name = "Close"
+	close.text = "Close"
+	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	close.pressed.connect(_close_tackle)
+	v.add_child(close)
+	ui.add_child(_tackle_window)
+	# Call Odile, in the middle near the bottom; the Earshell at the bottom left.
+	_call_btn = Button.new()
+	_call_btn.text = "Call Odile"
+	_call_btn.visible = false
+	_call_btn.pressed.connect(func():
+		Sfx.play("click")
+		_call_btn.visible = false
+		call_odile.emit())
+	ui.add_child(_call_btn)
+	_call_btn.size = _call_btn.get_combined_minimum_size() + Vector2(10, 4)
+	_call_btn.position = Vector2(160 - _call_btn.size.x / 2.0, 158)
+	_shell_btn = Button.new()
+	_shell_btn.text = "Earshell"
+	_shell_btn.visible = false
+	_shell_btn.focus_mode = Control.FOCUS_NONE
+	_shell_btn.pressed.connect(open_earshell)
+	ui.add_child(_shell_btn)
+	_shell_btn.size = _shell_btn.get_combined_minimum_size()
+	_shell_btn.position = Vector2(4, 166)
+	_device = Device.new()
+	_device.visible = false
+	_device.call_odile.connect(func():
+		_device.close()
+		earshell_call.emit())
+	ui.add_child(_device)
+
+
+func open_earshell() -> void:
+	if not main.home_free():
+		return
+	_drop_word()
+	_device.open()
+
+
+func tackle_or_device_open() -> bool:
+	return _tackle_open or _device.visible
+
+
+func close_open() -> void:
+	if _tackle_open:
+		_close_tackle()
+	elif _device.visible:
+		_device.close()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _tackle_open and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause")):
+		get_viewport().set_input_as_handled()
+		_close_tackle()

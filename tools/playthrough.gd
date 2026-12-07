@@ -31,6 +31,8 @@ func _initialize() -> void:
 	save.path = "user://play_save.json"
 	save.reset()
 	save.data["opened"] = true
+	save.data["tutorial_done"] = true
+	save.data["notes_seen"].append("hello")
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await wait(0.6)

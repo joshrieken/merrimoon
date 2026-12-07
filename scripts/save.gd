@@ -31,6 +31,10 @@ static func fresh() -> Dictionary:
 		"pace": {},
 		# The opening (space, the landing) has played.
 		"opened": false,
+		# Odile's second call heard (the first is "hello" in notes_seen); calls to her since; a practice cast landed.
+		"tutorial_done": false,
+		"calls": 0,
+		"practiced": false,
 		"trips": 0,
 		"fish_caught": 0,
 		"keys_typed": 0,
@@ -50,6 +54,11 @@ func load_save() -> void:
 		# Saves from before the opening was ported: anyone who has fished has been to the lake already.
 		if not got.has("opened"):
 			data["opened"] = int(data["trips"]) > 0 or data["pace"].has("key")
+		# Saves from before Odile's calls were ported: anyone who has fished has heard them.
+		if not got.has("tutorial_done") and (int(data["trips"]) > 0 or data["pace"].has("key")):
+			data["tutorial_done"] = true
+			if not "hello" in data["notes_seen"]:
+				data["notes_seen"].append("hello")
 
 
 func write() -> void:

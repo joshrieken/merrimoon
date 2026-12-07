@@ -18,17 +18,18 @@ replacement.
 | Content | Where | Now | Notes |
 |---|---|---|---|
 | Passages (8 per spot) | prototype `Game.Passages` → `data/` | AI draft | owner approved each; to be rewritten |
-| Odile's calls and notes | prototype `HomeLive`, `MapLive`, spot notes | AI draft | |
+| Odile's calls and notes | prototype `HomeLive`, `MapLive`, spot notes; `data/odile.json` (calls, the 68 hellos) | AI draft | |
+| Home text (practice words, junk names, tackle box labels, the title's subtitle) and the call and Earshell UI (Answer, Skip, Back, Next, Contacts, Keypad, Apps) | `data/home.json`, `scripts/comm.gd`, `scripts/device.gd`, `scripts/home.gd`, copied from the prototype | AI draft | |
 | Story and world (STORY.md, WORLDS.md) | `docs/` | AI draft | design docs, not shipped; the in-game text from them is what counts |
 | UI text (buttons, guide, labels) | prototype `GuideLive`, layouts; `scripts/main.gd, scripts/tuning.gd` (hint, guide tip, card, report) | AI draft | |
 | Fish, spot, upgrade names | prototype `Typecast.Game` | AI draft | |
 | Scene art (the lake, the angler, the ark) | `art/stillglass/*.png`, rendered from prototype `TypecastWeb.Scene` | AI draft | layers: back, stars, shimmer, ark, fireflies, pier; redraw as sprites |
 | The angler (parts: legs, bodies, shin, head) | `art/angler/*.png`, rendered from prototype `TypecastWeb.Scene`; moved by `scripts/angler.gd` | AI draft | redraw as a sprite sheet |
 | Fish sprites (13, 16x12) | `art/fish/*.png`, drawn by `tools/art/fish.py` | AI draft | replace the emoji in cards, report, catches; redraw fresh from a brief, not traced |
-| Odile's portrait and poses | prototype `GameComponents.odile_face` | AI draft | |
+| Odile's portrait and poses | `art/odile/*.png` (24x24 layers: eyes, mouths, head, body), rendered from prototype `GameComponents.odile_face`; posed by `scripts/odile_face.gd`, her caller poses in `data/odile.json` | AI draft | redraw |
 | Opening art (space layers, the big ark, the shuttle) | `art/opening/*.png`, rendered from prototype `TypecastWeb.Scene`; motion from its style.css in `data/opening.json` | AI draft | redraw |
 | Opening text ("In a galaxy", "a considerable distance away...", Begin, Launch shuttle, the skip hint) | `scripts/opening.gd`, copied from the prototype | AI draft | |
-| Sound effects | `audio/sfx/*.ogg`, recorded from prototype hooks.js `Sfx` (32 sounds and the space hum, `tools/port/sfx.js`) | AI draft | to be replaced by new recordings |
+| Sound effects | `audio/sfx/*.ogg`, recorded from prototype hooks.js `Sfx` (85 sounds, the space hum among them, and Odile's 68 spoken hellos; `tools/port/sfx.js`) | AI draft | to be replaced by new recordings |
 | Music | `audio/music/*.ogg` (7 songs in rotation) and `audio/music/trial/` (4 trial songs), recorded from prototype hooks.js `Music` | AI draft | new recorded pieces (PORT.md) |
 | Fonts | `fonts/` | third party (OFL) | not AI; credit in README |
 | Store page (text, capsule art, trailer) | Steam | not made | |

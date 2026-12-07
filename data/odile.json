@@ -1,83 +1,423 @@
 {
-  "chart": {
-    "chart": "{happy 🗺️} This is the *star chart*. We're in *Lanternfall*, the pale one. The others are too far to jump to yet, but I've drawn the routes anyway. Pick a star to look closer.",
-    "planet": "{🍪} *Stillglass* has six spots along its shore, and a *star* at one opens the next. I keep our *permits* in a biscuit tin; the side spots off the path each need one.",
-    "system": "{🪐} *Lanternfall* has three planets round one pale star. We're parked over *Stillglass*, on the side with the nicer view. Land a planet's *trophy fish* and I can fly us on to the next."
+ "chart": {
+  "chart": "{happy 🗺️} This is the *star chart*. We're in *Lanternfall*, the pale one. The others are too far to jump to yet, but I've drawn the routes anyway. Pick a star to look closer.",
+  "planet": "{🍪} *Stillglass* has six spots along its shore, and a *star* at one opens the next. I keep our *permits* in a biscuit tin; the side spots off the path each need one.",
+  "system": "{🪐} *Lanternfall* has three planets round one pale star. We're parked over *Stillglass*, on the side with the nicer view. Land a planet's *trophy fish* and I can fly us on to the next."
+ },
+ "home": {
+  "again": [
+   [
+    "{beam !laugh} Oh, hello! I was just talking to the tanks. Well, at them.",
+    "{smirk !stare} I moved the jazz to the left side of the hold. The empty tanks didn't comment. I'm taking that as a yes.",
+    "{deadpan !laugh} Hull's fine. Engines are fine. One of the cupboards is making a noise I don't like, and I've told it so.",
+    "{happy !nod} Anything new you catch still comes straight up to a tank.",
+    "{grin !shake} I've already got names ready. Some of them are very good. One of them is Gary."
+   ],
+   [
+    "{surprised !startle} You called! I was on the Aquarium Eye.",
+    "{smirk !wince} The A-Eye. I'm still using the name. Nobody can stop me.",
+    "{deadpan !stare} I've been watching a cloud for forty minutes. It's shaped like a cloud.",
+    "{smirk !shrug} I also saw you on the pier earlier. You were standing very confidently. Nice standing.",
+    "{calm !lean} The lake's deeper on the far side than I thought, by the way.",
+    "{grin !laugh} If you catch something with a lot of fins, hold it up. I'll zoom in. I'll zoom in so much."
+   ],
+   [
+    "{happy !nod} Hi! Good timing, I just finished a book.",
+    "{calm !lean} It was about lighthouse keepers. Years on a rock, keeping one light going so ships got home.",
+    "{beam !laugh} I liked them. I think they'd have liked the tanks. I think they'd have liked me, honestly. I'm basically a lighthouse with jazz.",
+    "{smirk !puzzled} The next one's about soup. I don't know how I pick these.",
+    "{laugh !wince} Whatever I read ends up on your line sooner or later, so I'm sorry in advance about the soup."
+   ],
+   [
+    "{laugh !nod} Hello! You've caught me reorganizing the galley.",
+    "{happy !laugh} The egg timer has its own drawer now. It earned it.",
+    "{deadpan !stare} The toaster is on notice.",
+    "{grin !shrug} I don't eat, so I don't know why I care this much. I think it's the labels. I love a label.",
+    "{happy !nod} The spare reel parts are in the blue box if you need them."
+   ],
+   [
+    "{surprised !startle} Merrimoon, Odile speaking, how may I direct your... oh, it's you. I was practicing.",
+    "{sad !droop} Nobody else has this number, so I don't get a lot of practice.",
+    "{smirk !shake} I did think about answering as Gary.",
+    "{grin !laugh} He'd be very formal. Very proud of the hull lights. He'd say \"good evening\" even at lunch.",
+    "{happy !nod} Anyway. Good fishing."
+   ]
+  ],
+  "did": {
+   "ark": "{beam 💡 !lean} That was you on my running lights! The red one's port. I've wanted to tell somebody that for years.",
+   "cast": "{beam 🎣 !hop} Was that a practice cast? I logged it. Cast number one. Very promising splash.",
+   "lantern": "{happy 🏮 !nod} Lantern on high. Good. The moths and I approve.",
+   "tackle": "{grin 🧰 !laugh} You opened the *tackle box*. The lure has a name. It's Penny. She's never caught anything, but she tries."
   },
-  "home": {
-    "again": [
-      [
-        "{beam !laugh} Oh, hello! I was just talking to the tanks. Well, at them.",
-        "{smirk !stare} I moved the jazz to the left side of the hold. The empty tanks didn't comment. I'm taking that as a yes.",
-        "{deadpan !laugh} Hull's fine. Engines are fine. One of the cupboards is making a noise I don't like, and I've told it so.",
-        "{happy !nod} Anything new you catch still comes straight up to a tank.",
-        "{grin !shake} I've already got names ready. Some of them are very good. One of them is Gary."
-      ],
-      [
-        "{surprised !startle} You called! I was on the Aquarium Eye.",
-        "{smirk !wince} The A-Eye. I'm still using the name. Nobody can stop me.",
-        "{deadpan !stare} I've been watching a cloud for forty minutes. It's shaped like a cloud.",
-        "{smirk !shrug} I also saw you on the pier earlier. You were standing very confidently. Nice standing.",
-        "{calm !lean} The lake's deeper on the far side than I thought, by the way.",
-        "{grin !laugh} If you catch something with a lot of fins, hold it up. I'll zoom in. I'll zoom in so much."
-      ],
-      [
-        "{happy !nod} Hi! Good timing, I just finished a book.",
-        "{calm !lean} It was about lighthouse keepers. Years on a rock, keeping one light going so ships got home.",
-        "{beam !laugh} I liked them. I think they'd have liked the tanks. I think they'd have liked me, honestly. I'm basically a lighthouse with jazz.",
-        "{smirk !puzzled} The next one's about soup. I don't know how I pick these.",
-        "{laugh !wince} Whatever I read ends up on your line sooner or later, so I'm sorry in advance about the soup."
-      ],
-      [
-        "{laugh !nod} Hello! You've caught me reorganizing the galley.",
-        "{happy !laugh} The egg timer has its own drawer now. It earned it.",
-        "{deadpan !stare} The toaster is on notice.",
-        "{grin !shrug} I don't eat, so I don't know why I care this much. I think it's the labels. I love a label.",
-        "{happy !nod} The spare reel parts are in the blue box if you need them."
-      ],
-      [
-        "{surprised !startle} Merrimoon, Odile speaking, how may I direct your... oh, it's you. I was practicing.",
-        "{sad !droop} Nobody else has this number, so I don't get a lot of practice.",
-        "{smirk !shake} I did think about answering as Gary.",
-        "{grin !laugh} He'd be very formal. Very proud of the hull lights. He'd say \"good evening\" even at lunch.",
-        "{happy !nod} Anyway. Good fishing."
-      ]
-    ],
-    "did": {
-      "ark": "{beam 💡 !lean} That was you on my running lights! The red one's port. I've wanted to tell somebody that for years.",
-      "cast": "{beam 🎣 !hop} Was that a practice cast? I logged it. Cast number one. Very promising splash.",
-      "lantern": "{happy 🏮 !nod} Lantern on high. Good. The moths and I approve.",
-      "tackle": "{grin 🧰 !laugh} You opened the *tackle box*. The lure has a name. It's Penny. She's never caught anything, but she tries."
-    },
-    "hello": [
-      "{beam 🔭 !hop} Oh good, you made it down!",
-      "{grin !laugh} Everyone on *the Merrimoon* says hi. That's me. I'm everyone.",
-      "{happy 🏞️ !lookup} Okay. So. This is *Stillglass Lake*. I've had the big telescope on it every morning, and as far as I can tell it's just us here. Well, you. I'm up here.",
-      "{smirk 👁️ !stare} Oh, and while you were on your way down, I named the telescope the Aquarium Eye. A-Eye for short. Because I'm the ship's AI.",
-      "{grin !silent} ...",
-      "{surprised !shake} No?",
-      "{sad 🔭 !nod} I did think about calling it Gary. I'm starting to think I should have gone with Gary.",
-      "{happy 🌙 !lookup} Anyway, I'll let you look around. The end of that pier gets the moon right on the water.",
-      "{grin !laugh} I'd go myself, but I'm a ship.",
-      "{happy 📟 !nod} Call me back on the *Earshell* when you're ready. You hold it up to your ear. It's all in the name. But you knew that. Bye!"
-    ],
-    "main": [
-      "{beam 👋 !lookup} You called back! I kept waving the hull lights at you while you looked around, even though you can't see them.",
-      "{happy 🌙 !nod} I'm keeping *the Merrimoon* parked right above you.",
-      "{joy 🌌 !nod} I still can't quite believe we did it. Years of hauling other people's crates, then after last season you said no more.",
-      "{beam 🎉 !hop} Career change! I made us a little banner for it.",
-      "{grin !laugh} It's in the hold. You can't see it from there, but it's very good.",
-      "{grin 🐟 !lean} And now the hold's all *tanks*. The galaxy's =best traveling aquarium=, or it will be.",
-      "{laugh 🎷 !laugh} Most of the *tanks* are still empty, but I play them jazz in the evenings anyway. It's practice for when someone moves in.",
-      "{smirk 🐠 !nod} Which is where you come in. *Any kind of fish we don't have yet* comes up to a tank, and I name it.",
-      "{happy 🪐 !lookup} Some we'll settle on worlds that have lost theirs. The rest we sell in town to keep us flying.",
-      "{beam 🌈 !laugh} I've already got a color-coded list of where we go next.",
-      "{happy !nod} When this lake has nothing new left, we fly on to *the next location*.",
-      "{🍞 !nod} Your reel has keys, so you fish by *typing* what I send.",
-      "{grin !puzzled} I read a lot, so it could be anything. Yesterday it was a toaster manual.",
-      "{happy !nod} Fish here come to a steady tap on the line.",
-      "{📱 !lean} If your keys are the tiny glass kind, I'll handle punctuation and capitals. It's only fair, so those trips stay off the speed board.",
-      "{⏲️ !startle} I'll get the galley egg timer out and *tune your reel* to how fast you type. It takes half a minute."
-    ]
+  "hello": [
+   "{beam 🔭 !hop} Oh good, you made it down!",
+   "{grin !laugh} Everyone on *the Merrimoon* says hi. That's me. I'm everyone.",
+   "{happy 🏞️ !lookup} Okay. So. This is *Stillglass Lake*. I've had the big telescope on it every morning, and as far as I can tell it's just us here. Well, you. I'm up here.",
+   "{smirk 👁️ !stare} Oh, and while you were on your way down, I named the telescope the Aquarium Eye. A-Eye for short. Because I'm the ship's AI.",
+   "{grin !silent} ...",
+   "{surprised !shake} No?",
+   "{sad 🔭 !nod} I did think about calling it Gary. I'm starting to think I should have gone with Gary.",
+   "{happy 🌙 !lookup} Anyway, I'll let you look around. The end of that pier gets the moon right on the water.",
+   "{grin !laugh} I'd go myself, but I'm a ship.",
+   "{happy 📟 !nod} Call me back on the *Earshell* when you're ready. You hold it up to your ear. It's all in the name. But you knew that. Bye!"
+  ],
+  "main": [
+   "{beam 👋 !lookup} You called back! I kept waving the hull lights at you while you looked around, even though you can't see them.",
+   "{happy 🌙 !nod} I'm keeping *the Merrimoon* parked right above you.",
+   "{joy 🌌 !nod} I still can't quite believe we did it. Years of hauling other people's crates, then after last season you said no more.",
+   "{beam 🎉 !hop} Career change! I made us a little banner for it.",
+   "{grin !laugh} It's in the hold. You can't see it from there, but it's very good.",
+   "{grin 🐟 !lean} And now the hold's all *tanks*. The galaxy's =best traveling aquarium=, or it will be.",
+   "{laugh 🎷 !laugh} Most of the *tanks* are still empty, but I play them jazz in the evenings anyway. It's practice for when someone moves in.",
+   "{smirk 🐠 !nod} Which is where you come in. *Any kind of fish we don't have yet* comes up to a tank, and I name it.",
+   "{happy 🪐 !lookup} Some we'll settle on worlds that have lost theirs. The rest we sell in town to keep us flying.",
+   "{beam 🌈 !laugh} I've already got a color-coded list of where we go next.",
+   "{happy !nod} When this lake has nothing new left, we fly on to *the next location*.",
+   "{🍞 !nod} Your reel has keys, so you fish by *typing* what I send.",
+   "{grin !puzzled} I read a lot, so it could be anything. Yesterday it was a toaster manual.",
+   "{happy !nod} Fish here come to a steady tap on the line.",
+   "{📱 !lean} If your keys are the tiny glass kind, I'll handle punctuation and capitals. It's only fair, so those trips stay off the speed board.",
+   "{⏲️ !startle} I'll get the galley egg timer out and *tune your reel* to how fast you type. It takes half a minute."
+  ]
+ },
+ "hellos": [
+  [
+   "👋",
+   "HIIII!!!!"
+  ],
+  [
+   "🙌",
+   "HEYYY!!!"
+  ],
+  [
+   "✨",
+   "HELLOOO!!"
+  ],
+  [
+   "🎷",
+   "YOO-HOO!"
+  ],
+  [
+   "🐟",
+   "HI HI HI!"
+  ],
+  [
+   "👀",
+   "OH! HI!!"
+  ],
+  [
+   "🌙",
+   "HIYAAA!!",
+   "night"
+  ],
+  [
+   "🫧",
+   "HELLO-O-O!"
+  ],
+  [
+   "📟",
+   "BEEP! HI!"
+  ],
+  [
+   "🎉",
+   "IT'S YOU!!"
+  ],
+  [
+   "😄",
+   "HEYAAA!!"
+  ],
+  [
+   "🤠",
+   "HOWDY!!!"
+  ],
+  [
+   "🦆",
+   "QUACK! HI!"
+  ],
+  [
+   "🍞",
+   "TOAST! HI!"
+  ],
+  [
+   "💫",
+   "HIYA HIYA!"
+  ],
+  [
+   "☎️",
+   "MOSHI MOSHI!"
+  ],
+  [
+   "🌺",
+   "ALOHAAA!"
+  ],
+  [
+   "⚓",
+   "AHOY!!!"
+  ],
+  [
+   "🥐",
+   "BONJOUR!!"
+  ],
+  [
+   "🍝",
+   "CIAO CIAO!"
+  ],
+  [
+   "🌮",
+   "HOLAAA!!"
+  ],
+  [
+   "🥨",
+   "HALLO!!"
+  ],
+  [
+   "🫖",
+   "WOTCHA!!"
+  ],
+  [
+   "🎌",
+   "KONNICHIWA!"
+  ],
+  [
+   "🙏",
+   "NAMASTE!"
+  ],
+  [
+   "🧀",
+   "HEJ HEJ!"
+  ],
+  [
+   "🌞",
+   "G'DAY!!",
+   "day"
+  ],
+  [
+   "🐙",
+   "OI OI!!"
+  ],
+  [
+   "🎺",
+   "TA-DAAA!"
+  ],
+  [
+   "🔔",
+   "DING DING!"
+  ],
+  [
+   "🛸",
+   "GREETINGS!"
+  ],
+  [
+   "👽",
+   "BLEEP BLORP!"
+  ],
+  [
+   "🎤",
+   "TESTING, HI!"
+  ],
+  [
+   "📡",
+   "COPY! HI!"
+  ],
+  [
+   "🚀",
+   "LIFTOFF! HI!"
+  ],
+  [
+   "🐋",
+   "HI DOWN THERE!"
+  ],
+  [
+   "🌊",
+   "SPLOOSH! HI!"
+  ],
+  [
+   "🎣",
+   "GOT YOU!!"
+  ],
+  [
+   "🦀",
+   "PINCH! HI!"
+  ],
+  [
+   "🐸",
+   "RIBBIT! HI!"
+  ],
+  [
+   "🐝",
+   "BZZZ! HI!"
+  ],
+  [
+   "🦉",
+   "HOO HOO!",
+   "night"
+  ],
+  [
+   "🐧",
+   "WADDLE! HI!"
+  ],
+  [
+   "🦩",
+   "HONK! HI!"
+  ],
+  [
+   "🐌",
+   "HIIIIIIIIII"
+  ],
+  [
+   "⏰",
+   "RIGHT ON TIME!"
+  ],
+  [
+   "🍪",
+   "SNACK? HI!"
+  ],
+  [
+   "🎈",
+   "BOOP! HI!"
+  ],
+  [
+   "🎵",
+   "LA LA HI!"
+  ],
+  [
+   "🥁",
+   "BA-DUM HI!"
+  ],
+  [
+   "🪐",
+   "HI FROM ORBIT!"
+  ],
+  [
+   "🌟",
+   "STAR! YOU!",
+   "night"
+  ],
+  [
+   "🫶",
+   "MISSED YOU!"
+  ],
+  [
+   "🤖",
+   "HELLO HUMAN!"
+  ],
+  [
+   "😎",
+   "SUP!!"
+  ],
+  [
+   "🙃",
+   "IH!! I MEAN HI!"
+  ],
+  [
+   "🧃",
+   "HI-DI-HO!"
+  ],
+  [
+   "🌌",
+   "EVENING!!",
+   "night"
+  ],
+  [
+   "🌚",
+   "NIGHT OWL!",
+   "night"
+  ],
+  [
+   "☀️",
+   "HI SUNSHINE!",
+   "day"
+  ],
+  [
+   "🌤️",
+   "SUNNY HI!",
+   "day"
+  ],
+  [
+   "😎",
+   "BRIGHT ONE!",
+   "day"
+  ],
+  [
+   "🐢",
+   "HIII... THERE!"
+  ],
+  [
+   "💡",
+   "AH! YOU!"
+  ],
+  [
+   "🎻",
+   "SALUTATIONS!"
+  ],
+  [
+   "🧭",
+   "THERE YOU ARE!"
+  ],
+  [
+   "🦑",
+   "SQUIDDLY HI!"
+  ],
+  [
+   "🛎️",
+   "HELLOOOO?"
+  ]
+ ],
+ "poses": [
+  {
+   "pose": "close",
+   "mood": "grin"
+  },
+  {
+   "pose": "upside",
+   "mood": "happy",
+   "prop": "🙃"
+  },
+  {
+   "pose": "eye",
+   "mood": "surprised"
+  },
+  {
+   "pose": "tiny",
+   "mood": "happy",
+   "prop": "👋"
+  },
+  {
+   "pose": "asleep",
+   "mood": "sad",
+   "prop": "💤"
+  },
+  {
+   "pose": "tilt",
+   "mood": "laugh",
+   "prop": "🥳"
+  },
+  {
+   "pose": "peek",
+   "mood": "worried"
+  },
+  {
+   "pose": "blur",
+   "mood": "laugh"
+  },
+  {
+   "pose": "fish",
+   "mood": "grin",
+   "prop": "🐟"
+  },
+  {
+   "pose": "noodle",
+   "mood": "laugh",
+   "prop": "🍝"
+  },
+  {
+   "pose": "side",
+   "mood": "surprised"
+  },
+  {
+   "pose": "spin",
+   "mood": "grin",
+   "prop": "🌀"
   }
+ ]
 }

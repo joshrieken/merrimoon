@@ -6,7 +6,7 @@ extends Node2D
 ## States: PICK (choose a patch: arrows/stick or click), CARD (its fish and Cast), TRIP (Odile's notes, then
 ## typing the passage), REPORT (the result; any confirm goes back to the water). Keys type only in TRIP.
 
-enum State { OPENING, TUNE, PICK, CARD, CASTING, TRIP, LANDING, REPORT }
+enum State { OPENING, CALL, LOOK, TUNE, PICK, CARD, CASTING, TRIP, LANDING, REPORT }
 
 const LAYERS := ["back", "stars", "shimmer", "ark", "fireflies", "pier", "bucket"]
 const SPOT_ID := 0
@@ -40,10 +40,13 @@ var _theme: Theme
 var _ui: Control
 var _patches_root: Node2D
 var _line: Node2D
+var _lilies: Node2D
 var angler: Angler
 var _note_up := false
 var camera: Camera2D
 var opening: Opening
+var home: Home
+var comm: Comm
 var _card: PanelContainer
 var _hint: Label
 var _passage_box: PanelContainer
@@ -68,6 +71,11 @@ func _ready() -> void:
 		s.centered = false
 		add_child(s)
 		_layer[name] = s
+	# The lily pads, over the water and under its shimmer: each bobs on its own slow swell.
+	_lilies = Node2D.new()
+	_lilies.draw.connect(_draw_lilies)
+	add_child(_lilies)
+	move_child(_lilies, LAYERS.find("stars") + 1)
 	_patches_root = Node2D.new()
 	add_child(_patches_root)
 	move_child(_patches_root, LAYERS.find("pier"))
@@ -83,6 +91,10 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	_build_ui()
+	home = Home.new(self)
+	add_child(home)
+	home.call_odile.connect(func(): _start_call("main"))
+	home.earshell_call.connect(func(): _start_call("again"))
 	# The first launch opens out in space and lands on the pier (Opening); after that, straight to the lake.
 	if not Save.data.get("opened", false):
 		state = State.OPENING
@@ -100,11 +112,113 @@ func _after_opening() -> void:
 		Save.data["opened"] = true
 		Save.write()
 	angler.visible = true
-	# The reel is tuned to the angler's hands before the first trip.
-	if Save.tuned():
+	# A first visit: Odile calls as you land, before the title or the music (STORY.md "The first visit").
+	if not heard_hello():
+		_start_call("hello")
+	else:
+		_arrive()
+
+
+func heard_hello() -> bool:
+	return Save.data.get("tutorial_done", false) or "hello" in Save.data["notes_seen"]
+
+
+## The music, as the landing plays out: on a first visit it waits for Odile's hello to end.
+func landing_music() -> void:
+	if heard_hello():
+		Music.begin()
+
+
+## Home: the tackle box on the pier; before Odile's second call a look around (Call Odile once a practice cast
+## has landed), else the tuning if the reel isn't tuned yet, else the patches.
+func _arrive() -> void:
+	Music.begin()
+	home.show_tackle()
+	if not Save.data.get("tutorial_done", false):
+		state = State.LOOK
+		_hint.visible = false
+		home.show_call_button(Save.data.get("practiced", false))
+	elif Save.tuned():
 		_show_patches()
 	else:
 		open_tuning()
+
+
+## Odile on the comm: "hello" (the first visit's first call), "main" (calling her back: the rest of it, then the
+## tuning) or "again" (calling her from the Earshell after that: the next of her sets, in order, round again).
+func _start_call(kind: String) -> void:
+	state = State.CALL
+	_hint.visible = false
+	_card.visible = false
+	home.show_call_button(false)
+	for m in _patches_root.get_children():
+		m.queue_free()
+	var calls: Dictionary = GameData.odile["home"]
+	var lines: Array
+	var last := "Done"
+	match kind:
+		"hello":
+			lines = calls["hello"]
+			last = "Look around"
+		"main":
+			lines = calls["main"].duplicate()
+			if home.did != "" and calls["did"].has(home.did):
+				lines.insert(1, calls["did"][home.did])
+			last = "Done" if Save.tuned() else "Tune my reel"
+		_:
+			var sets: Array = calls["again"]
+			lines = sets[int(Save.data.get("calls", 0)) % sets.size()]
+	comm = Comm.new(self, lines, kind == "hello", last)
+	comm.ended.connect(_after_call.bind(kind))
+	add_child(comm)
+
+
+func _after_call(kind: String) -> void:
+	comm = null
+	match kind:
+		"hello":
+			Save.data["notes_seen"].append("hello")
+			Save.write()
+			# She hangs up: the title comes in, the music starts, the tackle box comes out of the cloak.
+			Music.begin()
+			home.show_tackle(true)
+			state = State.LOOK
+			home.show_call_button(Save.data.get("practiced", false))
+		"main":
+			Save.data["tutorial_done"] = true
+			Save.write()
+			if Save.tuned():
+				_show_patches()
+			else:
+				open_tuning()
+		_:
+			Save.data["calls"] = int(Save.data.get("calls", 0)) + 1
+			Save.write()
+			_show_patches()
+
+
+## Whether the lake is free for clicks and practice words: home, no call, the angler standing about.
+func home_free() -> bool:
+	return state in [State.LOOK, State.PICK] and comm == null and not angler.walking and angler.call_pose == "" \
+		and not get_tree().paused and not angler.seated
+
+
+## A practice cast landed: what it brought in (Rules.practice_catch), a fish going in the bag. The first one
+## brings up Call Odile.
+func practice_catch() -> Dictionary:
+	var got := Rules.practice_catch()
+	if got["kind"] == "fish":
+		var inv: Dictionary = Save.data["inventory"]
+		inv[got["name"]] = int(inv.get(got["name"], 0)) + 1
+		if not got["name"] in Save.data["collection"]:
+			Save.data["collection"].append(got["name"])
+		Save.data["fish_caught"] = int(Save.data["fish_caught"]) + 1
+	var first: bool = not Save.data.get("practiced", false)
+	Save.data["practiced"] = true
+	Save.write()
+	if first and state == State.LOOK:
+		get_tree().create_timer(2.2).timeout.connect(func(): if state == State.LOOK: home.show_call_button(true))
+	return got
 
 
 ## Tuning the reel (the first time, or a retune): the patches wait until it's done.
@@ -134,6 +248,38 @@ func _process(delta: float) -> void:
 		_paint_tension()
 	bob_dip = move_toward(bob_dip, 0.0, delta * 6.0)
 	_line.queue_redraw()
+	_lilies.queue_redraw()
+	home.show_title(state in [State.LOOK, State.PICK] and not home.tackle_or_device_open())
+	home.show_earshell(state == State.PICK and Save.data.get("tutorial_done", false))
+
+
+# --- the lily pads -------------------------------------------------------------------------------------
+
+## The prototype's three pads (scene.ex @lilies: x, y, width) and the flower on the middle one.
+const LILIES := [[214, 125, 10], [232, 134, 13], [262, 121, 8]]
+const C_LILY := Color("173535", 0.7)
+const C_FLOWER := Color("f3d6ff")
+
+
+func _draw_lilies() -> void:
+	for i in LILIES.size():
+		var l: Array = LILIES[i]
+		# A pixel up and down on a slow swell, each pad out of step; a little sideways drift with it.
+		var phase := _t * 0.9 + i * 2.1
+		var dy := 1.0 if sin(phase) > 0.35 else 0.0
+		var dx := roundf(sin(_t * 0.23 + i * 1.7) * 1.0)
+		var at := Vector2(l[0] + dx, l[1] + dy)
+		var w: int = l[2]
+		_lilies.draw_rect(Rect2(at + Vector2(2, 0), Vector2(w - 5, 1)), C_LILY)
+		_lilies.draw_rect(Rect2(at + Vector2(0, 1), Vector2(w, 1)), C_LILY)
+		_lilies.draw_rect(Rect2(at + Vector2(1, 2), Vector2(w - 2, 1)), C_LILY)
+		# A faint ring where the pad dips.
+		var k := fmod(phase, TAU) / TAU
+		if k > 0.08 and k < 0.3:
+			var a := 0.18 * (1.0 - (k - 0.08) / 0.22)
+			_lilies.draw_rect(Rect2(at + Vector2(-2, 3), Vector2(w + 4, 1)), Color(0.75, 0.82, 1.0, a))
+		if i == 1:
+			_lilies.draw_rect(Rect2(at + Vector2(6, -3), Vector2(2, 2)), C_FLOWER)
 
 
 # --- drawing the line and the bobber ------------------------------------------------------------------
@@ -379,6 +525,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_menu.can_tune = state == State.PICK
 			_menu.open()
 		return
+	# Home: a letter goes to a word on the water; a click to whatever is there.
+	if state in [State.LOOK, State.PICK]:
+		if event is InputEventKey and event.pressed and not event.echo and event.unicode >= 97 and event.unicode <= 122:
+			if home.type_char(char(event.unicode)):
+				get_viewport().set_input_as_handled()
+				return
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			home.poke(get_global_mouse_position())
 	match state:
 		State.PICK:
 			if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):

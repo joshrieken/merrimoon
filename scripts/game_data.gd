@@ -7,6 +7,7 @@ var spots: Array = []
 var upgrades: Array = []
 var constants: Dictionary = {}
 var odile: Dictionary = {}
+var home: Dictionary = {}
 var _passages: Dictionary = {}
 
 
@@ -16,6 +17,7 @@ func _init() -> void:
 	upgrades = _load("upgrades")
 	constants = _load("constants")
 	odile = _load("odile")
+	home = _load("home")
 	_passages = _load("passages")
 
 

@@ -1,0 +1,108 @@
+{
+ "_about": "Home, between trips (prototype HomeLive, hooks.js Poke, Game.practice_catch, Layouts tackle_slots).",
+ "practice_words": [
+  "ripple",
+  "drift",
+  "glass",
+  "reel",
+  "cast",
+  "bob",
+  "line",
+  "moon",
+  "still",
+  "shore",
+  "float",
+  "lure",
+  "wave",
+  "mist",
+  "reed",
+  "pier",
+  "tide",
+  "splash",
+  "glow",
+  "calm"
+ ],
+ "practice_pool": {
+  "Minnow": 92,
+  "Sardine": 7,
+  "Bass": 1
+ },
+ "practice_junk": 0.7,
+ "junk": [
+  [
+   "Soggy boot",
+   "🥾"
+  ],
+  [
+   "Knot of old line",
+   "🧶"
+  ],
+  [
+   "Rusty hook",
+   "🪝"
+  ],
+  [
+   "Empty glow-jar",
+   "🫙"
+  ],
+  [
+   "Waterlogged star chart",
+   "🗺️"
+  ],
+  [
+   "Lost mitten",
+   "🧤"
+  ],
+  [
+   "Drifting sock",
+   "🧦"
+  ],
+  [
+   "Shuttle bolt",
+   "🔩"
+  ],
+  [
+   "Cracked lantern lens",
+   "🔍"
+  ],
+  [
+   "Biscuit tin, empty",
+   "🥫"
+  ],
+  [
+   "Odd pebble",
+   "🪨"
+  ],
+  [
+   "Empty bottle",
+   "🍾"
+  ],
+  [
+   "Bent tuning fork",
+   "🍴"
+  ],
+  [
+   "Snapped float",
+   "🎈"
+  ],
+  [
+   "Clump of pond weed",
+   "🌿"
+  ]
+ ],
+ "starter_labels": {
+  "reel": [
+   "🎣",
+   "REEL. Works. Mostly."
+  ],
+  "luck": [
+   "🪝",
+   "LURE. Was shiny once."
+  ],
+  "line": [
+   "🧵",
+   "LINE. Knotted in two places. Three."
+  ]
+ },
+ "tagline": "An astral aquarium adventure"
+}

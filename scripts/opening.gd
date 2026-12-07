@@ -314,7 +314,7 @@ func _on_launch() -> void:
 	_cue(at.call(5.5), func(): Sfx.play("ramp"))
 	_cue(at.call(5.75), func(): Sfx.play("bucketDown"))
 	_cue(at.call(6.15), func(): Sfx.play("hatch"))
-	_cue(at.call(6.5), func(): Music.begin())
+	_cue(at.call(6.5), func(): main.landing_music())
 	_cue(at.call(7.05), func(): Sfx.play("shuttleOut"))
 	_cue(at.call(LANDING), func(): _end_landing(true))
 	_cue(at.call(LANDING + 0.4), func():
@@ -394,7 +394,7 @@ func _end_landing(natural: bool) -> void:
 		_light_mode = ""
 		main._layer["ark"].offset = Vector2.ZERO
 		_cues.clear()
-		Music.begin()
+		main.landing_music()
 		angler.visible = true
 		angler.crouch = 0.0
 		angler.position.x = Angler.HOME_X
