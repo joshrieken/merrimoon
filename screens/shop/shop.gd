@@ -1,0 +1,66 @@
+class_name Shop
+extends ScreenWindow
+## The tackle shop (the prototype's ShopLive): gear that levels up, and skills to use on a trip. Each slot has
+## its name, its level in pips, what it does (and how long a skill rests), and Buy with its price, or Maxed /
+## Owned. A purchase that can't be paid for is greyed.
+
+## The gear's icons (ShopLive @gear_icons); skills carry their own.
+const GEAR_ICONS := {"reel": "⚙️", "luck": "✨", "line": "🧵", "stab": "🧭", "light": "🔦"}
+
+
+func _init() -> void:
+	super("Tackle shop")
+
+
+func build() -> void:
+	heading("Gear")
+	for u in GameData.upgrades.filter(func(x): return x["kind"] == "gear"):
+		body.add_child(_slot(u))
+	rule()
+	heading("Skills")
+	body.add_child(wrapped("Buttons on the trip screen, or the keys [ ] and \\ beside P. Each one rests a while after use."))
+	for u in GameData.upgrades.filter(func(x): return x["kind"] == "skill"):
+		body.add_child(_slot(u))
+
+
+func _slot(u: Dictionary) -> Control:
+	var level := int(Save.data["upgrades"].get(u["id"], 0))
+	var cost := Rules.upgrade_cost(u, level)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 4)
+	top.add_child(label("%s %s" % [u.get("icon", GEAR_ICONS.get(u["id"], "")), u["name"]], 11, INK))
+	if int(u["max"]) > 1:
+		var pips := Control.new()
+		pips.custom_minimum_size = Vector2(int(u["max"]) * 4, 8)
+		pips.tooltip_text = "Level %d of %d" % [level, int(u["max"])]
+		pips.draw.connect(func():
+			for i in int(u["max"]):
+				pips.draw_rect(Rect2(i * 4, 3, 3, 3), GOOD if i < level else Color(UiTheme.FRAME, 0.25)))
+		top.add_child(pips)
+	col.add_child(top)
+	var desc: String = u["desc"]
+	if u.has("cooldown"):
+		desc += " · rests %ds" % int(u["cooldown"])
+	col.add_child(label(desc, 10, DIM))
+	if cost >= 0:
+		var buy := Button.new()
+		buy.text = "Buy · $%d" % cost
+		buy.disabled = int(Save.data["gold"]) < cost
+		buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		buy.add_theme_color_override("font_color", GOLD)
+		buy.pressed.connect(func():
+			if Purse.buy(Save.data, u["id"]) == "":
+				Save.write()
+				refresh())
+		row.add_child(buy)
+	else:
+		var owned := label("Maxed" if int(u["max"]) > 1 else "Owned", 10, GOOD)
+		owned.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(owned)
+	return row

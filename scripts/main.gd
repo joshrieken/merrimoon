@@ -6,7 +6,7 @@ extends Node2D
 ## States: PICK (choose a patch: arrows/stick or click), CARD (its fish and Cast), TRIP (Odile's notes, then
 ## typing the passage), REPORT (the result; any confirm goes back to the water). Keys type only in TRIP.
 
-enum State { OPENING, CALL, LOOK, MAP, TUNE, PICK, CARD, CASTING, TRIP, LANDING, REPORT }
+enum State { OPENING, CALL, LOOK, MAP, PAGE, TUNE, PICK, CARD, CASTING, TRIP, LANDING, REPORT }
 
 const LAYERS := ["back", "stars", "shimmer", "ark", "pier", "bucket"]
 const ROD := Color("0d0b1a")
@@ -42,6 +42,9 @@ var _line: Node2D
 var _lilies: Node2D
 var _features: SpotFeatures
 var _go_fish: Button
+var hud: Hud
+var _page: ScreenWindow
+var _page_kind := ""
 var angler: Angler
 var _note_up := false
 var camera: Camera2D
@@ -102,6 +105,9 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	_build_ui()
+	hud = Hud.new()
+	hud.pressed.connect(_on_dock)
+	add_child(hud)
 	_dress_spot()
 	home = Home.new(self)
 	add_child(home)
@@ -209,6 +215,49 @@ func _after_call(kind: String) -> void:
 			_show_patches()
 
 
+## The dock: Home back to the lake, Fish the map, the shop, the bag and the logbook as pages over it.
+func _on_dock(which: String) -> void:
+	if not state in [State.PICK, State.PAGE, State.MAP]:
+		return
+	_close_overlays()
+	match which:
+		"home":
+			_show_patches()
+		"fish":
+			state = State.PICK
+			open_map()
+		_:
+			open_page(which)
+
+
+## Closes the page or the map that's open, without going back to the patches.
+func _close_overlays() -> void:
+	for c in get_children():
+		if c is ScreenWindow or c is SpotMap:
+			c.closed.disconnect(_show_patches)
+			c.queue_free()
+	_page = null
+
+
+## A page over the lake: "shop", "bag" or "log".
+func open_page(which: String) -> void:
+	state = State.PAGE
+	_hint.visible = false
+	_card.visible = false
+	for m in _patches_root.get_children():
+		m.queue_free()
+	_page_kind = which
+	match which:
+		"shop":
+			_page = Shop.new()
+		"bag":
+			_page = Bag.new()
+		_:
+			_page = Logbook.new()
+	_page.closed.connect(_show_patches)
+	add_child(_page)
+
+
 ## Go fishing: the map of Stillglass's spots over the lake; Cast here moves to that spot.
 func open_map() -> void:
 	if state != State.PICK:
@@ -295,7 +344,11 @@ func _process(delta: float) -> void:
 	_line.queue_redraw()
 	_lilies.queue_redraw()
 	home.show_title(state in [State.LOOK, State.PICK] and int(spot["id"]) == 0 and not home.tackle_or_device_open())
-	_go_fish.visible = state == State.PICK and Save.data.get("tutorial_done", false)
+	var lake := state == State.PICK
+	hud.show_for(lake, state in [State.PAGE, State.MAP])
+	hud.here = _page_kind if state == State.PAGE else ("fish" if state == State.MAP else "home")
+	_go_fish.visible = lake and Save.data.get("tutorial_done", false) and not Hud.is_open("fish")
+	_hint.position.y = 144 if Hud.is_open("home") else 166
 	home.show_earshell(state == State.PICK and Save.data.get("tutorial_done", false))
 
 
@@ -362,6 +415,7 @@ func _curve(a: Vector2, c: Vector2, b: Vector2) -> PackedVector2Array:
 
 func _show_patches() -> void:
 	state = State.PICK
+	_page = null
 	for c in _patches_root.get_children():
 		c.queue_free()
 	patch_list = Rules.patches(spot)

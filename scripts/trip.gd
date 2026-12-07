@@ -136,6 +136,15 @@ func finish(save: Dictionary, report: Dictionary) -> Dictionary:
 	save["fish_caught"] = int(save["fish_caught"]) + score["haul"].size()
 	save["keys_typed"] = int(save["keys_typed"]) + int(report["keys"])
 	save["best_wpm"] = maxi(int(save["best_wpm"]), int(score["wpm"]))
+	# The logbook's "Lately": this trip at the top, the best fish the rarest then the heaviest.
+	var best := ""
+	for c in catches:
+		if best == "" or _better(c, best, catches):
+			best = c["name"]
+	var log: Array = save.get("log", [])
+	log.push_front({"at": int(Time.get_unix_time_from_system()), "spot": int(spot["id"]), "wpm": int(score["wpm"]),
+		"accuracy": int(score["accuracy"]), "fish": catches.size(), "best": best, "cleared": bool(score["cleared"])})
+	save["log"] = log.slice(0, 15)
 
 	var odile := []
 	for n in [["land", score["haul"].size() > 0], ["snap", int(report["snaps"]) > 0], ["streak", streak]]:
@@ -150,3 +159,11 @@ func finish(save: Dictionary, report: Dictionary) -> Dictionary:
 	score["odile"] = odile
 	score["catch_list"] = catches
 	return score
+
+
+static func _better(c: Dictionary, best: String, catches: Array) -> bool:
+	var tiers: Dictionary = GameData.constants["tiers"]
+	var b: Dictionary = catches.filter(func(x): return x["name"] == best)[0]
+	var tc := int(tiers[c["rarity"]])
+	var tb := int(tiers[b["rarity"]])
+	return tc > tb or (tc == tb and float(c["lb"]) > float(b["lb"]))

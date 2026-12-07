@@ -21,7 +21,8 @@ replacement.
 | Odile's calls and notes | prototype `HomeLive`, `MapLive`, spot notes; `data/odile.json` (calls, the 68 hellos) | AI draft | |
 | Home text (practice words, junk names, tackle box labels, the title's subtitle) and the call and Earshell UI (Answer, Skip, Back, Next, Contacts, Keypad, Apps) | `data/home.json`, `scripts/comm.gd`, `scripts/device.gd`, `scripts/home.gd`, copied from the prototype | AI draft | |
 | Story and world (STORY.md, WORLDS.md) | `docs/` | AI draft | design docs, not shipped; the in-game text from them is what counts |
-| UI text (buttons, guide, labels) | prototype `GuideLive`, layouts; `scripts/main.gd, scripts/tuning.gd` (hint, guide tip, card, report) | AI draft | |
+| UI text (buttons, guide, labels) | prototype `GuideLive`, layouts, ShopLive, InventoryLive, LogbookLive, MapLive; `scripts/main.gd`, `scripts/tuning.gd`, `scripts/hud.gd`, `screens/` (hint, guide tip, card, report, the dock, the shop, the bag, the logbook, the map) | AI draft | |
+| Dock icons (home, fish, shop, bag, log; 12x12) | `scripts/hud.gd`, drawn in code | AI draft | redraw; the shop's emoji icons too |
 | Fish, spot, upgrade names | prototype `Typecast.Game` | AI draft | |
 | Scene art (the lake, the angler, the ark) | `art/stillglass/*.png`, rendered from prototype `TypecastWeb.Scene` | AI draft | layers: back (and back_7, the Reedbed's water), stars, shimmer, ark, pier, bucket; spot thumbnails in `art/map/`; fireflies, moths and reeds drawn by code (`Critters`, `SpotFeatures`); redraw as sprites |
 | The angler (parts: legs, bodies, shin, head) | `art/angler/*.png`, rendered from prototype `TypecastWeb.Scene`; moved by `scripts/angler.gd` | AI draft | redraw as a sprite sheet |

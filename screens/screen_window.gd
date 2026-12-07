@@ -1,0 +1,145 @@
+class_name ScreenWindow
+extends CanvasLayer
+## A page over the lake (the prototype's titled pages: `Layouts.app` with `title`): the lake dimmed behind, the
+## title and an x back to the lake at the top (Esc does it too), and the page below in a panel that scrolls.
+## The shop, the bag and the logbook fill `body` in `build()`, and call `refresh()` after a change.
+
+signal closed
+
+const GOLD := Color("ffd98a")
+const INK := Color("eeebff")
+const DIM := Color("a9a3d6")
+const GOOD := Color("9ef5d6")
+
+var title := ""
+var body: VBoxContainer
+var _ui: Control
+var _scroll: ScrollContainer
+
+
+func _init(page_title: String) -> void:
+	title = page_title
+	layer = 4
+
+
+func _ready() -> void:
+	_ui = Control.new()
+	_ui.theme = UiTheme.make()
+	_ui.size = Vector2(320, 180)
+	add_child(_ui)
+	var veil := ColorRect.new()
+	veil.color = Color(0.02, 0.01, 0.08, 0.45)
+	veil.size = Vector2(320, 180)
+	_ui.add_child(veil)
+	var head := Label.new()
+	head.text = title
+	head.add_theme_font_size_override("font_size", 16)
+	head.add_theme_color_override("font_shadow_color", Color("05040f"))
+	head.add_theme_constant_override("shadow_offset_x", 1)
+	head.add_theme_constant_override("shadow_offset_y", 1)
+	# Under the purse, as the prototype's page title sits under its top row.
+	head.position = Vector2(10, 12)
+	_ui.add_child(head)
+	var x := Button.new()
+	x.text = "x"
+	x.tooltip_text = "Back to the lake (Esc)"
+	x.focus_mode = Control.FOCUS_NONE
+	x.pressed.connect(close)
+	_ui.add_child(x)
+	x.position = Vector2(300, 15)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(10, 31)
+	panel.size = Vector2(300, 121)
+	_ui.add_child(panel)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(_scroll)
+	body = VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 3)
+	_scroll.add_child(body)
+	refresh()
+	Sfx.play("devOpen")
+
+
+## Builds the page again from the save (after a purchase or a sale), keeping the scroll and the focus's place.
+func refresh() -> void:
+	var at := _scroll.scroll_vertical
+	var focused := -1
+	var buttons := _buttons()
+	for i in buttons.size():
+		if buttons[i].has_focus():
+			focused = i
+	for c in body.get_children():
+		body.remove_child(c)
+		c.queue_free()
+	build()
+	await get_tree().process_frame
+	_scroll.scroll_vertical = at
+	buttons = _buttons()
+	if not buttons.is_empty():
+		buttons[clampi(focused, 0, buttons.size() - 1)].grab_focus()
+
+
+func _buttons() -> Array:
+	return body.find_children("*", "Button", true, false).filter(func(b): return not b.disabled)
+
+
+## The page's contents, added to `body`.
+func build() -> void:
+	pass
+
+
+func close() -> void:
+	Sfx.play("devClose")
+	closed.emit()
+	queue_free()
+
+
+# --- pieces for the pages -------------------------------------------------------------------------------
+
+
+func heading(text: String) -> Label:
+	var l := label(text, 11, GOLD)
+	body.add_child(l)
+	return l
+
+
+func label(text: String, size := 10, color := INK) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+func wrapped(text: String, color := DIM) -> Label:
+	var l := label(text, 10, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(280, 0)
+	return l
+
+
+## A fish's picture, dark when it hasn't been caught.
+func fish_icon(name: String, known := true) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = load("res://art/fish/%s.png" % name)
+	t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	t.custom_minimum_size = Vector2(16, 12)
+	t.modulate = Color.WHITE if known else Color(0.05, 0.04, 0.12, 0.75)
+	t.tooltip_text = name if known else "Not caught yet"
+	return t
+
+
+## A thin line between sections.
+func rule() -> void:
+	var r := ColorRect.new()
+	r.color = Color(UiTheme.FRAME, 0.18)
+	r.custom_minimum_size = Vector2(0, 1)
+	body.add_child(r)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		close()

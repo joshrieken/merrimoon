@@ -46,7 +46,7 @@ func _ready() -> void:
 	var title := Label.new()
 	title.text = "Stillglass"
 	title.add_theme_font_size_override("font_size", 16)
-	title.position = Vector2(10, 2)
+	title.position = Vector2(10, 12)
 	_ui.add_child(title)
 	var x := Button.new()
 	x.text = "x"
@@ -54,17 +54,17 @@ func _ready() -> void:
 	x.focus_mode = Control.FOCUS_NONE
 	x.pressed.connect(close)
 	_ui.add_child(x)
-	x.position = Vector2(300, 6)
+	x.position = Vector2(300, 15)
 	_where = Label.new()
 	_where.add_theme_color_override("font_color", DIM)
 	_where.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_where.position = Vector2(180, 22)
+	_where.position = Vector2(180, 28)
 	_where.size = Vector2(110, 10)
 	_ui.add_child(_where)
 	_prev = _arrow("<", -1, Vector2(8, 84))
 	_next = _arrow(">", 1, Vector2(296, 84))
 	_dots = Control.new()
-	_dots.position = Vector2(0, 158)
+	_dots.position = Vector2(0, 150)
 	_dots.size = Vector2(320, 6)
 	_dots.draw.connect(_draw_dots)
 	_ui.add_child(_dots)
@@ -130,8 +130,8 @@ func _build_card(s: Dictionary) -> PanelContainer:
 	var open := Rules.is_open(Save.data, s) and not later
 	var stars: Array = Save.data["stars"].get(str(int(s["id"])), []).map(func(i): return int(i))
 	var card := PanelContainer.new()
-	card.position = Vector2(28, 34)
-	card.custom_minimum_size = Vector2(264, 118)
+	card.position = Vector2(28, 38)
+	card.custom_minimum_size = Vector2(264, 104)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	card.add_child(row)

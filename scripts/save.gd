@@ -41,6 +41,9 @@ static func fresh() -> Dictionary:
 		"fish_caught": 0,
 		"keys_typed": 0,
 		"best_wpm": 0,
+		"money_earned": 0,
+		# The newest trips first, at most 15: {at (unix seconds), spot, wpm, accuracy, fish, best, cleared}.
+		"log": [],
 	}
 
 
