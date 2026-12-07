@@ -67,10 +67,7 @@ var _passage_box: PassageBox
 ## WPM, accuracy and fish so far (the prototype's trip hud).
 ## Odile's briefing note before the countdown (hooks.js briefing): her face, an emote, her lines for a first
 ## visit, "Press any key to start".
-var _brief: PanelContainer
-var _brief_face: OdileFace
-var _brief_emote: Label
-var _brief_text: RichTextLabel
+var _brief: TripBrief
 var _brief_at := 0
 var _cast_target := Vector2.ZERO
 ## The countdown over the passage (the prototype's .countdown): a dark veil and a big gold number.
@@ -627,28 +624,7 @@ func _cast() -> void:
 ## popping beside it; a key or a click starts the countdown, but not in the first 0.6 s (a key still held from
 ## before doesn't skip it unread).
 func _show_brief(lines: Array) -> void:
-	var mood := String(Odile.tag(lines[0])["mood"])
-	var emote := ""
-	for l: String in lines:
-		if emote == "":
-			emote = Odile.tag(l)["emote"]
-	_brief_face.mood = mood if mood != "" else "happy"
-	_brief_face.laugh = "shut" if randf() < 0.5 else "open"
-	_brief_emote.text = emote
-	var said := PackedStringArray()
-	for l: String in lines:
-		# (The emoji stays with the face, not in the words.)
-		said.append(Odile.markup(RegEx.create_from_string("^\\{[^}]*\\}\\s*").sub(l, "")))
-	_brief_text.text = tr("[color=#%s]Odile[/color]  %s  [i][color=#%s]Press any key to start[/color][/i]") % [
-		C_GOLD.to_html(false), " ".join(said), Palette.FRAME_DIM.to_html(false)]
-	Announce.say(tr("Odile: %s Press any key to start.") % " ".join(lines.map(func(l: String) -> String: return Odile.plain(l))))
-	_brief.position = Vector2(_passage_box.position.x, _passage_box.position.y + _passage_box.size.y + 4)
-	_brief.modulate.a = 0.0
-	_brief.size = Vector2.ZERO
-	_brief.visible = true
-	create_tween().tween_property(_brief, "modulate:a", 1.0, 0.3)
-	_brief_emote.scale = Vector2.ZERO if Settings.motion_ok() else Vector2.ONE
-	create_tween().tween_property(_brief_emote, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_brief.show_lines(lines, Vector2(_passage_box.position.x, _passage_box.position.y + _passage_box.size.y + 4))
 	_brief_at = Time.get_ticks_msec()
 	_note_up = true
 	Sfx.play("blip")
@@ -656,9 +632,7 @@ func _show_brief(lines: Array) -> void:
 
 func _end_brief() -> void:
 	_note_up = false
-	var tw := create_tween()
-	tw.tween_property(_brief, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(func() -> void: _brief.visible = false)
+	_brief.hide_brief()
 	_countdown()
 
 
@@ -1137,30 +1111,7 @@ func _build_ui() -> void:
 	_passage_box.skill_used.connect(_use_skill)
 	_ui.add_child(_passage_box)
 
-	_brief = PanelContainer.new()
-	_brief.custom_minimum_size = Vector2(304, 0)
-	_brief.visible = false
-	var bh := HBoxContainer.new()
-	bh.add_theme_constant_override("separation", 4)
-	_brief.add_child(bh)
-	var fbox := Control.new()
-	fbox.custom_minimum_size = Vector2(OdileFace.SIZE, OdileFace.SIZE)
-	fbox.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	bh.add_child(fbox)
-	_brief_face = OdileFace.new()
-	fbox.add_child(_brief_face)
-	_brief_emote = UiBits.label("", 10, Palette.INK)
-	_brief_emote.position = Vector2(OdileFace.SIZE - 8, OdileFace.SIZE - 8)
-	fbox.add_child(_brief_emote)
-	_brief_text = RichTextLabel.new()
-	_brief_text.bbcode_enabled = true
-	_brief_text.fit_content = true
-	_brief_text.scroll_active = false
-	# Its width given (304, less the face and the margins), so it wraps to its true height from the first layout.
-	_brief_text.custom_minimum_size = Vector2(304 - 8 - OdileFace.SIZE - 4, 0)
-	_brief_text.add_theme_font_size_override("normal_font_size", 10)
-	_brief_text.add_theme_font_size_override("italics_font_size", 10)
-	bh.add_child(_brief_text)
+	_brief = TripBrief.new()
 	_ui.add_child(_brief)
 
 	_tip = PanelContainer.new()
