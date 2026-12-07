@@ -1,0 +1,26 @@
+# Who made what
+
+Everything players see or hear, and who made it. The owner's aim (2026-12-06): every piece of it made by the
+owner before release, so the store disclosures (Steam's content survey and the rest; PORT.md) can truthfully
+say no AI-generated content. Code isn't listed: AI help with code needs no disclosure. If anything marked
+"AI draft" is still in a build that ships, disclose it.
+
+Marks: **AI draft** (made with AI, a placeholder), **owner** (made by the owner), **owner, AI notes** (the owner's
+work, with AI only pointing out problems, never writing it).
+
+How new content is made: Claude gives briefs (what a line, passage or sprite needs to do), checks the owner's work
+against the rules (STORY.md, WORLDS.md, lengths, spelling) and says what's wrong; it doesn't write or draw the
+replacement.
+
+| Content | Where | Now | Notes |
+|---|---|---|---|
+| Passages (8 per spot) | prototype `Game.Passages` → `data/` | AI draft | owner approved each; to be rewritten |
+| Odile's calls and notes | prototype `HomeLive`, `MapLive`, spot notes | AI draft | |
+| Story and world (STORY.md, WORLDS.md) | `docs/` | AI draft | design docs, not shipped; the in-game text from them is what counts |
+| UI text (buttons, guide, labels) | prototype `GuideLive`, layouts | AI draft | |
+| Fish, spot, upgrade names | prototype `Typecast.Game` | AI draft | |
+| Scene art (the lake, the angler, the ark) | prototype `TypecastWeb.Scene` | AI draft | made in code; redraw as sprites |
+| Odile's portrait and poses | prototype `GameComponents.odile_face` | AI draft | |
+| Sound effects and music | prototype hooks.js `Sfx` | AI draft | to be replaced by new recordings |
+| Fonts | `fonts/` | third party (OFL) | not AI; credit in README |
+| Store page (text, capsule art, trailer) | Steam | not made | |
