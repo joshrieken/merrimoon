@@ -98,11 +98,12 @@ func start(short := false) -> void:
 	Announce.say(tr("Type the passage. The clock starts on your first key and runs for 30 seconds."))
 	_typing.visible = true
 	_buttons.visible = false
-	var ask := "Type what I send you for half a minute at your normal speed and I'll tune your reel to your hands. Nothing bites while I'm tuning; I put a sign on the water."
+	var said: Dictionary = GameData.odile["tuning"]
+	var ask: String = said["ask"]
 	if short:
-		ask = "I didn't catch enough of that to tell. Give it another go? I won't write that one down."
+		ask = said["short"]
 	elif Save.tuned():
-		ask = "Type what I send you for half a minute at your normal speed and I'll reset your pace to it."
+		ask = said["again"]
 	_say(ask)
 	_paint()
 
@@ -155,7 +156,7 @@ func _finish() -> void:
 	Save.write()
 	_typing.visible = false
 	_buttons.visible = true
-	_say("%d words a minute, %d%% clean. The egg timer's impressed. I've set your reel a little under that, at %d, to start you off gently, and I'll nudge it up as you get quicker. Clean, quick typing brings up the bigger, rarer fish, and those sell for more." % [r["wpm"], r["accuracy"], r["pace"]])
+	_say(String(GameData.odile["tuning"]["result"]) % [r["wpm"], r["accuracy"], r["pace"]])
 	_go.grab_focus.call_deferred()
 
 
