@@ -25,7 +25,8 @@ func wait(s: float) -> void:
 	await create_timer(s).timeout
 
 func _initialize() -> void:
-	create_timer(180).timeout.connect(quit)
+	# (Real seconds, not game seconds: an off-screen window can be slowed down by macOS.)
+	create_timer(600, true, false, true).timeout.connect(quit)
 	# SPEED=4 runs the whole game (clock, tweens, waits) four times faster for a quick check.
 	Engine.time_scale = float(OS.get_environment("SPEED")) if OS.get_environment("SPEED") != "" else 1.0
 	await process_frame

@@ -19,6 +19,13 @@ static func markup(line: String) -> String:
 	return out
 
 
+## A line as plain words for a screen reader (hooks.js: the tag and the * _ marks dropped; here also the comm's
+## ~x~ ^x^ =x= and a mid-line {mood}).
+static func plain(line: String) -> String:
+	var out := RegEx.create_from_string("\\{[^}]*\\}\\s*").sub(line, "", true)
+	return RegEx.create_from_string("[*_~^=]").sub(out, "", true).strip_edges()
+
+
 ## A line's tag (`{mood emoji !react}`): its mood, emoji and the angler's reaction.
 static func tag(line: String) -> Dictionary:
 	var out := {"mood": "", "emote": "", "react": ""}

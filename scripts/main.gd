@@ -693,6 +693,7 @@ func _show_brief(lines: Array) -> void:
 		said.append(Odile.markup(RegEx.create_from_string("^\\{[^}]*\\}\\s*").sub(l, "")))
 	_brief_text.text = "[color=#%s]Odile[/color]  %s  [i][color=#%s]Press any key to start[/color][/i]" % [
 		C_GOLD.to_html(false), " ".join(said), Palette.FRAME_DIM.to_html(false)]
+	Announce.say("Odile: %s Press any key to start." % " ".join(lines.map(func(l): return Odile.plain(l))))
 	_brief.position = Vector2(_passage_box.position.x, _passage_box.position.y + _passage_box.size.y + 4)
 	_brief.modulate.a = 0.0
 	_brief.size = Vector2.ZERO
@@ -890,7 +891,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_unpick()
 
 
-func _on_bite(_b: Dictionary) -> void:
+func _on_bite(b: Dictionary) -> void:
+	Announce.say("A fish bites! Type the next %d words to land it." % int(b["len"]))
 	bob_dip = 2.0
 	_bit_at = _clock
 	Sfx.play("bite")
@@ -900,6 +902,7 @@ func _on_bite(_b: Dictionary) -> void:
 
 func _on_fight_won(i: int, words: Array) -> void:
 	var fish := trip.land(i, words)
+	Announce.say("Landed a %s, %s pounds." % [fish["name"], fish["lb"]])
 	_float_fish(fish)
 	# A rare fish: a little jump of joy (hooks.js, after the fish comes up).
 	if fish.get("rarity", "") in ["rare", "legendary"]:
@@ -908,6 +911,7 @@ func _on_fight_won(i: int, words: Array) -> void:
 
 
 func _on_snap(left: int) -> void:
+	Announce.say("The line broke and the fish got away. Tying on a spare line: %d spare%s left after this." % [left, "" if left == 1 else "s"])
 	Sfx.play("snap")
 	angler.recoil()
 	_float_text("Snap! %d spare%s left" % [left, "" if left == 1 else "s"], Palette.PINK)
@@ -927,6 +931,7 @@ func _on_finished(report: Dictionary) -> void:
 		extra = trip.bonus()
 		if not extra.is_empty():
 			_float_fish(extra)
+			Announce.say("Bonus: a %s, %s pounds." % [extra["name"], extra["lb"]])
 	var level_before := int(Save.data["level"])
 	var score := trip.finish(Save.data, report)
 	Save.write()

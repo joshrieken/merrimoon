@@ -114,6 +114,7 @@ func _show_odile() -> void:
 		return
 	_call.visible = false
 	_odile = Odile.note(GameData.odile["chart"]["planet"], 232.0, Palette.ODILE_RIM)
+	Announce.say("Odile: " + Odile.plain(GameData.odile["chart"]["planet"]))
 	var x := Button.new()
 	x.text = "x"
 	x.flat = true

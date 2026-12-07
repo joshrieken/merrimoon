@@ -386,6 +386,7 @@ func _mood() -> void:
 
 
 func _type_start(after: float) -> void:
+	Announce.say("Odile: " + _plain.strip_edges())
 	_typing = true
 	_since_blip = 0
 	_step_left = minf(after, 0.12) if Settings.text_speed == "instant" else after

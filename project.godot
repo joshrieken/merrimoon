@@ -23,6 +23,7 @@ Settings="*res://scripts/settings.gd"
 Sfx="*res://scripts/sfx.gd"
 Music="*res://scripts/music.gd"
 Ambience="*res://scripts/ambience.gd"
+Announce="*res://scripts/announce.gd"
 
 [display]
 
