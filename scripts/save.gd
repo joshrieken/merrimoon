@@ -1,8 +1,12 @@
 extends Node
 ## The save, on the device (user://save.json, versioned JSON): the same fields as the prototype's `anglers` row
 ## (docs/PORT.md). An autoload: `Save.data`, `Save.write()`. Tests point `path` elsewhere and call reset().
+## Written to a temp file, then renamed over the save, the last three kept as save.json.1-3; a save that won't
+## read falls back to the newest backup that does. Older versions are brought up to date by `MIGRATIONS`, in
+## order, each taking the save from its index + 1 to the next.
 
-const VERSION := 1
+const VERSION := 2
+const BACKUPS := 3
 ## The pace before any tuning (the tuning comes with the demo; PORT.md).
 const START_PACE := 30
 
@@ -49,32 +53,72 @@ static func fresh() -> Dictionary:
 
 func load_save() -> void:
 	data = fresh()
-	if not FileAccess.file_exists(path):
-		return
-	var got = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if got is Dictionary:
-		# Newer fields come in with their defaults; numbers come back as floats from JSON, so counters are int()ed
-		# where they're read.
-		data.merge(got, true)
-		# Saves from before the opening was ported: anyone who has fished has been to the lake already.
-		if not got.has("opened"):
-			data["opened"] = int(data["trips"]) > 0 or data["pace"].has("key")
-		# Saves from before Odile's calls were ported: anyone who has fished has heard them.
-		if not got.has("tutorial_done") and (int(data["trips"]) > 0 or data["pace"].has("key")):
-			data["tutorial_done"] = true
-			if not "hello" in data["notes_seen"]:
-				data["notes_seen"].append("hello")
+	for p in [path] + range(1, BACKUPS + 1).map(func(i): return "%s.%d" % [path, i]):
+		if not FileAccess.file_exists(p):
+			continue
+		# JSON.new().parse (not parse_string) so a broken file is quietly passed over for its backup.
+		var json := JSON.new()
+		if json.parse(FileAccess.get_file_as_string(p)) == OK and json.data is Dictionary:
+			data = migrate(json.data)
+			return
 
 
+## A save as read from disk, brought up to VERSION: the migrations it hasn't had, then any newer field with its
+## default. Numbers come back as floats from JSON, so counters are int()ed where they're read.
+static func migrate(got: Dictionary) -> Dictionary:
+	var from := int(got.get("version", 1))
+	for i in range(from - 1, MIGRATIONS.size()):
+		MIGRATIONS[i].call(got)
+	var out := fresh()
+	out.merge(got, true)
+	out["version"] = VERSION
+	return out
+
+
+## MIGRATIONS[0] takes version 1 to 2, and so on.
+static var MIGRATIONS: Array[Callable] = [_v1_to_v2]
+
+
+## Version 1 saves from before the opening and Odile's calls were ported: anyone who has fished has been to the
+## lake and heard her already.
+static func _v1_to_v2(s: Dictionary) -> void:
+	var fished: bool = int(s.get("trips", 0)) > 0 or s.get("pace", {}).has("key")
+	if not s.has("opened"):
+		s["opened"] = fished
+	if not s.has("tutorial_done") and fished:
+		s["tutorial_done"] = true
+		var seen: Array = s.get("notes_seen", [])
+		if not "hello" in seen:
+			seen.append("hello")
+		s["notes_seen"] = seen
+
+
+## Temp file first, then the backups shift down and the temp is renamed over the save, so a crash mid-write
+## never leaves a half-written save.
 func write() -> void:
-	var f := FileAccess.open(path, FileAccess.WRITE)
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		push_error("Save: can't write %s (%s)" % [tmp, error_string(FileAccess.get_open_error())])
+		return
 	f.store_string(JSON.stringify(data, "  "))
+	f.close()
+	for i in range(BACKUPS, 1, -1):
+		_move("%s.%d" % [path, i - 1], "%s.%d" % [path, i])
+	_move(path, path + ".1")
+	_move(tmp, path)
+
+
+static func _move(from: String, to: String) -> void:
+	if FileAccess.file_exists(from):
+		DirAccess.rename_absolute(ProjectSettings.globalize_path(from), ProjectSettings.globalize_path(to))
 
 
 func reset() -> void:
 	data = fresh()
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	for p in [path, path + ".tmp"] + range(1, BACKUPS + 1).map(func(i): return "%s.%d" % [path, i]):
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 
 ## The pace for an input kind ("key"); START_PACE before any tuning.

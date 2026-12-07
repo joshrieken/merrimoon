@@ -174,7 +174,7 @@ func test_the_opening_plays_once_for_a_new_save_and_not_for_an_old_one():
 	assert_false(Save.fresh()["opened"], "a new save opens in space")
 	Save.path = "user://test_save.json"
 	var f := FileAccess.open(Save.path, FileAccess.WRITE)
-	f.store_string(JSON.stringify({"version": Save.VERSION, "trips": 3}))
+	f.store_string(JSON.stringify({"version": 1, "trips": 3}))
 	f.close()
 	Save.load_save()
 	assert_true(Save.data["opened"], "someone who has fished has seen it")
