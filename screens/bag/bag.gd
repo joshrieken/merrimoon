@@ -50,9 +50,9 @@ func _sell(what: String) -> void:
 static func _rarity_color(name: String) -> Color:
 	match GameData.fish[name]["rarity"]:
 		"uncommon":
-			return Color("9ef5d6")
+			return Palette.GOOD
 		"rare":
-			return Color("ffd98a")
+			return Palette.GOLD
 		"legendary":
-			return Color("ff9ec0")
-	return Color("eeebff")
+			return Palette.PINK
+	return Palette.INK

@@ -14,6 +14,6 @@ static func markup(line: String) -> String:
 			if not p.is_valid_identifier():
 				emoji += p
 		out = (emoji + " " if emoji != "" else "") + out.substr(m.get_end())
-	out = RegEx.create_from_string("\\*([^*]+)\\*").sub(out, "[color=#ffd98a]$1[/color]", true)
+	out = RegEx.create_from_string("\\*([^*]+)\\*").sub(out, "[color=#%s]$1[/color]" % Palette.GOLD.to_html(false), true)
 	out = RegEx.create_from_string("_([^_]+)_").sub(out, "[u]$1[/u]", true)
 	return out

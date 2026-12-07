@@ -7,8 +7,8 @@ extends Node2D
 ##
 ## The main scene draws the rod and line from rod_hand() to rod_tip().
 
-const EYE := Color("b7fff1")
-const EYE_CHEER := Color("ffd98a")
+const EYE := Palette.EYE
+const EYE_CHEER := Palette.GOLD
 ## Standing is the seated art moved back along the pier and up (style.css: translate(-2px, -8px)).
 const STAND_OFFSET := Vector2(-2, -8)
 const NECK := Vector2(69, 95)
@@ -118,15 +118,15 @@ func _process(delta: float) -> void:
 
 # --- drawn over the parts: the eyes, a reaction's mark, the Earshell -------------------------------------
 
-const C_GOLD := Color("ffd98a")
-const C_INK := Color("14102a")
-const C_CLOAK_LIT := Color("5d5880")
-const C_CLOAK_DARK := Color("121024")
-const C_CLOAK := Color("241f3e")
-const C_HS := Color("3a3f55")
-const C_HS_LIT := Color("6fd8c4")
-const C_HAND := Color("9d96c8")
-const C_WAVES := Color("c9fff1")
+const C_GOLD := Palette.GOLD
+const C_INK := Palette.SHADOW
+const C_CLOAK_LIT := Palette.CLOAK_LIT
+const C_CLOAK_DARK := Palette.DEEP_NIGHT
+const C_CLOAK := Palette.CLOAK
+const C_HS := Palette.SLATE
+const C_HS_LIT := Palette.GLOW
+const C_HAND := Palette.DIM
+const C_WAVES := Palette.EYE
 ## Each reaction's eyes (scene.ex .rx-eyes), in the art's pixels; half-pixel shapes rounded to whole ones.
 const RX_EYES := {
 	"half": [Rect2(69, 92, 1, 1), Rect2(72, 92, 1, 1)],
@@ -176,7 +176,7 @@ func _draw_eyes() -> void:
 		"ring":
 			# Glowing through the cloak where it's tucked away, blinking.
 			if int(_t / 0.35) % 2 == 0:
-				_eyes.draw_rect(Rect2(Vector2(72, 104) + off, Vector2(1, 2)), Color("9ff5e4"))
+				_eyes.draw_rect(Rect2(Vector2(72, 104) + off, Vector2(1, 2)), Palette.EYE)
 		"held":
 			# At the side, ringing: the arm down, the Earshell in the hand, its light blinking, waves off it.
 			for rc in [[Rect2(73, 93, 3, 10), C_CLOAK], [Rect2(74, 101, 3, 5), C_HS], [Rect2(76, 99, 1, 2), C_HS],

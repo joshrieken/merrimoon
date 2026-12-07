@@ -3,10 +3,10 @@ class_name UiTheme
 ## (Pixelify Sans, the prototype's UI font, is too small to read at 320x180).
 
 const WIN := Color(0.086, 0.075, 0.18, 0.94)
-const WIN_2 := Color("2a2552")
-const FRAME := Color("cdc8f2")
-const GOLD := Color("ffd98a")
-const ON_WIN := Color("eeebff")
+const WIN_2 := Palette.WINDOW
+const FRAME := Palette.FRAME
+const GOLD := Palette.GOLD
+const ON_WIN := Palette.INK
 
 
 static func make() -> Theme:
@@ -21,7 +21,7 @@ static func make() -> Theme:
 	t.set_stylebox("panel", "PanelContainer", panel)
 	for s in ["normal", "hover", "pressed", "focus"]:
 		var b := StyleBoxFlat.new()
-		b.bg_color = WIN_2 if s == "normal" else Color("3a2a7a")
+		b.bg_color = WIN_2 if s == "normal" else Palette.WINDOW_HOVER
 		b.border_color = GOLD if s == "focus" or s == "hover" else Color(FRAME, 0.5)
 		b.set_border_width_all(1)
 		b.content_margin_left = 6

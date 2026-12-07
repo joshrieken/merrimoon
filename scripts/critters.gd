@@ -6,9 +6,9 @@ extends Node2D
 ## star. Two moths loop round the pier lantern on wobbly circles. Their own clock, so the pause menu stops them.
 
 const HUES := {
-	"": [Color("f6ffa8"), Color("d6ff6a", 0.35)],
-	"teal": [Color("b8fff0"), Color("6ff0d8", 0.35)],
-	"rose": [Color("ffd6ec"), Color("ff8ac4", 0.35)],
+	"": [Palette.FIREFLY, Color(Palette.FIREFLY_GLOW, 0.35)],
+	"teal": [Palette.EYE, Color(Palette.GLOW, 0.35)],
+	"rose": [Palette.FLOWER, Color(Palette.PINK, 0.35)],
 }
 const LANTERN := Vector2(91, 99)
 
@@ -93,4 +93,4 @@ func _draw() -> void:
 		var at: float = k * 12.0
 		var i := mini(int(at), 11)
 		var p: Vector2 = (pts[i] as Vector2).lerp(pts[i + 1], at - i).round()
-		draw_rect(Rect2(p, Vector2.ONE), Color("fff3d6"))
+		draw_rect(Rect2(p, Vector2.ONE), Palette.CREAM)

@@ -6,8 +6,8 @@ extends PanelContainer
 
 signal call_odile
 
-const GLOW := Color("6fd8c4")
-const INK := Color("dff7f1")
+const GLOW := Palette.GLOW
+const INK := Palette.INK
 
 var _pages := {}
 var _tabs := {}
@@ -20,8 +20,8 @@ func _init() -> void:
 	position = Vector2(110, 24)
 	custom_minimum_size = Vector2(100, 132)
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color("1a1f33")
-	box.border_color = Color("3a3f55")
+	box.bg_color = Palette.WINDOW_DEEP
+	box.border_color = Palette.SLATE
 	box.set_border_width_all(2)
 	box.set_corner_radius_all(4)
 	box.set_content_margin_all(5)
@@ -42,7 +42,7 @@ func _init() -> void:
 	v.add_child(bar)
 	var screen := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("0d2328")
+	sb.bg_color = Palette.DEVICE_PANEL
 	sb.set_content_margin_all(3)
 	screen.add_theme_stylebox_override("panel", sb)
 	screen.custom_minimum_size = Vector2(0, 88)

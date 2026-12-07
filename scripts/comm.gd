@@ -10,11 +10,11 @@ extends CanvasLayer
 
 signal ended
 
-const GLOW := Color("6fd8c4")
-const INK := Color("dff7f1")
-const DARK := Color("0a1c22")
-const EDGE := Color("071216")
-const GOLD := Color("ffd98a")
+const GLOW := Palette.GLOW
+const INK := Palette.INK
+const DARK := Palette.DEVICE_PANEL
+const EDGE := Palette.SHADOW
+const GOLD := Palette.GOLD
 # The prototype's normal text speed (hooks.js SPEEDS.normal), in seconds.
 const PER_LETTER := 0.016
 const AFTER_STOP := 0.17
@@ -302,7 +302,7 @@ func _load_line() -> void:
 			"shake":
 				bb += "[shake rate=12 level=4]%s[/shake]" % t
 			"aqua":
-				bb += "[wave amp=10 freq=3][color=#9ef5d6]%s[/color][/wave]" % t
+				bb += "[wave amp=10 freq=3][color=#%s]%s[/color][/wave]" % [Palette.GOOD.to_html(false), t]
 			_:
 				bb += t
 	_text.text = bb
@@ -559,7 +559,7 @@ func _button(text: String, filled: bool) -> Button:
 	b.focus_mode = Control.FOCUS_ALL
 	for s in ["normal", "hover", "pressed", "focus"]:
 		var hot: bool = s != "normal"
-		var box := _box(GLOW if filled else Color(0, 0, 0, 0), Color("e6fff8") if hot else (GLOW.darkened(0.3) if filled else Color(GLOW, 0.5)))
+		var box := _box(GLOW if filled else Color(0, 0, 0, 0), Palette.INK if hot else (GLOW.darkened(0.3) if filled else Color(GLOW, 0.5)))
 		if filled and s == "pressed":
 			box.bg_color = GLOW.darkened(0.15)
 		if not filled and hot:
@@ -592,7 +592,7 @@ func _build() -> void:
 		tallest = maxf(tallest, rows * (font.get_height(10) + LINE_GAP))
 	var h := int(maxf(46.0, tallest + 6.0)) + 18
 	_panel = Panel.new()
-	var pb := _box(Color("0d2328"), GLOW.darkened(0.15), 1, 2)
+	var pb := _box(Palette.DEVICE_PANEL, GLOW.darkened(0.15), 1, 2)
 	pb.shadow_color = Color(GLOW, 0.18)
 	pb.shadow_size = 4
 	_panel.add_theme_stylebox_override("panel", pb)
@@ -625,7 +625,7 @@ func _build() -> void:
 	name.position = Vector2(11, 0)
 	tab.add_child(name)
 	_skip = _button("Skip >>", false)
-	_skip.add_theme_stylebox_override("normal", _box(Color("0f2b31"), EDGE, 1, 1))
+	_skip.add_theme_stylebox_override("normal", _box(Palette.DEVICE_PANEL, EDGE, 1, 1))
 	_skip.pressed.connect(hang_up)
 	_panel.add_child(_skip)
 	_skip.size = _skip.get_combined_minimum_size()
@@ -685,7 +685,7 @@ func _build() -> void:
 	_caller.position = Vector2(160 - 15, 40)
 	_ui.add_child(_caller)
 	var clip := Panel.new()
-	clip.add_theme_stylebox_override("panel", _box(Color("123b3a"), Color(GLOW, 0.6)))
+	clip.add_theme_stylebox_override("panel", _box(Palette.DEVICE_PANEL, Color(GLOW, 0.6)))
 	clip.clip_contents = true
 	clip.size = Vector2(30, 30)
 	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -704,7 +704,7 @@ func _build() -> void:
 	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	who.size = Vector2(80, 10)
 	who.position = Vector2(15 - 40, 32)
-	var wb := _box(Color("0d2328"), Color(GLOW, 0.6))
+	var wb := _box(Palette.DEVICE_PANEL, Color(GLOW, 0.6))
 	wb.content_margin_left = 2
 	who.add_theme_stylebox_override("normal", wb)
 	_caller.add_child(who)
@@ -740,6 +740,6 @@ func _draw_hi() -> void:
 		var c := word[i]
 		var k := fmod(_hi_t * 1.6 - i * 0.08, 1.0)
 		var lift := -2.0 * sin(clampf(k / 0.4, 0.0, 1.0) * PI) if k >= 0.0 else 0.0
-		_hi.draw_string(font, Vector2(x + 1, y + 1 + lift), c, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("0a1c22"))
-		_hi.draw_string(font, Vector2(x, y + lift), c, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("fff6d8"))
+		_hi.draw_string(font, Vector2(x + 1, y + 1 + lift), c, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.DEVICE_PANEL)
+		_hi.draw_string(font, Vector2(x, y + lift), c, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.CREAM)
 		x += font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x

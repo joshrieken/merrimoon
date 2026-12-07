@@ -10,10 +10,10 @@ extends CanvasLayer
 signal pressed(which: String)
 
 const UNLOCKS := {"purse": 1, "home": 1, "shop": 2, "fish": 3}
-const GOOD := Color("9ef5d6")
-const GOLD := Color("ffd98a")
-const DIM := Color("a9a3d6")
-const INK := Color("05040f")
+const GOOD := Palette.GOOD
+const GOLD := Palette.GOLD
+const DIM := Palette.DIM
+const INK := Palette.SHADOW
 ## The dock's icons, 12x12 (# the icon's color, + a darker shade).
 const ICONS := {
 	"home": [".....##.....", "....####....", "...######...", "..########..", ".##########.", "############",
@@ -146,19 +146,19 @@ func _draw_purse() -> void:
 	shadow.call(lv, Vector2(x, 9), 11, GOOD)
 	x += font.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 5
 	# The XP bar: a dark trough in a light frame, filled in stripes.
-	_purse.draw_rect(Rect2(x, 3, 34, 6), Color("cdc8f2"))
+	_purse.draw_rect(Rect2(x, 3, 34, 6), Palette.FRAME)
 	_purse.draw_rect(Rect2(x + 1, 4, 32, 4), INK)
 	var fill := int(32.0 * clampf(float(d["xp"]) / maxf(1.0, need), 0.0, 1.0))
 	for i in fill:
-		_purse.draw_rect(Rect2(x + 1 + i, 4, 1, 4), GOOD if i % 4 != 3 else Color("5fc8a8"))
+		_purse.draw_rect(Rect2(x + 1 + i, 4, 1, 4), GOOD if i % 4 != 3 else Palette.GREEN)
 	x += 37
 	var xp := "%d/%d" % [int(d["xp"]), need]
 	shadow.call(xp, Vector2(x, 9), 10, DIM)
 	x += font.get_string_size(xp, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 7
 	# The money, after its gold coin.
 	_purse.draw_rect(Rect2(x, 3, 5, 5), GOLD)
-	_purse.draw_rect(Rect2(x + 3, 5, 2, 3), Color("ef7d57"))
-	_purse.draw_rect(Rect2(x + 1, 7, 4, 1), Color("ef7d57"))
+	_purse.draw_rect(Rect2(x + 3, 5, 2, 3), Palette.WARN)
+	_purse.draw_rect(Rect2(x + 1, 7, 4, 1), Palette.WARN)
 	x += 7
 	var g := Fmt.coins(int(_shown_gold))
 	shadow.call(g, Vector2(x, 9), 11, GOLD)
@@ -170,13 +170,13 @@ func _draw_purse() -> void:
 func _draw_tile(b: Button, id: String) -> void:
 	var on := id == here
 	# The prototype's tile: a panel with a heavy frame and an inset shade; the page you're on in gold.
-	b.draw_rect(Rect2(Vector2.ZERO, b.size), Color("cdc8f2"))
+	b.draw_rect(Rect2(Vector2.ZERO, b.size), Palette.FRAME)
 	b.draw_rect(Rect2(Vector2(1, 1), b.size - Vector2(2, 2)), GOLD if on else Color(0.086, 0.075, 0.18))
-	b.draw_rect(Rect2(Vector2(b.size.x - 2, 1), Vector2(1, b.size.y - 2)), Color("ef7d57") if on else Color("2a2552"))
-	b.draw_rect(Rect2(Vector2(1, b.size.y - 2), Vector2(b.size.x - 2, 1)), Color("ef7d57") if on else Color("2a2552"))
+	b.draw_rect(Rect2(Vector2(b.size.x - 2, 1), Vector2(1, b.size.y - 2)), Palette.WARN if on else Palette.WINDOW)
+	b.draw_rect(Rect2(Vector2(1, b.size.y - 2), Vector2(b.size.x - 2, 1)), Palette.WARN if on else Palette.WINDOW)
 	var icon: Array = ICONS[id]
-	var c := INK if on else Color("eeebff")
-	var shade := Color(INK, 0.55) if on else Color("8a84c0")
+	var c := INK if on else Palette.INK
+	var shade := Color(INK, 0.55) if on else Palette.FRAME_DIM
 	var at := Vector2(round((b.size.x - 12) / 2.0), 2)
 	for y in icon.size():
 		for x in String(icon[y]).length():

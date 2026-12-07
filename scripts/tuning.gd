@@ -6,11 +6,11 @@ extends PanelContainer
 
 signal closed
 
-const C_REST := "d4d0f4"
-const C_DONE := "5e5890"
-const C_GOLD := "ffd98a"
-const C_INK := "05040f"
-const C_BAD := "9a3a6a"
+const C_REST := Palette.FRAME
+const C_DONE := Palette.FRAME_DIM
+const C_GOLD := Palette.GOLD
+const C_INK := Palette.SHADOW
+const C_BAD := Palette.BAD
 const LINE_H := 11
 
 var text := ""
@@ -52,15 +52,15 @@ func _init() -> void:
 	_clock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_clock.max_value = Rules.TUNING_MS
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("2a2552")
+	bg.bg_color = Palette.WINDOW
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(C_GOLD)
+	fill.bg_color = C_GOLD
 	_clock.add_theme_stylebox_override("background", bg)
 	_clock.add_theme_stylebox_override("fill", fill)
 	bar.add_child(_clock)
 	_hint = Label.new()
 	_hint.add_theme_font_size_override("font_size", 10)
-	_hint.add_theme_color_override("font_color", Color("b6b0dc"))
+	_hint.add_theme_color_override("font_color", Palette.DIM)
 	bar.add_child(_hint)
 	_typing.add_child(bar)
 	_water = RichTextLabel.new()
@@ -112,7 +112,7 @@ func start(short := false) -> void:
 
 
 func _say(line: String) -> void:
-	_odile.text = "[color=#%s]Odile[/color]  %s" % [C_GOLD, line]
+	_odile.text = "[color=#%s]Odile[/color]  %s" % [C_GOLD.to_html(false), line]
 
 
 func _process(delta: float) -> void:
@@ -170,9 +170,9 @@ func _paint() -> void:
 	for i in text.length():
 		var ch := text[i].replace("[", "[lb]")
 		if i == index:
-			out += "[bgcolor=#%s][color=#%s]%s[/color][/bgcolor]" % [C_BAD if slip else C_GOLD, "f4f4f4" if slip else C_INK, ch]
+			out += "[bgcolor=#%s][color=#%s]%s[/color][/bgcolor]" % [(C_BAD if slip else C_GOLD).to_html(false), (Palette.INK if slip else C_INK).to_html(false), ch]
 		else:
-			out += "[color=#%s]%s[/color]" % [C_DONE if i < index else C_REST, ch]
+			out += "[color=#%s]%s[/color]" % [(C_DONE if i < index else C_REST).to_html(false), ch]
 	_water.text = out
 	_scroll.call_deferred()
 

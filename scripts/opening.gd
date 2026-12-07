@@ -32,7 +32,7 @@ const ARK_LIGHT := Vector2(88, 54)
 const SHIP_MID := Vector2(41.5, 27.5)
 const FLAME := Vector2(-5, 30)
 const RAMP_PIVOT := Vector2(26, 54)
-const C_TEXT := Color("e9e5ff")
+const C_TEXT := Palette.INK
 
 var main: Node2D
 var phase := "begin"
@@ -480,7 +480,7 @@ func _draw_specks() -> void:
 		_trail.draw_rect(Rect2(s["p"].round(), Vector2(s["w"], s["w"])), Color(0.86, 0.92, 1.0, a))
 	# Warm from the engine, cooling to the ark's glow by 30% of the way, fading and shrinking to a quarter
 	# (style.css trail-fade, ease-out).
-	var warm := Color("ffd7a0")
+	var warm := Palette.GOLD
 	var glow := Color(0.66, 0.96, 0.89)
 	for s in _ship_trail:
 		var k: float = s["life"] / s["max"]
@@ -492,16 +492,16 @@ func _draw_specks() -> void:
 
 
 func _draw_light() -> void:
-	var c := Color("ffd36e")
+	var c := Palette.GOLD
 	match _light_mode:
 		"warn":
-			c = Color("ffb347") if int(t / 0.21) % 2 == 0 else Color("5a3a1a")
+			c = Palette.WARN if int(t / 0.21) % 2 == 0 else Palette.REED_HEAD
 		"dock-warn":
-			c = Color("ffb347") if int(t / 0.3) % 2 == 0 else Color("5a3a1a")
+			c = Palette.WARN if int(t / 0.3) % 2 == 0 else Palette.REED_HEAD
 		"eject":
-			c = Color.WHITE.lerp(Color("ffd36e"), clampf(_light_t / 0.7, 0.0, 1.0))
+			c = Color.WHITE.lerp(Palette.GOLD, clampf(_light_t / 0.7, 0.0, 1.0))
 		"docked":
-			c = Color("fff6d8").lerp(Color("ffd36e"), clampf(_light_t / 1.4, 0.0, 1.0))
+			c = Palette.CREAM.lerp(Palette.GOLD, clampf(_light_t / 1.4, 0.0, 1.0))
 		_:
 			return
 	var ark: Sprite2D = main._layer["ark"]
@@ -544,7 +544,7 @@ func _build_ui() -> void:
 		l.text = ["In a galaxy", "a considerable distance away..."][i]
 		l.add_theme_font_size_override("font_size", 16)
 		l.add_theme_color_override("font_color", C_TEXT)
-		l.add_theme_color_override("font_shadow_color", Color("120c38"))
+		l.add_theme_color_override("font_shadow_color", Palette.SHADOW)
 		l.add_theme_constant_override("shadow_offset_y", 1)
 		l.add_theme_constant_override("shadow_offset_x", 0)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -568,11 +568,11 @@ func _build_ui() -> void:
 func _gate_button(text: String, on_press: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	var bg := Color("9ef5d6")
+	var bg := Palette.GOOD
 	for s in ["normal", "hover", "pressed", "focus"]:
 		var box := StyleBoxFlat.new()
 		box.bg_color = bg if s != "pressed" else bg.darkened(0.15)
-		box.border_color = Color("e6fff8") if s in ["hover", "focus"] else bg.darkened(0.35)
+		box.border_color = Palette.INK if s in ["hover", "focus"] else bg.darkened(0.35)
 		box.set_border_width_all(1)
 		box.content_margin_left = 7
 		box.content_margin_right = 7
@@ -580,7 +580,7 @@ func _gate_button(text: String, on_press: Callable) -> Button:
 		box.content_margin_bottom = 2
 		b.add_theme_stylebox_override(s, box)
 	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-		b.add_theme_color_override(c, Color("0c1a24"))
+		b.add_theme_color_override(c, Palette.SHADOW)
 	b.pressed.connect(on_press)
 	_ui.add_child(b)
 	b.size = b.get_combined_minimum_size()

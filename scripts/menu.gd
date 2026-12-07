@@ -110,9 +110,9 @@ func _draw_cursor() -> void:
 		return
 	var r := f.get_global_rect()
 	var at := Vector2(r.position.x + 2, round(r.position.y + r.size.y / 2.0 - 2 + sin(_t * 4.0) * 0.6))
-	_cursor.draw_rect(Rect2(at, Vector2(3, 2)), Color("ff7aa8"))
-	_cursor.draw_rect(Rect2(at + Vector2(0, 2), Vector2(3, 2)), Color("eeebff"))
-	_cursor.draw_rect(Rect2(at + Vector2(1, -2), Vector2(1, 2)), Color("cdc8f2"))
+	_cursor.draw_rect(Rect2(at, Vector2(3, 2)), Palette.PINK)
+	_cursor.draw_rect(Rect2(at + Vector2(0, 2), Vector2(3, 2)), Palette.INK)
+	_cursor.draw_rect(Rect2(at + Vector2(1, -2), Vector2(1, 2)), Palette.FRAME)
 
 
 func _label_full() -> void:
@@ -184,4 +184,4 @@ class Pips extends Control:
 		draw_string(font, Vector2(10, 9), label, HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "Label"), col)
 		for i in 10:
 			var r := Rect2(Vector2(LEFT + i * (PIP.x + 1), 3), PIP)
-			draw_rect(r, (UiTheme.GOLD if has_focus() else Color("9ef5d6")) if i < value else Color("2a2552"))
+			draw_rect(r, (UiTheme.GOLD if has_focus() else Palette.GOOD) if i < value else Palette.WINDOW)

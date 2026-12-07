@@ -6,10 +6,10 @@ extends CanvasLayer
 
 signal closed
 
-const GOLD := Color("ffd98a")
-const INK := Color("eeebff")
-const DIM := Color("a9a3d6")
-const GOOD := Color("9ef5d6")
+const GOLD := Palette.GOLD
+const INK := Palette.INK
+const DIM := Palette.DIM
+const GOOD := Palette.GOOD
 
 var title := ""
 var body: VBoxContainer
@@ -34,7 +34,7 @@ func _ready() -> void:
 	var head := Label.new()
 	head.text = title
 	head.add_theme_font_size_override("font_size", 16)
-	head.add_theme_color_override("font_shadow_color", Color("05040f"))
+	head.add_theme_color_override("font_shadow_color", Palette.SHADOW)
 	head.add_theme_constant_override("shadow_offset_x", 1)
 	head.add_theme_constant_override("shadow_offset_y", 1)
 	# Under the purse, as the prototype's page title sits under its top row.

@@ -9,15 +9,15 @@ extends Node2D
 enum State { OPENING, CALL, LOOK, MAP, PAGE, TUNE, PICK, CARD, CASTING, TRIP, LANDING, REPORT }
 
 const LAYERS := ["back", "stars", "shimmer", "ark", "pier", "bucket"]
-const ROD := Color("0d0b1a")
-const LINE := Color("dfe3ff")
+const ROD := Palette.DEEP_NIGHT
+const LINE := Palette.LINE
 const PATCH_Y := 131.0
-const C_REST := "d4d0f4"
-const C_DONE := "5e5890"
-const C_GOLD := "ffd98a"
-const C_INK := "05040f"
-const C_BAD := "9a3a6a"
-const C_BLUE := "8ea2ff"
+const C_REST := Palette.FRAME
+const C_DONE := Palette.FRAME_DIM
+const C_GOLD := Palette.GOLD
+const C_INK := Palette.SHADOW
+const C_BAD := Palette.BAD
+const C_BLUE := Palette.BLUE
 
 var state := State.PICK
 var spot: Dictionary
@@ -362,8 +362,8 @@ func _process(delta: float) -> void:
 
 ## The prototype's three pads (scene.ex @lilies: x, y, width) and the flower on the middle one.
 const LILIES := [[214, 125, 10], [232, 134, 13], [262, 121, 8]]
-const C_LILY := Color("173535", 0.7)
-const C_FLOWER := Color("f3d6ff")
+const C_LILY := Color(Palette.LILY, 0.7)
+const C_FLOWER := Palette.FLOWER
 
 
 func _draw_lilies() -> void:
@@ -404,8 +404,8 @@ func _draw_line() -> void:
 	var at := bob + Vector2(0, round(bob_dip * 2.0))
 	var sag := (tip + at) / 2.0 + Vector2(0, 10 - pull * 10.0)
 	_line.draw_polyline(_curve(tip, sag, at), Color(LINE, 0.7), 1.0)
-	_line.draw_rect(Rect2(at + Vector2(-1, -2), Vector2(2, 2)), Color("ff7aa8"))
-	_line.draw_rect(Rect2(at + Vector2(-1, 0), Vector2(2, 1)), Color("eeebff"))
+	_line.draw_rect(Rect2(at + Vector2(-1, -2), Vector2(2, 2)), Palette.PINK)
+	_line.draw_rect(Rect2(at + Vector2(-1, 0), Vector2(2, 1)), Palette.INK)
 
 
 func _curve(a: Vector2, c: Vector2, b: Vector2) -> PackedVector2Array:
@@ -478,12 +478,12 @@ func _fill_card() -> void:
 		slot.add_child(icon)
 		if not caught:
 			icon.modulate = Color(0.2, 0.18, 0.38)
-			var q := _label("?", 10, "b6b0dc")
+			var q := _label("?", 10, Palette.DIM)
 			q.position = Vector2(6, 2)
 			slot.add_child(q)
 		row.add_child(slot)
 	box.add_child(row)
-	box.add_child(_label("%d of %d found" % [found, names.size()], 10, "b6b0dc"))
+	box.add_child(_label("%d of %d found" % [found, names.size()], 10, Palette.DIM))
 	if Rules.patch_open(p, Save.data["upgrades"]):
 		var cast := Button.new()
 		cast.text = "Cast"
@@ -491,7 +491,7 @@ func _fill_card() -> void:
 		box.add_child(cast)
 		cast.call_deferred("grab_focus")
 	else:
-		box.add_child(_label(Rules.patch_needs(p), 10, "b6b0dc"))
+		box.add_child(_label(Rules.patch_needs(p), 10, Palette.DIM))
 	var m: Node2D = _patches_root.get_child(selected)
 	_card.visible = true
 	_card.size = Vector2.ZERO
@@ -570,10 +570,10 @@ func _next_note() -> void:
 	if notes_queue.is_empty():
 		_tip.visible = guiding
 		if guiding:
-			_tip_text.text = "[center]Type the [color=#%s]glowing letter[/color] to reel. Keep going, word by word.[/center]" % C_GOLD
+			_tip_text.text = "[center]Type the [color=#%s]glowing letter[/color] to reel. Keep going, word by word.[/center]" % C_GOLD.to_html(false)
 		return
 	_tip.visible = true
-	_tip_text.text = "[color=#%s]Odile[/color]  %s\n[color=#6e68a0]Press any key[/color]" % [C_GOLD, Odile.markup(notes_queue.pop_front())]
+	_tip_text.text = "[color=#%s]Odile[/color]  %s\n[color=#%s]Press any key[/color]" % [C_GOLD.to_html(false), Odile.markup(notes_queue.pop_front()), Palette.FRAME_DIM.to_html(false)]
 
 
 func _now() -> int:
@@ -686,7 +686,7 @@ func _on_fight_won(i: int, words: Array) -> void:
 
 func _on_snap(left: int) -> void:
 	Sfx.play("snap")
-	_float_text("Snap! %d spare%s left" % [left, "" if left == 1 else "s"], "ff9ec0")
+	_float_text("Snap! %d spare%s left" % [left, "" if left == 1 else "s"], Palette.PINK)
 	_paint_passage()
 
 
@@ -725,7 +725,7 @@ func _float_fish(fish: Dictionary) -> void:
 	_float_text("%s, %s" % [fish["name"], Fmt.lb(float(fish["lb"]))], C_GOLD, fish["name"])
 
 
-func _float_text(text: String, color: String, fish_name := "") -> void:
+func _float_text(text: String, color: Color, fish_name := "") -> void:
 	var l := HBoxContainer.new()
 	l.add_theme_constant_override("separation", 2)
 	if fish_name != "":
@@ -763,10 +763,10 @@ func _paint_passage() -> void:
 	var out := ""
 	for i in text.length():
 		var ch := text[i].replace("[", "[lb]")
-		var c := C_DONE if i < fight.index else C_REST
+		var c := (C_DONE if i < fight.index else C_REST).to_html(false)
 		var piece := "[color=#%s]%s[/color]" % [c, ch]
 		if i == fight.index:
-			piece = "[bgcolor=#%s][color=#%s]%s[/color][/bgcolor]" % [C_BAD if slip else C_GOLD, "f4f4f4" if slip else C_INK, ch if ch != " " else " "]
+			piece = "[bgcolor=#%s][color=#%s]%s[/color][/bgcolor]" % [(C_BAD if slip else C_GOLD).to_html(false), (Palette.INK if slip else C_INK).to_html(false), ch if ch != " " else " "]
 		if i >= fight_from and i < fight_to:
 			piece = "[u]%s[/u]" % piece
 		out += piece
@@ -820,7 +820,7 @@ func _paint_tension() -> void:
 	_tension.value = fight.tension
 	var hot := fight.tension >= 70
 	var fill: StyleBoxFlat = _tension.get_theme_stylebox("fill")
-	fill.bg_color = Color("ff9ec0") if hot else Color(C_BLUE)
+	fill.bg_color = Palette.PINK if hot else C_BLUE
 	if trip.params["snap"] != false:
 		var left := maxi(0, int(trip.params["snaps"]) - fight.snaps)
 		_spares.text = "Spares " + "|".repeat(left)
@@ -841,7 +841,7 @@ func _show_report(score: Dictionary) -> void:
 	box.add_child(_label("Passage cleared" if score["cleared"] else "Out of line", 10, C_GOLD))
 	var catches: Array = score["catch_list"]
 	if catches.is_empty():
-		box.add_child(_label("Nothing in the bucket this time.", 10, "b6b0dc"))
+		box.add_child(_label("Nothing in the bucket this time.", 10, Palette.DIM))
 	# The catch side by side, wrapping when the bucket is full, so the report fits the screen.
 	var bucket := HFlowContainer.new()
 	bucket.add_theme_constant_override("h_separation", 8)
@@ -849,19 +849,19 @@ func _show_report(score: Dictionary) -> void:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 3)
 		line.add_child(_fish_icon(c["name"]))
-		line.add_child(_label("%s  %s" % [c["name"], Fmt.lb(float(c["lb"]))], 10, "eeebff"))
+		line.add_child(_label("%s  %s" % [c["name"], Fmt.lb(float(c["lb"]))], 10, Palette.INK))
 		bucket.add_child(line)
 	box.add_child(bucket)
 	var xp := HFlowContainer.new()
 	xp.add_theme_constant_override("h_separation", 8)
-	xp.add_child(_label("%d WPM   %d%% accuracy" % [score["wpm"], score["accuracy"]], 10, "b6b0dc"))
+	xp.add_child(_label("%d WPM   %d%% accuracy" % [score["wpm"], score["accuracy"]], 10, Palette.DIM))
 	for l in score["lines"]:
 		if int(l[1]) > 0:
-			xp.add_child(_label("%s +%d XP" % [l[0], int(l[1])], 10, "9ef5d6"))
+			xp.add_child(_label("%s +%d XP" % [l[0], int(l[1])], 10, Palette.GOOD))
 	box.add_child(xp)
 	for g in score["goals"]:
 		var mark := "[x]" if g["met"] else "[ ]"
-		var col := C_GOLD if g["new"] else ("eeebff" if g["met"] else "6e68a0")
+		var col := C_GOLD if g["new"] else (Palette.INK if g["met"] else Palette.FRAME_DIM)
 		box.add_child(_label("%s %s%s" % [mark, g["text"], "  new!" if g["new"] else ""], 10, col))
 	if score["opened"] != "":
 		box.add_child(_label("%s is open." % score["opened"], 10, C_GOLD))
@@ -873,7 +873,7 @@ func _show_report(score: Dictionary) -> void:
 		r.fit_content = true
 		r.custom_minimum_size = Vector2(200, 0)
 		r.add_theme_font_size_override("normal_font_size", 10)
-		r.text = "[color=#%s]Odile[/color]  %s" % [C_GOLD, Odile.markup(n)]
+		r.text = "[color=#%s]Odile[/color]  %s" % [C_GOLD.to_html(false), Odile.markup(n)]
 		box.add_child(r)
 	var back := Button.new()
 	back.text = "Back to the water"
@@ -915,7 +915,7 @@ func _demo_done() -> void:
 	v.add_child(head)
 	for t in ["Every star at Stillglass Lake and the Reedbed is yours. That's all there is to fish in the demo.",
 			"Thanks for playing! The full game is in the works, with the rest of the lake and the worlds past it."]:
-		var l := _label(t, 10, "eeebff")
+		var l := _label(t, 10, Palette.INK)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(210, 0)
 		v.add_child(l)
@@ -965,7 +965,7 @@ func _build_ui() -> void:
 	_go_fish.size = _go_fish.get_combined_minimum_size()
 	_go_fish.position = Vector2(316 - _go_fish.size.x, 164)
 
-	_hint = _label("Pick a shimmer on the water to cast there.", 10, "eeebff")
+	_hint = _label("Pick a shimmer on the water to cast there.", 10, Palette.INK)
 	_hint.position = Vector2(0, 166)
 	_hint.size = Vector2(320, 10)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -997,14 +997,14 @@ func _build_ui() -> void:
 	_tension.custom_minimum_size = Vector2(120, 4)
 	_tension.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("2a2552")
+	bg.bg_color = Palette.WINDOW
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(C_BLUE)
+	fill.bg_color = C_BLUE
 	_tension.add_theme_stylebox_override("background", bg)
 	_tension.add_theme_stylebox_override("fill", fill)
-	row.add_child(_label("Line", 10, "b6b0dc"))
+	row.add_child(_label("Line", 10, Palette.DIM))
 	row.add_child(_tension)
-	_spares = _label("", 10, "b6b0dc")
+	_spares = _label("", 10, Palette.DIM)
 	row.add_child(_spares)
 	_skills = HBoxContainer.new()
 	_skills.add_theme_constant_override("separation", 2)
@@ -1057,12 +1057,12 @@ func _fish_icon(name: String) -> Control:
 		t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		return t
-	return _label(GameData.fish[name]["icon"], 10, "eeebff")
+	return _label(GameData.fish[name]["icon"], 10, Palette.INK)
 
 
-func _label(text: String, size: int, color: String) -> Label:
+func _label(text: String, size: int, color: Color) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", Color(color))
+	l.add_theme_color_override("font_color", color)
 	return l

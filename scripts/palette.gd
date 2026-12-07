@@ -1,0 +1,110 @@
+class_name Palette
+## Every color the game uses, by name. Scripts use these names, never hex.
+
+## Gold: titles, prices, a met goal, Odile's name, the lamp and warm lights.
+const GOLD := Color("ffd98a")
+
+## Lock: a locked spot and the darker gold in pixel art.
+const LOCK := Color("d9a640")
+
+## Ink: main text on the dark windows, bright text everywhere, slipped letters.
+const INK := Color("eeebff")
+
+## Dim: secondary text and labels, the angler's hand.
+const DIM := Color("b6b0dc")
+
+## Frame: window borders, the HUD plate, letters still to type.
+const FRAME := Color("cdc8f2")
+
+## Frame dim: hints, unmet goals, typed letters, the plate's shade.
+const FRAME_DIM := Color("6e68a0")
+
+## Good: a done or positive mark, XP, filled pips, the starboard light.
+const GOOD := Color("9ef5d6")
+
+## Green: the alternate pips in the HUD bar.
+const GREEN := Color("3fb89a")
+
+## Pink: a hot fight meter, the cursor, difficulty pips, red lights and lanterns.
+const PINK := Color("ff9ec0")
+
+## Blue: the line-tension fill bar.
+const BLUE := Color("8ea2ff")
+
+## Bad: the backdrop on a mistyped letter.
+const BAD := Color("9a3a6a")
+
+## Warn: orange accents, the purse icon, lamp flicker, the home lantern.
+const WARN := Color("f0a070")
+
+## White: the masthead light and white flashes.
+const WHITE := Color("ffffff")
+
+## Shadow: text shadows, outlines, and dark ink on pale plates.
+const SHADOW := Color("05040f")
+
+## Window: the panel fill behind menus and screens.
+const WINDOW := Color("2a2552")
+
+## Window deep: the device's body and the darkest panel navy.
+const WINDOW_DEEP := Color("16132e")
+
+## Window hover: a button's fill when focused or hovered.
+const WINDOW_HOVER := Color("3a2a7a")
+
+## Glow: the device and comm teal, the lit hand-screen.
+const GLOW := Color("6fd8c4")
+
+## Device panel: dark teal fills on the device and comm windows.
+const DEVICE_PANEL := Color("0d2328")
+
+## Slate: the device's border and the hand-screen's body.
+const SLATE := Color("3a3f55")
+
+## Eye: the angler's eyes, comm waves, pale teal critters.
+const EYE := Color("b7fff1")
+
+## Cloak lit: the angler's cloak in light.
+const CLOAK_LIT := Color("5d5880")
+
+## Cloak: the angler's cloak, the ark's mast line.
+const CLOAK := Color("241f3e")
+
+## Deep night: the rod, reeds, and the darkest pixels.
+const DEEP_NIGHT := Color("121024")
+
+## Line: the fishing line and cool pale blue.
+const LINE := Color("dfe3ff")
+
+## Lily: lily pads on the water (drawn with alpha).
+const LILY := Color("173535")
+
+## Flower: lily flowers and rose critters.
+const FLOWER := Color("f3d6ff")
+
+## Reed head: the brown head of a reed and dark brown bits.
+const REED_HEAD := Color("4a2e22")
+
+## Wisp: floating wisps over the water.
+const WISP := Color("8ff5e6")
+
+## Firefly: the plain critter's body.
+const FIREFLY := Color("f6ffa8")
+
+## Firefly glow: the plain critter's halo.
+const FIREFLY_GLOW := Color("d6ff6a")
+
+## Cream: sparks and cream bits in the scenes.
+const CREAM := Color("fff3d6")
+
+## Wood: the plant pot and soil.
+const WOOD := Color("8a5a3a")
+
+## Moss dark: the plant's deep greens.
+const MOSS_DARK := Color("2a4a3a")
+
+## Leaf: the plant's leaf greens.
+const LEAF := Color("4f8264")
+
+## Stone: grey tones in the home scene and the mast tip.
+const STONE := Color("9aa2b0")

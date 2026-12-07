@@ -13,8 +13,8 @@ extends Node2D
 signal call_odile
 signal earshell_call
 
-const C_GOLD := Color("ffd98a")
-const C_INK := Color("dff7f1")
+const C_GOLD := Palette.GOLD
+const C_INK := Palette.INK
 const LANTERN := Vector2(91, 100)
 const MOON := Vector2(248, 37)
 const TACKLE := Rect2(37, 105, 12, 8)
@@ -237,7 +237,7 @@ func _open_tackle() -> void:
 			row.text = "%s %s." % [u.get("icon", ""), str(u.get("name", id)).to_upper()]
 		else:
 			row.text = "   (empty)"
-			row.add_theme_color_override("font_color", Color("6e68a0"))
+			row.add_theme_color_override("font_color", Palette.FRAME_DIM)
 		list.add_child(row)
 	_tackle_window.visible = true
 	_tackle_window.get_node("V/Close").grab_focus.call_deferred()
@@ -273,22 +273,22 @@ func _draw_tackle() -> void:
 				break
 			prev = kf
 	var lid := Vector2(0, -3) if _tackle_open else Vector2.ZERO
-	var r := func(x, y, w, h, c): _tackle.draw_rect(Rect2(Vector2(x, y) + off, Vector2(w, h)), Color(c))
+	var r := func(x, y, w, h, c): _tackle.draw_rect(Rect2(Vector2(x, y) + off, Vector2(w, h)), c)
 	if _tackle_open:
-		r.call(38, 106, 10, 2, "142a20")
-		r.call(40, 106, 1, 1, "ff7a6a")
-		r.call(43, 106, 2, 1, "b8bcd0")
-		r.call(46, 107, 1, 1, "e8e0c0")
-	r.call(38, 108, 10, 5, "3f6a52")
-	r.call(38, 112, 10, 1, "2a4a3a")
-	r.call(39, 111, 1, 1, "8a5a3a")
-	r.call(46, 110, 1, 2, "8a5a3a")
-	r.call(44, 110, 2, 1, "335a45")
+		r.call(38, 106, 10, 2, Palette.MOSS_DARK)
+		r.call(40, 106, 1, 1, Palette.PINK)
+		r.call(43, 106, 2, 1, Palette.STONE)
+		r.call(46, 107, 1, 1, Palette.CREAM)
+	r.call(38, 108, 10, 5, Palette.LEAF)
+	r.call(38, 112, 10, 1, Palette.MOSS_DARK)
+	r.call(39, 111, 1, 1, Palette.WOOD)
+	r.call(46, 110, 1, 2, Palette.WOOD)
+	r.call(44, 110, 2, 1, Palette.MOSS_DARK)
 	off += lid
-	r.call(37, 106, 12, 2, "4f8264")
-	r.call(37, 106, 12, 1, "6a9c7c")
-	r.call(41, 105, 4, 1, "2a4a3a")
-	r.call(42, 107, 2, 2, "d9a640")
+	r.call(37, 106, 12, 2, Palette.LEAF)
+	r.call(37, 106, 12, 1, Palette.LEAF)
+	r.call(41, 105, 4, 1, Palette.MOSS_DARK)
+	r.call(42, 107, 2, 2, Palette.LOCK)
 
 
 # --- the practice cast ---------------------------------------------------------------------------------
@@ -388,15 +388,15 @@ func _draw_fx() -> void:
 		for i in 3:
 			var a := _t * (1.6 + i * 0.5) + i * 2.1
 			var p := LANTERN + Vector2(cos(a) * (7 + i * 2), sin(a * 1.3) * (4 + i)) + Vector2(0, -2)
-			_fx.draw_rect(Rect2(p.round(), Vector2(2 if i < 2 and int(_t * 8) % 2 == 0 else 1, 1)), Color("e8dcc0"))
+			_fx.draw_rect(Rect2(p.round(), Vector2(2 if i < 2 and int(_t * 8) % 2 == 0 else 1, 1)), Palette.CREAM)
 	# The ark's running lights flashing back; the moon brightening.
 	if _ark_flash >= 0.0 and _t - _ark_flash < 1.3:
 		var on := int((_t - _ark_flash) / 0.16) % 2 == 0
 		if on:
 			var ay: float = main._layer["ark"].position.y
-			_fx.draw_rect(Rect2(78, 52 + ay, 1, 1), Color("ff5a5a"))
-			_fx.draw_rect(Rect2(96, 52 + ay, 1, 1), Color("5aff8a"))
-			_fx.draw_rect(Rect2(87, 46 + ay, 1, 1), Color("ffffff"))
+			_fx.draw_rect(Rect2(78, 52 + ay, 1, 1), Palette.PINK)
+			_fx.draw_rect(Rect2(96, 52 + ay, 1, 1), Palette.GOOD)
+			_fx.draw_rect(Rect2(87, 46 + ay, 1, 1), Palette.WHITE)
 	if _moon_flash >= 0.0 and _t - _moon_flash < 1.5:
 		_fx.draw_circle(MOON, 13.0, Color(1, 1, 1, 0.25 * (1.0 - (_t - _moon_flash) / 1.5)))
 	for b in _bits:
@@ -421,8 +421,8 @@ func _draw_fx() -> void:
 				_fx.draw_rect(Rect2((p + Vector2(-30 * k, 18 * k)).round(), Vector2(6, 1)), Color(1, 1, 1, 1.0 - k))
 			"peek":
 				if k > 0.15 and k < 0.75:
-					_fx.draw_rect(Rect2(53, 103, 3, 2), Color("ff9a5a"))
-					_fx.draw_rect(Rect2(55, 103, 1, 1), Color("14102a"))
+					_fx.draw_rect(Rect2(53, 103, 3, 2), Palette.WARN)
+					_fx.draw_rect(Rect2(55, 103, 1, 1), Palette.SHADOW)
 			"word_out":
 				_fx.draw_string(font, p + Vector2(-12, -6 - 4 * k), b["word"], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(C_INK, 1.0 - k))
 	# The word on the water, swaying letter by letter; the typed part lit gold.
@@ -444,8 +444,8 @@ func _draw_fx() -> void:
 	if _cast_t >= 0.38 and _cast_t < 3.22:
 		var h := _hand()
 		var tip := _tip()
-		_fx.draw_line(h, tip, Color("2a2238"), 1.0)
-		_fx.draw_rect(Rect2(h + Vector2(1, -1), Vector2(2, 2)), Color("8a8fb0"))
+		_fx.draw_line(h, tip, Palette.CLOAK, 1.0)
+		_fx.draw_rect(Rect2(h + Vector2(1, -1), Vector2(2, 2)), Palette.STONE)
 		var lure := tip
 		var sag := 0.0
 		var k := (_cast_t - 0.38) / 0.65
@@ -470,9 +470,9 @@ func _draw_fx() -> void:
 			var u := i / 12.0
 			pts.append(tip.lerp(mid, u).lerp(mid.lerp(lure, u), u))
 		_fx.draw_polyline(pts, Color(0.87, 0.89, 1.0, 0.7), 1.0)
-		var lc := Color("ff7a6a")
+		var lc := Palette.PINK
 		if not _cast_catch.is_empty() and _cast_t >= 1.48:
-			lc = Color("9aa2b0") if _cast_catch["kind"] == "junk" else Color("c0d8ff")
+			lc = Palette.STONE if _cast_catch["kind"] == "junk" else Palette.LINE
 			_fx.draw_rect(Rect2(lure.round() + Vector2(-1, 0), Vector2(3, 2)), lc)
 		else:
 			_fx.draw_rect(Rect2(lure.round(), Vector2(1, 1)), lc)
@@ -517,14 +517,14 @@ func _build_ui() -> void:
 		# Lettering with depth, as the prototype's: a faint ghost below, then a 3-pixel purple extrusion.
 		_title.draw_string(title_font, Vector2(x, 56), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.55, 0.5, 0.9, 0.12))
 		for dy in [3, 2, 1]:
-			_title.draw_string(title_font, Vector2(x, 52 + dy), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("3b2f86") if dy < 3 else Color("231b55"))
-		_title.draw_string(title_font, Vector2(x, 52), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("f2efff"))
+			_title.draw_string(title_font, Vector2(x, 52 + dy), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW)
+		_title.draw_string(title_font, Vector2(x, 52), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.INK)
 		var sub: String = GameData.home["tagline"]
 		var sw := sub_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 		for i in 4:
 			_title.draw_rect(Rect2(160 - sw / 2.0 - 8 + i * 2, 63 + i, sw + 16 - i * 4, 11 - i * 2), Color(0.02, 0.01, 0.08, 0.14))
 		_title.draw_string(sub_font, Vector2(160 - sw / 2.0 + 1, 72), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.05, 0.04, 0.15, 0.8))
-		_title.draw_string(sub_font, Vector2(160 - sw / 2.0, 71), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("e9e5ff")))
+		_title.draw_string(sub_font, Vector2(160 - sw / 2.0, 71), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.INK))
 	ui.add_child(_title)
 	# The tackle box's window.
 	_tackle_window = PanelContainer.new()

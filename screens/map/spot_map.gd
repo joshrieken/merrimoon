@@ -10,10 +10,10 @@ extends CanvasLayer
 signal cast_here(spot_id: int)
 signal closed
 
-const GOLD := Color("ffd98a")
-const INK := Color("eeebff")
-const DIM := Color("a9a3d6")
-const LOCK := Color("d9a640")
+const GOLD := Palette.GOLD
+const INK := Palette.INK
+const DIM := Palette.DIM
+const LOCK := Palette.LOCK
 ## A five-pointed star, 7x7 (1 = filled).
 const STAR := ["...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", "##...##"]
 
@@ -166,7 +166,7 @@ func _build_card(s: Dictionary) -> PanelContainer:
 	pips.tooltip_text = "Difficulty %d of 5" % Rules.difficulty(s)
 	pips.draw.connect(func():
 		for i in 5:
-			pips.draw_rect(Rect2(i * 5, 0, 4, 4), Color("ff8fa8") if i < Rules.difficulty(s) else Color(UiTheme.FRAME, 0.25)))
+			pips.draw_rect(Rect2(i * 5, 0, 4, 4), Palette.PINK if i < Rules.difficulty(s) else Color(UiTheme.FRAME, 0.25)))
 	col.add_child(pips)
 	var goals: Array = s["goals"]
 	for i in goals.size():
@@ -244,7 +244,7 @@ func _draw_lock(c: CanvasItem, at: Vector2) -> void:
 	c.draw_rect(Rect2(at + Vector2(1, 1), Vector2(1, 3)), LOCK)
 	c.draw_rect(Rect2(at + Vector2(5, 1), Vector2(1, 3)), LOCK)
 	c.draw_rect(Rect2(at + Vector2(0, 4), Vector2(7, 6)), LOCK)
-	c.draw_rect(Rect2(at + Vector2(3, 6), Vector2(1, 2)), Color("3a2a10"))
+	c.draw_rect(Rect2(at + Vector2(3, 6), Vector2(1, 2)), Palette.REED_HEAD)
 
 
 func _draw_dots() -> void:
