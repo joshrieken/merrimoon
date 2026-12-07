@@ -106,8 +106,10 @@ It's done when the owner plays it and it feels at least as good as the web game'
 
 ## Milestones after the slice
 
-1. **The demo**: Odile's two calls, the opening, the first two path spots, the shop, the bag, the log. Steam
-   page and a playtest build.
+1. **The demo**: the opening (STORY.md "The opening": space and Begin, the stars coming out, "In a galaxy a
+   considerable distance away...", the ark drifting in and leading the view down to the lake, its light opening
+   and Launch shuttle, the shuttle landing on the pier; hold any key to skip), Odile's two calls, the tuning,
+   the first two path spots, the shop, the bag, the log. Steam page and a playtest build.
 2. **The rest of Stillglass**, and mastery (every goal and every fish at a spot).
 3. **Online**: cloud saves, leaderboards, sign-in.
 4. **Steam release** of the demo, then the full game as planets and spots are built (WORLDS.md).
