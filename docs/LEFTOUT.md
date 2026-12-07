@@ -78,4 +78,4 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 
 ## Unverified / maybe fine
 - ~~Whether angler 'thrill' hop on a rare catch exists via angler.cheer (cheer is used only on a cleared passage, main.gd:_on_finished).~~ (done: angler.thrill on a rare or legendary catch)
-- Whether the hello's "hand wave" emoji rows from HELLOS[0] match odile.json; looked ported.
+- ~~Whether the hello's "hand wave" emoji rows from HELLOS[0] match odile.json; looked ported.~~ (checked: all 68 HELLOS rows match data/odile.json)
