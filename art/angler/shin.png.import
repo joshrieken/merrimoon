@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bayyii4twwrhr"
-path="res://.godot/imported/angler.png-b6273a89c7931cea6ceb52332a0d038b.ctex"
+uid="uid://d1m8uo2h1mux"
+path="res://.godot/imported/shin.png-f4019c3a8ad9322984882dd7498e39b6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stillglass/angler.png"
-dest_files=["res://.godot/imported/angler.png-b6273a89c7931cea6ceb52332a0d038b.ctex"]
+source_file="res://art/angler/shin.png"
+dest_files=["res://.godot/imported/shin.png-f4019c3a8ad9322984882dd7498e39b6.ctex"]
 
 [params]
 

@@ -8,9 +8,10 @@ extends Node2D
 
 enum State { PICK, CARD, CASTING, TRIP, LANDING, REPORT }
 
-const LAYERS := ["back", "stars", "shimmer", "ark", "fireflies", "pier", "angler"]
+const LAYERS := ["back", "stars", "shimmer", "ark", "fireflies", "pier"]
 const SPOT_ID := 0
-const ROD_TIP := Vector2(84, 80)
+const ROD := Color("0d0b1a")
+const LINE := Color("dfe3ff")
 const PATCH_Y := 131.0
 const C_REST := "d4d0f4"
 const C_DONE := "5e5890"
@@ -39,6 +40,7 @@ var _theme: Theme
 var _ui: Control
 var _patches_root: Node2D
 var _line: Node2D
+var angler: Angler
 var _note_up := false
 var _card: PanelContainer
 var _hint: Label
@@ -63,7 +65,9 @@ func _ready() -> void:
 	_patches_root = Node2D.new()
 	add_child(_patches_root)
 	move_child(_patches_root, LAYERS.find("pier"))
-	# The line and bobber, above the pier and the angler.
+	angler = Angler.new()
+	add_child(angler)
+	# The rod, line and bobber, above the pier and the angler.
 	_line = Node2D.new()
 	_line.draw.connect(_draw_line)
 	add_child(_line)
@@ -93,17 +97,29 @@ func _process(delta: float) -> void:
 
 
 func _draw_line() -> void:
+	if not angler.seated:
+		return
+	# The rod bends and its tip dips as the line tightens.
+	var pull := fight.tension / 100.0 if fight else 0.0
+	var tip := angler.rod_tip(round(pull * 3.0 + bob_dip))
+	var hand := angler.rod_hand()
+	var bend := (hand + tip) / 2.0 + Vector2(-2, -6 + pull * 6.0)
+	_line.draw_polyline(_curve(hand, bend, tip), ROD, 2.0)
 	if not line_out:
 		return
 	var at := bob + Vector2(0, round(bob_dip * 2.0))
-	var sag := (ROD_TIP + at) / 2.0 + Vector2(0, 6 - (fight.tension / 20.0 if fight else 0.0))
-	var pts := PackedVector2Array()
-	for i in 9:
-		var t := i / 8.0
-		pts.append(ROD_TIP.lerp(sag, t).lerp(sag.lerp(at, t), t))
-	_line.draw_polyline(pts, Color(0.85, 0.83, 0.95, 0.55), 1.0)
-	_line.draw_rect(Rect2(at + Vector2(-1, -2), Vector2(2, 2)), Color("ff7a8a"))
+	var sag := (tip + at) / 2.0 + Vector2(0, 10 - pull * 10.0)
+	_line.draw_polyline(_curve(tip, sag, at), Color(LINE, 0.7), 1.0)
+	_line.draw_rect(Rect2(at + Vector2(-1, -2), Vector2(2, 2)), Color("ff7aa8"))
 	_line.draw_rect(Rect2(at + Vector2(-1, 0), Vector2(2, 1)), Color("eeebff"))
+
+
+func _curve(a: Vector2, c: Vector2, b: Vector2) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 13:
+		var t := i / 12.0
+		pts.append(a.lerp(c, t).lerp(c.lerp(b, t), t))
+	return pts
 
 
 # --- the patches --------------------------------------------------------------------------------------
@@ -208,10 +224,15 @@ func _cast() -> void:
 	_card.visible = false
 	_hint.visible = false
 	var target: Vector2 = _patches_root.get_child(selected).position + Vector2(0, 1)
-	bob = ROD_TIP
+	# Sit down on the pier's edge, then lean into the cast as the line flies out.
+	await angler.sit().finished
+	angler.cast()
+	await get_tree().create_timer(0.3).timeout
+	var tip := angler.rod_tip()
+	bob = tip
 	line_out = true
 	var tw := create_tween()
-	tw.tween_method(func(t: float): bob = ROD_TIP.lerp(target, t) + Vector2(0, -sin(t * PI) * 24), 0.0, 1.0, 0.7)
+	tw.tween_method(func(t: float): bob = tip.lerp(target, t) + Vector2(0, -sin(t * PI) * 20), 0.0, 1.0, 0.7)
 	tw.tween_callback(_begin_trip)
 
 
@@ -221,7 +242,9 @@ func _begin_trip() -> void:
 	fight.fight_started.connect(_on_bite)
 	fight.fight_won.connect(_on_fight_won)
 	fight.snapped.connect(_on_snap)
-	fight.slipped.connect(func(): slip_ms = Time.get_ticks_msec())
+	fight.slipped.connect(func():
+		slip_ms = Time.get_ticks_msec()
+		angler.flinch())
 	fight.finished.connect(_on_finished)
 	state = State.TRIP
 	_passage_box.visible = true
@@ -305,6 +328,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_bite(_b: Dictionary) -> void:
 	bob_dip = 2.0
+	angler.nod()
 	_paint_passage()
 
 
@@ -328,6 +352,10 @@ func _on_finished(report: Dictionary) -> void:
 			_float_fish(extra)
 	var score := trip.finish(Save.data, report)
 	Save.write()
+	if report["cleared"]:
+		angler.cheer()
+	else:
+		angler.slump()
 	await get_tree().create_timer(1.4 if extra.is_empty() else 2.2).timeout
 	line_out = false
 	_passage_box.visible = false
@@ -459,6 +487,7 @@ func _close_report() -> void:
 	_report.visible = false
 	fight = null
 	trip = null
+	angler.stand()
 	_show_patches()
 
 

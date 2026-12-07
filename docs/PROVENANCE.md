@@ -22,7 +22,8 @@ replacement.
 | Story and world (STORY.md, WORLDS.md) | `docs/` | AI draft | design docs, not shipped; the in-game text from them is what counts |
 | UI text (buttons, guide, labels) | prototype `GuideLive`, layouts; `scripts/main.gd` (hint, guide tip, card, report) | AI draft | |
 | Fish, spot, upgrade names | prototype `Typecast.Game` | AI draft | |
-| Scene art (the lake, the angler, the ark) | `art/stillglass/*.png`, rendered from prototype `TypecastWeb.Scene` | AI draft | layers: back, stars, shimmer, ark, fireflies, pier, angler; redraw as sprites |
+| Scene art (the lake, the angler, the ark) | `art/stillglass/*.png`, rendered from prototype `TypecastWeb.Scene` | AI draft | layers: back, stars, shimmer, ark, fireflies, pier; redraw as sprites |
+| The angler (parts: legs, bodies, shin, head) | `art/angler/*.png`, rendered from prototype `TypecastWeb.Scene`; moved by `scripts/angler.gd` | AI draft | redraw as a sprite sheet |
 | Fish sprites (13, 16x12) | `art/fish/*.png`, drawn by `tools/art/fish.py` | AI draft | replace the emoji in cards, report, catches; redraw fresh from a brief, not traced |
 | Odile's portrait and poses | prototype `GameComponents.odile_face` | AI draft | |
 | Sound effects and music | prototype hooks.js `Sfx` | AI draft | to be replaced by new recordings |
