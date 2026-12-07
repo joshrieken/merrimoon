@@ -19,14 +19,14 @@ func _draw() -> void:
 	var a := 0.35 if locked else 0.6
 	if selected:
 		a = 0.95
-	var glow := Color(0.62, 0.96, 0.84, (0.10 + 0.08 * pulse) * a)
+	var glow := Color(Palette.GOOD, (0.10 + 0.08 * pulse) * a)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.35))
 	draw_circle(Vector2.ZERO, 16, glow)
 	draw_circle(Vector2.ZERO, 9, Color(glow, glow.a * 1.6))
 	var ring := 6.0 + fmod(_t * 6.0, 12.0)
-	draw_arc(Vector2.ZERO, ring, 0, TAU, 24, Color(0.85, 0.95, 1.0, (1.0 - ring / 18.0) * 0.5 * a), 1.0)
+	draw_arc(Vector2.ZERO, ring, 0, TAU, 24, Color(Palette.PING, (1.0 - ring / 18.0) * 0.5 * a), 1.0)
 	if selected:
-		draw_arc(Vector2.ZERO, 18, 0, TAU, 32, Color(1.0, 0.85, 0.54, 0.9), 1.0)
+		draw_arc(Vector2.ZERO, 18, 0, TAU, 32, Color(Palette.GOLD, 0.9), 1.0)
 	draw_set_transform(Vector2.ZERO)
 	for i in 4:
 		var phase := _t * 1.7 + i * 1.9

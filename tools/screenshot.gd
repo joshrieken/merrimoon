@@ -3,6 +3,7 @@ extends SceneTree
 ## Godot --path . -s tools/screenshot.gd. Needs a window (not --headless, which draws nothing; add --disable-vsync --audio-driver Dummy --position 9000,9000: silent, off the screen).
 func _initialize() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
+	main.set("pause_on_blur", false)
 	root.add_child(main)
 	for i in 30:
 		await process_frame

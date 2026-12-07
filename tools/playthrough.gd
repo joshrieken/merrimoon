@@ -45,6 +45,7 @@ func _initialize() -> void:
 	if skills:
 		save.data["upgrades"] = {"anchor": 1, "net": 1}
 	main = load("res://scenes/main.tscn").instantiate()
+	main.set("pause_on_blur", false)
 	root.add_child(main)
 	await wait(0.6)
 	# A fresh save tunes the reel first: type 150 letters, then let the half minute run out.

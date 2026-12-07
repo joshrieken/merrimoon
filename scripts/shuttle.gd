@@ -47,7 +47,7 @@ func _init() -> void:
 	# A soft glow round it, as the prototype's drop-shadow(0 0 2px var(--ark-glow)).
 	for i in 8:
 		var halo := _layer("body", _ship, -MID + Vector2.from_angle(i * TAU / 8.0) * 0.8)
-		halo.modulate = Color(0.66, 0.96, 0.89, 0.22)
+		halo.modulate = Color(Palette.HALO, 0.22)
 	_layer("body", _ship, -MID)
 	_hatch = _layer("hatch", _ship, -MID)
 	_ramp.position = RAMP_PIVOT - MID
@@ -156,7 +156,7 @@ func _draw_trail() -> void:
 	# Warm from the engine, cooling to the ark's glow by 30% of the way, fading and shrinking to a quarter
 	# (style.css trail-fade, ease-out).
 	var warm := Palette.GOLD
-	var glow := Color(0.66, 0.96, 0.89)
+	var glow := Palette.HALO
 	for s: Dictionary in _specks:
 		var k: float = s["life"] / s["max"]
 		var e := 1.0 - pow(1.0 - k, 2.0)

@@ -413,7 +413,7 @@ func _specks_step(delta: float) -> void:
 func _draw_specks() -> void:
 	for s: Dictionary in _specks:
 		var a: float = 0.9 * (1.0 - s["life"] / s["max"])
-		_trail.draw_rect(Rect2(s["p"].round(), Vector2(s["w"], s["w"])), Color(0.86, 0.92, 1.0, a))
+		_trail.draw_rect(Rect2(s["p"].round(), Vector2(s["w"], s["w"])), Color(Palette.SKY_TRAIL, a))
 
 
 func _draw_light() -> void:
@@ -445,7 +445,7 @@ func _draw_cone() -> void:
 	var h: float = (72.0 - top.y + 2.0) * _cone_k
 	var w := 44.0 * _cone_k
 	var pts := PackedVector2Array([top + Vector2(-1, 0), top + Vector2(1, 0), top + Vector2(w / 2.0, h), top + Vector2(-w / 2.0, h)])
-	_cone.draw_colored_polygon(pts, Color(0.86, 0.84, 1.0, 0.22))
+	_cone.draw_colored_polygon(pts, Color(Palette.CONE, 0.22))
 
 
 # --- the UI: the buttons, the line, the skip hint, holding to skip -----------------------------------
@@ -523,8 +523,8 @@ func _draw_hint() -> void:
 	_hint.draw_arc(c, 4.0, 0.0, TAU, 20, Color(1, 1, 1, 0.25 * a), 1.0)
 	if _hold_since >= 0.0:
 		var k := clampf((t - _hold_since) / HOLD, 0.0, 1.0)
-		_hint.draw_arc(c, 4.0, -PI / 2.0, -PI / 2.0 + TAU * k, 20, Color(0.62, 0.96, 0.84, a), 1.0)
-	_hint.draw_string(font, Vector2(240, 175), tr("Hold any key to skip"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.85, 0.83, 1.0, a))
+		_hint.draw_arc(c, 4.0, -PI / 2.0, -PI / 2.0 + TAU * k, 20, Color(Palette.GOOD, a), 1.0)
+	_hint.draw_string(font, Vector2(240, 175), tr("Hold any key to skip"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.WORD_PALE, a))
 
 
 func _input(event: InputEvent) -> void:

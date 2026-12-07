@@ -244,7 +244,7 @@ func _draw_tile(b: Button, id: String) -> void:
 			b.draw_set_transform(b.size / 2.0 * (1.0 - sc), 0.0, Vector2(sc, sc))
 	# The prototype's tile: a panel with a heavy frame and an inset shade; the page you're on in gold.
 	b.draw_rect(Rect2(Vector2.ZERO, b.size), Palette.FRAME)
-	b.draw_rect(Rect2(Vector2(1, 1), b.size - Vector2(2, 2)), GOLD if on else Color(0.086, 0.075, 0.18))
+	b.draw_rect(Rect2(Vector2(1, 1), b.size - Vector2(2, 2)), GOLD if on else Palette.WINDOW_DEEP)
 	b.draw_rect(Rect2(Vector2(b.size.x - 2, 1), Vector2(1, b.size.y - 2)), Palette.WARN if on else Palette.WINDOW)
 	b.draw_rect(Rect2(Vector2(1, b.size.y - 2), Vector2(b.size.x - 2, 1)), Palette.WARN if on else Palette.WINDOW)
 	var icon: Array = ICONS[id]

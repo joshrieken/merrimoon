@@ -132,3 +132,49 @@ const SAFE_SKY := Color("56b4e9")
 const SAFE_ORANGE := Color("e69f00")
 const SAFE_YELLOW := Color("f0e442")
 
+
+## --- drawn effects ---
+## Lamp: the lit home lamp's pixel.
+const LAMP := Color("ffe6a1")
+## Lantern glow: the soft light around the home lantern.
+const LANTERN_GLOW := Color("ffd173")
+## Star trail: the shooting star's trail on the home sky.
+const STAR_TRAIL := Color("d9e6ff")
+## Spark trail: the pale specks a shooting star leaves behind.
+const SPARK_TRAIL := Color("cce6ff")
+## Spark shade: the dark smear under a shooting star's head.
+const SPARK_SHADE := Color("131326")
+## Warm flash: the warm cross of light at a shooting star's head.
+const WARM_FLASH := Color("fff2cc")
+## Word pale: the not-yet-typed word on the home sky and the opening's skip hint.
+const WORD_PALE := Color("d9d4ff")
+## Label shadow: the dark shadow under floating letters and labels on the home sky.
+const LABEL_SHADOW := Color("0a081f")
+## Hint violet: the hint text under the floating word.
+const HINT_VIOLET := Color("b3ade6")
+## Junk label: a junk item's floating label.
+const JUNK_LABEL := Color("bfbdd9")
+## Title glow: the faint violet glow behind the title letters.
+const TITLE_GLOW := Color("8c80e6")
+## Veil: the dark dim behind the map and screen windows.
+const VEIL := Color("050314")
+## Sub shadow: the shadow under the title's subtitle.
+const SUB_SHADOW := Color("0d0a26")
+## Lily sheen: the pale line under a lily pad.
+const LILY_SHEEN := Color("bfd1ff")
+## Icon dim: an unaffordable or locked icon's tint.
+const ICON_DIM := Color("332e61")
+## Passage tint: the pink tint on the passage box.
+const PASSAGE_TINT := Color("ffccd9")
+## Unknown dim: the dark tint on a not-yet-discovered spot or fish.
+const UNKNOWN_DIM := Color("0d0a1f")
+## Sky trail: the opening's falling sparks.
+const SKY_TRAIL := Color("dbebff")
+## Cone: the opening's light cone.
+const CONE := Color("dbd6ff")
+## Ping: the patch marker's expanding ring.
+const PING := Color("d9f2ff")
+## Halo: the shuttle's glow and halo.
+const HALO := Color("a8f5e3")
+## Shut tint: the map picture of a closed spot.
+const SHUT_TINT := Color("9999b3")

@@ -43,7 +43,7 @@ func _ready() -> void:
 	add_child(_ui)
 	# The lake dimmed behind the window.
 	var veil := ColorRect.new()
-	veil.color = Color(0.02, 0.01, 0.08, 0.45)
+	veil.color = Color(Palette.VEIL, 0.45)
 	veil.size = Vector2(320, 180)
 	_ui.add_child(veil)
 	var title := Label.new()
@@ -198,7 +198,7 @@ func _build_card(s: Dictionary) -> PanelContainer:
 	view.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var tex: Texture2D = load("res://art/map/spot_%d.png" % int(s["id"]))
 	view.draw.connect(func() -> void:
-		view.draw_texture(tex, Vector2.ZERO, Color(1, 1, 1, 1) if open else Color(0.6, 0.6, 0.7))
+		view.draw_texture(tex, Vector2.ZERO, Color(1, 1, 1, 1) if open else Palette.SHUT_TINT)
 		view.draw_rect(Rect2(Vector2.ZERO, Vector2(64, 36)), Color(UiTheme.FRAME, 0.4), false, 1.0)
 		if not open:
 			_draw_lock(view, Vector2(28, 13)))
@@ -251,7 +251,7 @@ func _build_card(s: Dictionary) -> PanelContainer:
 		var icon := TextureRect.new()
 		icon.texture = load("res://art/fish/%s.png" % f)
 		var known: bool = f in Save.data["collection"]
-		icon.modulate = Color.WHITE if known else Color(0.05, 0.04, 0.12, 0.75)
+		icon.modulate = Color.WHITE if known else Color(Palette.UNKNOWN_DIM, 0.75)
 		icon.tooltip_text = f if known else tr("Not caught yet")
 		fish.add_child(icon)
 	col.add_child(fish)

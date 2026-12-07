@@ -28,7 +28,7 @@ func _ready() -> void:
 	_ui.size = Vector2(320, 180)
 	add_child(_ui)
 	var veil := ColorRect.new()
-	veil.color = Color(0.02, 0.01, 0.08, 0.45)
+	veil.color = Color(Palette.VEIL, 0.45)
 	veil.size = Vector2(320, 180)
 	_ui.add_child(veil)
 	var head := Label.new()
@@ -133,7 +133,7 @@ func fish_icon(name: String, known := true) -> TextureRect:
 	t.texture = load("res://art/fish/%s.png" % name)
 	t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	t.custom_minimum_size = Vector2(16, 12)
-	t.modulate = Color.WHITE if known else Color(0.05, 0.04, 0.12, 0.75)
+	t.modulate = Color.WHITE if known else Color(Palette.UNKNOWN_DIM, 0.75)
 	t.tooltip_text = name if known else tr("Not caught yet")
 	return t
 

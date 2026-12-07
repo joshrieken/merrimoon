@@ -671,8 +671,8 @@ func _draw_fx() -> void:
 	if lamp > 0.0:
 		for i in 6:
 			var rr := 6.0 + i * 3.5
-			_fx.draw_circle(LANTERN, rr, Color(1.0, 0.82, 0.45, 0.05 * lamp))
-		_fx.draw_rect(Rect2(90, 99, 3, 3), Color(1.0, 0.9, 0.63, minf(1.0, lamp)))
+			_fx.draw_circle(LANTERN, rr, Color(Palette.LANTERN_GLOW, 0.05 * lamp))
+		_fx.draw_rect(Rect2(90, 99, 3, 3), Color(Palette.LAMP, minf(1.0, lamp)))
 	if lantern_up:
 		for i in 3:
 			var a := _t * (1.6 + i * 0.5) + i * 2.1
@@ -702,16 +702,16 @@ func _draw_fx() -> void:
 				var pts := PackedVector2Array()
 				for j in 25:
 					pts.append(p + Vector2(cos(j * TAU / 24.0) * 4.0 * g, sin(j * TAU / 24.0) * g))
-				_fx.draw_polyline(pts, Color(0.85, 0.9, 1.0, 0.9 * (1.0 - k)), 1.0)
+				_fx.draw_polyline(pts, Color(Palette.STAR_TRAIL, 0.9 * (1.0 - k)), 1.0)
 			"drop":
 				var y := -4.0 * sin(k * PI) * absf(b["move"].y) / 5.0 if b["move"].y < 0 else 0.0
-				_fx.draw_rect(Rect2((b["p"] + Vector2(b["move"].x * k, y)).round(), Vector2(1, 1)), Color(0.8, 0.9, 1.0, 1.0 - k))
+				_fx.draw_rect(Rect2((b["p"] + Vector2(b["move"].x * k, y)).round(), Vector2(1, 1)), Color(Palette.SPARK_TRAIL, 1.0 - k))
 			"dart":
-				_fx.draw_rect(Rect2(p.round() - Vector2(4, 0), Vector2(8, 1)), Color(0.05, 0.05, 0.15, 0.5 * (1.0 - k)))
+				_fx.draw_rect(Rect2(p.round() - Vector2(4, 0), Vector2(8, 1)), Color(Palette.SPARK_SHADE, 0.5 * (1.0 - k)))
 			"spark":
-				_fx.draw_rect(Rect2(p.round() - Vector2(1, 0), Vector2(3, 1)), Color(1, 0.95, 0.8, 1.0 - k))
+				_fx.draw_rect(Rect2(p.round() - Vector2(1, 0), Vector2(3, 1)), Color(Palette.WARM_FLASH, 1.0 - k))
 			"vspark":
-				_fx.draw_rect(Rect2(p.round() - Vector2(0, 1), Vector2(1, 3)), Color(1, 0.95, 0.8, 1.0 - k))
+				_fx.draw_rect(Rect2(p.round() - Vector2(0, 1), Vector2(1, 3)), Color(Palette.WARM_FLASH, 1.0 - k))
 			"streak":
 				_fx.draw_rect(Rect2((p + Vector2(-30 * k, 18 * k)).round(), Vector2(6, 1)), Color(1, 1, 1, 1.0 - k))
 			"peek", "cloak_fish":
@@ -760,14 +760,14 @@ func _draw_fx() -> void:
 		for i in _word.length():
 			var c := _word[i]
 			var y: float = _word_pos.y - 6 + round(sin(_t * 2.2 - i * 0.6) * 1.0)
-			var col := C_GOLD if i < _word_at else Color(0.85, 0.83, 1.0, 0.85)
-			_fx.draw_string(font, Vector2(x + shake, y + 1), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.04, 0.03, 0.12, 0.6))
+			var col := C_GOLD if i < _word_at else Color(Palette.WORD_PALE, 0.85)
+			_fx.draw_string(font, Vector2(x + shake, y + 1), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(Palette.LABEL_SHADOW, 0.6))
 			_fx.draw_string(font, Vector2(x + shake, y), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
 			x += font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		if _practiced < 2:
 			var hint := tr("type to practice casting")
 			var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-			_fx.draw_string(font, Vector2(_word_pos.x - hw / 2.0, _word_pos.y + 3), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.7, 0.68, 0.9, 0.6))
+			_fx.draw_string(font, Vector2(_word_pos.x - hw / 2.0, _word_pos.y + 3), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.HINT_VIOLET, 0.6))
 	# The practice rod, its line and lure.
 	if _cast_t >= 0.38 and _cast_t < 3.22:
 		var h := _hand()
@@ -797,7 +797,7 @@ func _draw_fx() -> void:
 		for i in 13:
 			var u := i / 12.0
 			pts.append(tip.lerp(mid, u).lerp(mid.lerp(lure, u), u))
-		_fx.draw_polyline(pts, Color(0.87, 0.89, 1.0, 0.7), 1.0)
+		_fx.draw_polyline(pts, Color(Palette.LINE, 0.7), 1.0)
 		var lc := Palette.PINK
 		if not _cast_catch.is_empty() and _cast_t >= 1.48:
 			lc = Palette.STONE if _cast_catch["kind"] == "junk" else Palette.LINE
@@ -814,8 +814,8 @@ func _draw_fx() -> void:
 			var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 			var at: Vector2 = _label["at"] + Vector2(-w / 2.0 + 10, -6 * age)
 			var a := minf(1.0, (2.2 - age) / 0.5)
-			_fx.draw_string(font, at + Vector2(0, 1), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.04, 0.03, 0.12, 0.7 * a))
-			_fx.draw_string(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.75, 0.74, 0.85, a) if _label["junk"] else Color(C_GOLD, a))
+			_fx.draw_string(font, at + Vector2(0, 1), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.LABEL_SHADOW, 0.7 * a))
+			_fx.draw_string(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.JUNK_LABEL, a) if _label["junk"] else Color(C_GOLD, a))
 
 
 # --- the UI: the title, the tackle box's window, Call Odile, the Earshell ------------------------------
@@ -844,7 +844,7 @@ func _build_ui() -> void:
 		var w := title_font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		var x := 160.0 - w / 2.0
 		# Lettering with depth, as the prototype's: a faint ghost below, then a 3-pixel purple extrusion.
-		_title.draw_string(title_font, Vector2(x, 56), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.55, 0.5, 0.9, 0.12))
+		_title.draw_string(title_font, Vector2(x, 56), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(Palette.TITLE_GLOW, 0.12))
 		for dy: int in [3, 2, 1]:
 			_title.draw_string(title_font, Vector2(x, 52 + dy), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW)
 		_title.draw_string(title_font, Vector2(x, 52), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.INK)
@@ -879,8 +879,8 @@ func _build_ui() -> void:
 		var sub: String = GameData.home["tagline"]
 		var sw := sub_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 		for i in 4:
-			_title.draw_rect(Rect2(160 - sw / 2.0 - 8 + i * 2, 63 + i, sw + 16 - i * 4, 11 - i * 2), Color(0.02, 0.01, 0.08, 0.14))
-		_title.draw_string(sub_font, Vector2(160 - sw / 2.0 + 1, 72), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.05, 0.04, 0.15, 0.8))
+			_title.draw_rect(Rect2(160 - sw / 2.0 - 8 + i * 2, 63 + i, sw + 16 - i * 4, 11 - i * 2), Color(Palette.VEIL, 0.14))
+		_title.draw_string(sub_font, Vector2(160 - sw / 2.0 + 1, 72), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.SUB_SHADOW, 0.8))
 		_title.draw_string(sub_font, Vector2(160 - sw / 2.0, 71), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.INK))
 	ui.add_child(_title)
 	# The tackle box's window.

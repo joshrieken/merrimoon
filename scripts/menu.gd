@@ -48,7 +48,7 @@ func build(base: Theme) -> void:
 	root.size = Vector2(320, 180)
 	add_child(root)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.016, 0.06, 0.55)
+	dim.color = Color(Palette.SHADOW, 0.55)
 	dim.size = Vector2(320, 180)
 	root.add_child(dim)
 	_panel = PanelContainer.new()

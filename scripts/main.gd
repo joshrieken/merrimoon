@@ -20,6 +20,8 @@ const C_BAD := Palette.BAD
 const C_BLUE := Palette.BLUE
 
 var state := State.PICK
+## Off in test runs (tools/playthrough.gd and films): their window sits off the screen and loses focus.
+var pause_on_blur := true
 var spot: Dictionary
 var patch_list: Array = []
 var selected := 0
@@ -442,7 +444,7 @@ func _draw_lilies() -> void:
 		var k := fmod(phase, TAU) / TAU
 		if k > 0.08 and k < 0.3:
 			var a := 0.18 * (1.0 - (k - 0.08) / 0.22)
-			_lilies.draw_rect(Rect2(at + Vector2(-2, 3), Vector2(w + 4, 1)), Color(0.75, 0.82, 1.0, a))
+			_lilies.draw_rect(Rect2(at + Vector2(-2, 3), Vector2(w + 4, 1)), Color(Palette.LILY_SHEEN, a))
 		if i == 1:
 			_lilies.draw_rect(Rect2(at + Vector2(6, -3), Vector2(2, 2)), C_FLOWER)
 
@@ -606,7 +608,7 @@ func _fill_card() -> void:
 		var icon := UiBits.fish_icon(name)
 		slot.add_child(icon)
 		if not caught:
-			icon.modulate = Color(0.2, 0.18, 0.38)
+			icon.modulate = Palette.ICON_DIM
 			var q := UiBits.label("?", 10, Palette.DIM)
 			q.position = Vector2(6, 2)
 			slot.add_child(q)
@@ -848,7 +850,7 @@ func _fit_window() -> void:
 
 ## Switching away mid-trip or mid-tuning opens the menu, which pauses the clock until the player is back.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state in [State.TRIP, State.TUNE] and _menu and not _menu.visible:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and pause_on_blur and state in [State.TRIP, State.TUNE] and _menu and not _menu.visible:
 		_menu.in_trip = state == State.TRIP
 		_menu.can_tune = false
 		_menu.open()
@@ -1132,7 +1134,7 @@ func _paint_passage() -> void:
 		out += piece
 	_passage.text = out
 	if fight.locked():
-		_passage_box.modulate = Color(1, 0.8, 0.85)
+		_passage_box.modulate = Palette.PASSAGE_TINT
 	else:
 		_passage_box.modulate = Color.WHITE
 

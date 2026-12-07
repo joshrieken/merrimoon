@@ -2,7 +2,7 @@ class_name UiTheme
 ## The look of panels, buttons and text over the lake (ui/theme.tres, the prototype's colors); VT323 throughout
 ## (Pixelify Sans, the prototype's UI font, is too small to read at 320x180).
 
-const WIN := Color(0.086, 0.075, 0.18, 0.94)
+const WIN := Color(Palette.WINDOW_DEEP, 0.94)
 const WIN_2 := Palette.WINDOW
 const FRAME := Palette.FRAME
 const GOLD := Palette.GOLD
