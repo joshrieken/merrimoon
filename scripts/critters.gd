@@ -25,7 +25,9 @@ func _ready() -> void:
 		var dir := 1 if i % 2 else -1
 		for k in 13:
 			var a := dir * (k / 12.0) * TAU + i * 2
-			pts.append(LANTERN + Vector2(cos(a) * (r + randf_range(-1.5, 1.5)), sin(a) * (r * 0.7 + randf_range(-1, 1))))
+			pts.append(
+				LANTERN + Vector2(cos(a) * (r + randf_range(-1.5, 1.5)), sin(a) * (r * 0.7 + randf_range(-1, 1)))
+			)
 		pts[12] = pts[0]
 		_moths.append({"pts": pts, "ms": randf_range(1.8, 2.8)})
 

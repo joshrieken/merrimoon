@@ -71,15 +71,19 @@ func _init() -> void:
 	_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	_go = Button.new()
 	_go.text = "Go fishing"
-	_go.pressed.connect(func() -> void:
-		Sfx.play("click")
-		closed.emit())
+	_go.pressed.connect(
+		func() -> void:
+			Sfx.play("click")
+			closed.emit()
+	)
 	_buttons.add_child(_go)
 	var again := Button.new()
 	again.text = "Tune again"
-	again.pressed.connect(func() -> void:
-		Sfx.play("click")
-		start())
+	again.pressed.connect(
+		func() -> void:
+			Sfx.play("click")
+			start()
+	)
 	_buttons.add_child(again)
 	v.add_child(_buttons)
 
@@ -167,7 +171,10 @@ func _paint() -> void:
 	for i in text.length():
 		var ch := text[i].replace("[", "[lb]")
 		if i == index:
-			out += "[bgcolor=#%s][color=#%s]%s[/color][/bgcolor]" % [(C_BAD if slip else C_GOLD).to_html(false), (Palette.INK if slip else C_INK).to_html(false), ch]
+			out += (
+				"[bgcolor=#%s][color=#%s]%s[/color][/bgcolor]"
+				% [(C_BAD if slip else C_GOLD).to_html(false), (Palette.INK if slip else C_INK).to_html(false), ch]
+			)
 		else:
 			out += "[color=#%s]%s[/color]" % [(C_DONE if i < index else C_REST).to_html(false), ch]
 	_water.text = out

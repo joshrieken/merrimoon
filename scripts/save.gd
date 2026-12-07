@@ -2,7 +2,7 @@ extends Node
 ## The save, on the device (user://save.json, versioned JSON): the same fields as the prototype's `anglers` row
 ## (docs/PORT.md). An autoload: `Save.data`, `Save.write()`. Tests point `path` elsewhere and call reset().
 ## Written to a temp file, then renamed over the save, the last three kept as save.json.1-3; a save that won't
-## read falls back to the newest backup that does. Older versions are brought up to date by `MIGRATIONS`, in
+## read falls back to the newest backup that does. Older versions are brought up to date by `migrations`, in
 ## order, each taking the save from its index + 1 to the next.
 
 const VERSION := 2
@@ -69,16 +69,16 @@ func load_save() -> void:
 ## default. Numbers come back as floats from JSON, so counters are int()ed where they're read.
 static func migrate(got: Dictionary) -> Dictionary:
 	var from := int(got.get("version", 1))
-	for i in range(from - 1, MIGRATIONS.size()):
-		MIGRATIONS[i].call(got)
+	for i in range(from - 1, migrations.size()):
+		migrations[i].call(got)
 	var out := fresh()
 	out.merge(got, true)
 	out["version"] = VERSION
 	return out
 
 
-## MIGRATIONS[0] takes version 1 to 2, and so on.
-static var MIGRATIONS: Array[Callable] = [_v1_to_v2]
+## migrations[0] takes version 1 to 2, and so on.
+static var migrations: Array[Callable] = [_v1_to_v2]
 
 
 ## Version 1 saves from before the opening and Odile's calls were ported: anyone who has fished has been to the
@@ -127,7 +127,9 @@ func start_over() -> void:
 
 func reset() -> void:
 	data = fresh()
-	for p: String in [path, path + ".tmp"] + range(1, BACKUPS + 1).map(func(i: int) -> String: return "%s.%d" % [path, i]):
+	for p: String in (
+		[path, path + ".tmp"] + range(1, BACKUPS + 1).map(func(i: int) -> String: return "%s.%d" % [path, i])
+	):
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 

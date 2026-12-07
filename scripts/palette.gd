@@ -132,7 +132,6 @@ const SAFE_SKY := Color("56b4e9")
 const SAFE_ORANGE := Color("e69f00")
 const SAFE_YELLOW := Color("f0e442")
 
-
 ## --- drawn effects ---
 ## Lamp: the lit home lamp's pixel.
 const LAMP := Color("ffe6a1")

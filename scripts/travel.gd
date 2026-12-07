@@ -39,10 +39,12 @@ func _ready() -> void:
 	_tackle = main.home.tackle_node() if main.home.tackle_out else null
 	_shuttle = Shuttle.new()
 	_shuttle.place_in(main)
-	_shuttle.flown.connect(func() -> void:
-		if phase == "done":
-			_shuttle.queue_free()
-			queue_free())
+	_shuttle.flown.connect(
+		func() -> void:
+			if phase == "done":
+				_shuttle.queue_free()
+				queue_free()
+	)
 	_shuttle.fly("pick")
 	Sfx.play("shuttleIn")
 	for c: Array in [[2.4, "hatch"], [2.58, "ramp"], [4.38, "ramp"], [4.8, "shuttleOut"], [5.04, "hatch"]]:
@@ -136,9 +138,12 @@ func _arrive() -> void:
 	main._layer["bucket"].visible = false
 	if _tackle != null:
 		_tackle.visible = false
-	_cue(ARK_MOVE, func() -> void:
-		_shuttle.fly("land", true)
-		Sfx.play("shuttleIn"))
+	_cue(
+		ARK_MOVE,
+		func() -> void:
+			_shuttle.fly("land", true)
+			Sfx.play("shuttleIn")
+	)
 	for c: Array in [[3.0, "hover"], [3.0, "hatch"], [3.25, "ramp"], [5.75, "bucketDown"]]:
 		_cue(ARK_MOVE + c[0] * QUICK, Sfx.play.bind(c[1]))
 	_cue(ARK_MOVE + 6.3 * QUICK, _finish)

@@ -8,8 +8,18 @@ extends Control
 const SIZE := 24
 ## Moods with eyes of their own (her habits' blinks and winks still show through).
 const OWN_EYES := ["laugh", "surprised", "sad", "worried", "grin", "beam"]
-const MOOD_MOUTH := {"grin": "grin", "smirk": "smirk", "beam": "beam", "joy": "joy", "happy": "happy",
-	"calm": "calm", "deadpan": "deadpan", "surprised": "o", "sad": "frown", "worried": "wobble"}
+const MOOD_MOUTH := {
+	"grin": "grin",
+	"smirk": "smirk",
+	"beam": "beam",
+	"joy": "joy",
+	"happy": "happy",
+	"calm": "calm",
+	"deadpan": "deadpan",
+	"surprised": "o",
+	"sad": "frown",
+	"worried": "wobble"
+}
 
 var mood := "":
 	set(v):
@@ -53,13 +63,21 @@ func _process(delta: float) -> void:
 ## A habit or head move for `secs` seconds.
 func flash_eyes(what: String, secs: float) -> void:
 	eyes = what
-	get_tree().create_timer(secs).timeout.connect(func() -> void: if eyes == what: eyes = "")
+	get_tree().create_timer(secs).timeout.connect(
+		func() -> void:
+			if eyes == what:
+				eyes = ""
+	)
 
 
 func flash_head(what: String, secs: float) -> void:
 	head_move = what
 	_head_t = 0.0
-	get_tree().create_timer(secs).timeout.connect(func() -> void: if head_move == what: head_move = "")
+	get_tree().create_timer(secs).timeout.connect(
+		func() -> void:
+			if head_move == what:
+				head_move = ""
+	)
 
 
 func _eye_set() -> String:

@@ -63,20 +63,31 @@ func build(base: Theme) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(title)
 	_button(tr("Resume"), close)
-	_leave = _button(tr("Leave this trip"), func() -> void:
-		close()
-		leave_trip.emit())
-	_tune = _button(tr("Tune your reel"), func() -> void:
-		close()
-		tune.emit())
-	_full = _button("", func() -> void:
-		Settings.set_fullscreen(not Settings.fullscreen)
-		_label_full())
-	_music = _button("", func() -> void:
-		Music.set_on(not Settings.music_on)
-		_label_music())
-	_song = _button("", func() -> void:
-		Music.next())
+	_leave = _button(
+		tr("Leave this trip"),
+		func() -> void:
+			close()
+			leave_trip.emit()
+	)
+	_tune = _button(
+		tr("Tune your reel"),
+		func() -> void:
+			close()
+			tune.emit()
+	)
+	_full = _button(
+		"",
+		func() -> void:
+			Settings.set_fullscreen(not Settings.fullscreen)
+			_label_full()
+	)
+	_music = _button(
+		"",
+		func() -> void:
+			Music.set_on(not Settings.music_on)
+			_label_music()
+	)
+	_song = _button("", func() -> void: Music.next())
 	for bus: String in Settings.BUSES:
 		_pips({"Master": tr("Volume"), "Sfx": tr("Sounds"), "Ambience": tr("Around the lake")}.get(bus, bus), bus)
 	_access_btn = _button(tr("Accessibility"), func() -> void: _show(_access))
@@ -105,27 +116,51 @@ func _build_access() -> void:
 	title.add_theme_font_size_override("font_size", 11)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_access.add_child(title)
-	_motion = _button("", func() -> void:
-		Settings.next_motion()
-		_label_speed(), _access)
-	_speed = _button("", func() -> void:
-		Settings.next_text_speed()
-		_label_speed(), _access)
-	_pull = _button("", func() -> void:
-		Settings.next_pull()
-		_label_speed(), _access)
-	_colors = _button("", func() -> void:
-		Settings.set_safe_colors(not Settings.safe_colors)
-		_label_speed(), _access)
+	_motion = _button(
+		"",
+		func() -> void:
+			Settings.next_motion()
+			_label_speed(),
+		_access
+	)
+	_speed = _button(
+		"",
+		func() -> void:
+			Settings.next_text_speed()
+			_label_speed(),
+		_access
+	)
+	_pull = _button(
+		"",
+		func() -> void:
+			Settings.next_pull()
+			_label_speed(),
+		_access
+	)
+	_colors = _button(
+		"",
+		func() -> void:
+			Settings.set_safe_colors(not Settings.safe_colors)
+			_label_speed(),
+		_access
+	)
 	for action: String in Settings.KEYS:
-		_key_rows[action] = _button("", func() -> void:
-			_capturing = action
-			_refused.erase(action)
-			_label_keys(), _access)
-	_button(tr("Default keys"), func() -> void:
-		Settings.reset_keys()
-		_refused.clear()
-		_label_keys(), _access)
+		_key_rows[action] = _button(
+			"",
+			func() -> void:
+				_capturing = action
+				_refused.erase(action)
+				_label_keys(),
+			_access
+		)
+	_button(
+		tr("Default keys"),
+		func() -> void:
+			Settings.reset_keys()
+			_refused.clear()
+			_label_keys(),
+		_access
+	)
 	_button(tr("Back"), func() -> void: _show(_box), _access)
 
 
@@ -149,7 +184,10 @@ func open() -> void:
 	_tune.visible = can_tune
 	# Once there's something to lose (the prototype's brand_new?), and not mid-trip.
 	var d: Dictionary = Save.data
-	_over.visible = not in_trip and (Hud.stage() > 0 or d["tutorial_done"] or not d["pace"].is_empty() or not d["notes_seen"].is_empty())
+	_over.visible = (
+		not in_trip
+		and (Hud.stage() > 0 or d["tutorial_done"] or not d["pace"].is_empty() or not d["notes_seen"].is_empty())
+	)
 	_label_full()
 	_label_music()
 	_show(_box)
@@ -173,6 +211,7 @@ func _ask_start_over() -> void:
 	title.add_theme_font_size_override("font_size", 11)
 	v.add_child(title)
 	var text := Label.new()
+	# gdlint: ignore=max-line-length
 	text.text = "Money, level, tackle, permits, fish, stars and your pace go back to the start, and the game opens again from the beginning. Your logbook keeps your trips."
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(200, 0)
@@ -220,11 +259,13 @@ func _start_over() -> void:
 	Ambience.to(0.0, 0.9)
 	var tw := curtain.create_tween()
 	tw.tween_property(curtain, "color:a", 1.0, 0.9)
-	tw.tween_callback(func() -> void:
-		Sfx.cut()
-		Save.start_over()
-		get_tree().paused = false
-		get_tree().reload_current_scene())
+	tw.tween_callback(
+		func() -> void:
+			Sfx.cut()
+			Save.start_over()
+			get_tree().paused = false
+			get_tree().reload_current_scene()
+	)
 
 
 func close() -> void:
@@ -285,8 +326,22 @@ func _draw_cursor() -> void:
 
 
 func _label_speed() -> void:
-	_motion.text = tr("Motion          %s") % {"auto": tr("Auto"), "full": tr("Full"), "reduced": tr("Reduced")}[Settings.motion]
-	_speed.text = tr("Odile's text    %s") % {"slow": tr("Slow"), "normal": tr("Normal"), "fast": tr("Fast"), "fastest": tr("Fastest"), "instant": tr("Instant")}.get(Settings.text_speed, Settings.text_speed.capitalize())
+	_motion.text = (
+		tr("Motion          %s") % {"auto": tr("Auto"), "full": tr("Full"), "reduced": tr("Reduced")}[Settings.motion]
+	)
+	_speed.text = (
+		tr("Odile's text    %s")
+		% (
+			{
+				"slow": tr("Slow"),
+				"normal": tr("Normal"),
+				"fast": tr("Fast"),
+				"fastest": tr("Fastest"),
+				"instant": tr("Instant")
+			}
+			. get(Settings.text_speed, Settings.text_speed.capitalize())
+		)
+	)
 	_pull.text = tr("Fish pull       %d%%") % Settings.pull
 	_colors.text = tr("Colors          %s") % (tr("Colorblind-safe") if Settings.safe_colors else tr("Standard"))
 
@@ -318,9 +373,11 @@ func _button(text: String, on_press: Callable, box: VBoxContainer = null) -> But
 	b.theme_type_variation = "MenuItem"
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.focus_entered.connect(func() -> void: Sfx.play("blip"))
-	b.pressed.connect(func() -> void:
-		Sfx.play("click")
-		on_press.call())
+	b.pressed.connect(
+		func() -> void:
+			Sfx.play("click")
+			on_press.call()
+	)
 	(box if box != null else _box).add_child(b)
 	return b
 
@@ -329,15 +386,18 @@ func _pips(text: String, bus: String) -> void:
 	var p := Pips.new()
 	p.label = text
 	p.value = int(Settings.volume[bus] / 10)
-	p.changed.connect(func(v: int) -> void:
-		Settings.set_volume(bus, v * 10)
-		Sfx.play("tick"))
+	p.changed.connect(
+		func(v: int) -> void:
+			Settings.set_volume(bus, v * 10)
+			Sfx.play("tick")
+	)
 	p.focus_entered.connect(func() -> void: Sfx.play("blip"))
 	_box.add_child(p)
 
 
 ## A volume as ten pips: left and right (or a click) set it.
-class Pips extends Control:
+class Pips:
+	extends Control
 	signal changed(value: int)
 	const PIP := Vector2(4, 5)
 	const LEFT := 80.0
@@ -375,7 +435,9 @@ class Pips extends Control:
 	func _draw() -> void:
 		var font := get_theme_font("font", "Label")
 		var col := UiTheme.GOLD if has_focus() else UiTheme.ON_WIN
-		draw_string(font, Vector2(10, 9), label, HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "Label"), col)
+		draw_string(
+			font, Vector2(10, 9), label, HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "Label"), col
+		)
 		for i in 10:
 			var r := Rect2(Vector2(LEFT + i * (PIP.x + 1), 3), PIP)
 			draw_rect(r, (UiTheme.GOLD if has_focus() else Palette.GOOD) if i < value else Palette.WINDOW)

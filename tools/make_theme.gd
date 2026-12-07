@@ -102,7 +102,11 @@ func make() -> Theme:
 	t.set_type_variation("CommSkip", "Button")
 	for s: String in ["normal", "hover", "pressed", "focus"]:
 		var hot: bool = s != "normal"
-		var box := _flat(Palette.DEVICE_PANEL, Palette.SHADOW, 1, 1, [5, 5, 0, 0]) if not hot else _flat(Color(Palette.GLOW, 0.15), Palette.INK, 1, 1, [5, 5, 0, 0])
+		var box := (
+			_flat(Palette.DEVICE_PANEL, Palette.SHADOW, 1, 1, [5, 5, 0, 0])
+			if not hot
+			else _flat(Color(Palette.GLOW, 0.15), Palette.INK, 1, 1, [5, 5, 0, 0])
+		)
 		t.set_stylebox(s, "CommSkip", box)
 	for c: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
 		t.set_color(c, "CommSkip", Palette.INK)
@@ -126,8 +130,12 @@ func make() -> Theme:
 	t.set_type_variation("DeviceScreen", "PanelContainer")
 	t.set_stylebox("panel", "DeviceScreen", _flat(Palette.DEVICE_PANEL, Color(0, 0, 0, 0), 0, 0, [3, 3, 3, 3]))
 	# --- the trip and the report (main.gd): the line's meter (pink when hot), the level badge.
-	for v: Array in [["TensionBar", Palette.BLUE], ["TensionBarHot", Palette.PINK], ["TensionBarHotSafe", Palette.SAFE_ORANGE],
-			["TuningClock", Palette.GOLD]]:
+	for v: Array in [
+		["TensionBar", Palette.BLUE],
+		["TensionBarHot", Palette.PINK],
+		["TensionBarHotSafe", Palette.SAFE_ORANGE],
+		["TuningClock", Palette.GOLD]
+	]:
 		t.set_type_variation(v[0], "ProgressBar")
 		t.set_stylebox("background", v[0], _flat(Palette.WINDOW, Color(0, 0, 0, 0), 0, 0))
 		t.set_stylebox("fill", v[0], _flat(v[1], Color(0, 0, 0, 0), 0, 0))
@@ -155,8 +163,6 @@ func make() -> Theme:
 	t.set_constant("text_highlight_h_padding", "RichTextLabel", 0)
 	t.set_constant("text_highlight_v_padding", "RichTextLabel", 0)
 	return t
-
-
 
 
 func _flat(bg: Color, border: Color, width: int, radius: int, margins := [0, 0, 0, 0]) -> StyleBoxFlat:

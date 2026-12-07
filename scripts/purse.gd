@@ -61,11 +61,13 @@ static func sort_fish(names: Array) -> Array:
 		var f: Dictionary = GameData.fish[n]
 		return [-int(GameData.constants["tiers"][f["rarity"]]), -float(f["value"]), n]
 	var out := names.duplicate()
-	out.sort_custom(func(a: String, b: String) -> bool:
-		var ka: Array = key.call(a)
-		var kb: Array = key.call(b)
-		for i in 3:
-			if ka[i] != kb[i]:
-				return ka[i] < kb[i]
-		return false)
+	out.sort_custom(
+		func(a: String, b: String) -> bool:
+			var ka: Array = key.call(a)
+			var kb: Array = key.call(b)
+			for i in 3:
+				if ka[i] != kb[i]:
+					return ka[i] < kb[i]
+			return false
+	)
 	return out

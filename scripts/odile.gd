@@ -14,7 +14,9 @@ static func markup(line: String) -> String:
 			if not p.is_valid_identifier():
 				emoji += p
 		out = (emoji + " " if emoji != "" else "") + out.substr(m.get_end())
-	out = RegEx.create_from_string("\\*([^*]+)\\*").sub(out, "[color=#%s]$1[/color]" % Palette.GOLD.to_html(false), true)
+	out = RegEx.create_from_string("\\*([^*]+)\\*").sub(
+		out, "[color=#%s]$1[/color]" % Palette.GOLD.to_html(false), true
+	)
 	out = RegEx.create_from_string("_([^_]+)_").sub(out, "[u]$1[/u]", true)
 	return out
 
@@ -67,11 +69,16 @@ static func note(line: String, width := 200.0, name_color := Palette.GOLD) -> Pa
 	emote.pivot_offset = Vector2(5, 5)
 	emote.scale = Vector2.ZERO
 	fbox.add_child(emote)
-	box.set_meta("pop", func() -> void:
-		if not Settings.motion_ok():
-			emote.scale = Vector2.ONE
-			return
-		emote.create_tween().tween_property(emote, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+	box.set_meta(
+		"pop",
+		func() -> void:
+			if not Settings.motion_ok():
+				emote.scale = Vector2.ONE
+				return
+			emote.create_tween().tween_property(emote, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(
+				Tween.EASE_OUT
+			)
+	)
 	var r := RichTextLabel.new()
 	r.bbcode_enabled = true
 	r.fit_content = true
@@ -81,6 +88,8 @@ static func note(line: String, width := 200.0, name_color := Palette.GOLD) -> Pa
 	r.add_theme_font_size_override("normal_font_size", 10)
 	r.add_theme_color_override("default_color", Palette.ODILE_INK)
 	var said := RegEx.create_from_string("^\\{[^}]*\\}\\s*").sub(line, "")
-	r.text = String(TranslationServer.translate("[color=#%s]Odile[/color]  %s")) % [name_color.to_html(false), markup(said)]
+	r.text = (
+		String(TranslationServer.translate("[color=#%s]Odile[/color]  %s")) % [name_color.to_html(false), markup(said)]
+	)
 	h.add_child(r)
 	return box

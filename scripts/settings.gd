@@ -99,7 +99,9 @@ func set_volume(bus: String, v: int) -> void:
 func set_fullscreen(on: bool) -> void:
 	fullscreen = on
 	if OS.has_feature("pc") or OS.has_feature("web"):
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_mode(
+			DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED
+		)
 	_write()
 
 

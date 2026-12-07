@@ -67,7 +67,9 @@ func _ready() -> void:
 ## rather than grows).
 static func bump(row: Control) -> void:
 	row.modulate = Color(1.3, 1.3, 1.3)
-	row.create_tween().tween_property(row, "modulate", Color.WHITE, 0.4).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	row.create_tween().tween_property(row, "modulate", Color.WHITE, 0.4).set_trans(Tween.TRANS_QUINT).set_ease(
+		Tween.EASE_OUT
+	)
 
 
 func refresh() -> void:

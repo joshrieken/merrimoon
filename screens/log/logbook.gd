@@ -12,8 +12,12 @@ func build() -> void:
 	var d: Dictionary = Save.data
 	var stats := HBoxContainer.new()
 	stats.add_theme_constant_override("separation", 10)
-	for st: Array in [[tr("Trips"), str(int(d["trips"]))], [tr("Fish landed"), str(int(d["fish_caught"]))],
-			[tr("Money made"), Fmt.coins(int(d.get("money_earned", 0)))], [tr("Best WPM"), str(int(d["best_wpm"]))]]:
+	for st: Array in [
+		[tr("Trips"), str(int(d["trips"]))],
+		[tr("Fish landed"), str(int(d["fish_caught"]))],
+		[tr("Money made"), Fmt.coins(int(d.get("money_earned", 0)))],
+		[tr("Best WPM"), str(int(d["best_wpm"]))]
+	]:
 		var c := VBoxContainer.new()
 		c.add_theme_constant_override("separation", -2)
 		c.add_child(label(st[0], 10, DIM))
@@ -30,7 +34,17 @@ func build() -> void:
 		body.add_child(wrapped(line + ".", INK))
 	else:
 		body.add_child(wrapped(tr("Not tuned yet.")))
-	body.add_child(wrapped(tr("The water follows your pace: it's measured from the calm typing on your trips, so it rises as you get faster. Retune your reel from the menu.")))
+	(
+		body
+		. add_child(
+			wrapped(
+				tr(
+					# gdlint: ignore=max-line-length
+					"The water follows your pace: it's measured from the calm typing on your trips, so it rises as you get faster. Retune your reel from the menu."
+				)
+			)
+		)
+	)
 	rule()
 	var all := Purse.sort_fish(GameData.fish.keys())
 	heading(tr("Collection · %d of %d") % [d["collection"].size(), all.size()])
@@ -69,8 +83,19 @@ func build() -> void:
 	for t: Dictionary in log:
 		var col := INK if t["cleared"] else DIM
 		var when := Time.get_datetime_dict_from_unix_time(int(t["at"]) + _tz())
-		table.add_child(label("%s %d %02d:%02d" % [_month(int(when["month"])), int(when["day"]), int(when["hour"]), int(when["minute"])], 10, col))
-		table.add_child(label(GameData.spot(int(t["spot"]))["name"] + ("" if t["cleared"] else tr(" (out of line)")), 10, col))
+		table.add_child(
+			label(
+				(
+					"%s %d %02d:%02d"
+					% [_month(int(when["month"])), int(when["day"]), int(when["hour"]), int(when["minute"])]
+				),
+				10,
+				col
+			)
+		)
+		table.add_child(
+			label(GameData.spot(int(t["spot"]))["name"] + ("" if t["cleared"] else tr(" (out of line)")), 10, col)
+		)
 		table.add_child(label(str(int(t["wpm"])), 10, col))
 		table.add_child(label("%d%%" % int(t["accuracy"]), 10, col))
 		table.add_child(label(str(int(t["fish"])), 10, col))

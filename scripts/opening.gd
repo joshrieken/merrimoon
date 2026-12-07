@@ -172,9 +172,12 @@ func _on_begin() -> void:
 	_fade(_space["far"], 0.4, 5.0)
 	_fade(main._layer["stars"], 1.8, 5.0, true)
 	_fade(_space["glow"], 3.5, 7.0)
-	_cue(STARS, func() -> void:
-		_show_line()
-		_hint_k = 0.001)
+	_cue(
+		STARS,
+		func() -> void:
+			_show_line()
+			_hint_k = 0.001
+	)
 	# The lake's sounds come up on the way down (hooks.js ambientTo), and the hum gives way through the second half.
 	_cue(PAN_AT, func() -> void: Ambience.to(Ambience.FULL, PAN, PAN * 0.35))
 	_cue(PAN_AT + PAN * 0.3, func() -> void: create_tween().tween_property(_hum, "volume_db", -60.0, PAN * 0.8))
@@ -300,20 +303,29 @@ func _on_launch() -> void:
 		return
 	create_tween().tween_property(self, "_cone_k", 0.0, 0.6)
 	_hint_k = 0.001
-	_cue(0.8, func() -> void:
-		_light_mode = "warn"
-		Sfx.play("bayWarn"))
+	_cue(
+		0.8,
+		func() -> void:
+			_light_mode = "warn"
+			Sfx.play("bayWarn")
+	)
 	_cue(2.1, func() -> void: Sfx.play("bayWarn"))
-	_cue(LAUNCH, func() -> void:
-		_light_mode = "eject"
-		_light_t = 0.0
-		Sfx.play("eject")
-		Sfx.play("shuttleIn")
-		_shuttle.fly("land"))
+	_cue(
+		LAUNCH,
+		func() -> void:
+			_light_mode = "eject"
+			_light_t = 0.0
+			Sfx.play("eject")
+			Sfx.play("shuttleIn")
+			_shuttle.fly("land")
+	)
 	var at := func(s: float) -> float: return LAUNCH + s
-	_cue(at.call(3.0), func() -> void:
-		Sfx.play("hover")
-		Sfx.play("hatch"))
+	_cue(
+		at.call(3.0),
+		func() -> void:
+			Sfx.play("hover")
+			Sfx.play("hatch")
+	)
 	_cue(at.call(3.25), func() -> void: Sfx.play("ramp"))
 	_cue(at.call(5.5), func() -> void: Sfx.play("ramp"))
 	_cue(at.call(5.75), func() -> void: Sfx.play("bucketDown"))
@@ -321,17 +333,26 @@ func _on_launch() -> void:
 	_cue(at.call(6.5), func() -> void: main.landing_music())
 	_cue(at.call(7.05), func() -> void: Sfx.play("shuttleOut"))
 	_cue(at.call(LANDING), func() -> void: _end_landing(true))
-	_cue(at.call(LANDING + 0.4), func() -> void:
-		_light_mode = "dock-warn"
-		Sfx.play("dockWarn"))
-	_cue(at.call(LANDING + 1.95), func() -> void:
-		_light_mode = "docked"
-		_light_t = 0.0
-		Sfx.play("dock"))
-	_cue(at.call(FLIGHT + 0.2), func() -> void:
-		_light_mode = ""
-		_shuttle.queue_free()
-		queue_free())
+	_cue(
+		at.call(LANDING + 0.4),
+		func() -> void:
+			_light_mode = "dock-warn"
+			Sfx.play("dockWarn")
+	)
+	_cue(
+		at.call(LANDING + 1.95),
+		func() -> void:
+			_light_mode = "docked"
+			_light_t = 0.0
+			Sfx.play("dock")
+	)
+	_cue(
+		at.call(FLIGHT + 0.2),
+		func() -> void:
+			_light_mode = ""
+			_shuttle.queue_free()
+			queue_free()
+	)
 
 
 ## The ark while the shuttle is out: its shudder, jolt and dip, and its bay light's clock.
@@ -444,7 +465,9 @@ func _draw_cone() -> void:
 	var top: Vector2 = ARK_LIGHT + ark.position
 	var h: float = (72.0 - top.y + 2.0) * _cone_k
 	var w := 44.0 * _cone_k
-	var pts := PackedVector2Array([top + Vector2(-1, 0), top + Vector2(1, 0), top + Vector2(w / 2.0, h), top + Vector2(-w / 2.0, h)])
+	var pts := PackedVector2Array(
+		[top + Vector2(-1, 0), top + Vector2(1, 0), top + Vector2(w / 2.0, h), top + Vector2(-w / 2.0, h)]
+	)
 	_cone.draw_colored_polygon(pts, Color(Palette.CONE, 0.22))
 
 
@@ -524,7 +547,15 @@ func _draw_hint() -> void:
 	if _hold_since >= 0.0:
 		var k := clampf((t - _hold_since) / HOLD, 0.0, 1.0)
 		_hint.draw_arc(c, 4.0, -PI / 2.0, -PI / 2.0 + TAU * k, 20, Color(Palette.GOOD, a), 1.0)
-	_hint.draw_string(font, Vector2(240, 175), tr("Hold any key to skip"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.WORD_PALE, a))
+	_hint.draw_string(
+		font,
+		Vector2(240, 175),
+		tr("Hold any key to skip"),
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		10,
+		Color(Palette.WORD_PALE, a)
+	)
 
 
 func _input(event: InputEvent) -> void:

@@ -182,13 +182,18 @@ func _word_done(net: bool, now: int) -> void:
 	if done or words.size() >= _chars.size():
 		return
 	var n := words.size()
-	words.append({
-		"chars": _chars[n],
-		"errors": 0 if net else _word_errors,
-		"ms": now - _word_start,
-		"rush": rush,
-		"net": net,
-	})
+	(
+		words
+		. append(
+			{
+				"chars": _chars[n],
+				"errors": 0 if net else _word_errors,
+				"ms": now - _word_start,
+				"rush": rush,
+				"net": net,
+			}
+		)
+	)
 	_word_errors = 0
 	_word_start = now
 	n = words.size()
@@ -252,12 +257,17 @@ func _finish(cleared: bool, now: int) -> void:
 		return
 	done = true
 	active = false
-	finished.emit({
-		"cleared": cleared,
-		"snaps": mini(snaps, int(params["snaps"]) + 1),
-		"keys": keys,
-		"errors": errors,
-		"ms": maxi(1, now - _start),
-		"flow": roundi(_rush_ticks * 100.0 / _ticks) if _ticks > 0 else 0,
-		"words": words,
-	})
+	(
+		finished
+		. emit(
+			{
+				"cleared": cleared,
+				"snaps": mini(snaps, int(params["snaps"]) + 1),
+				"keys": keys,
+				"errors": errors,
+				"ms": maxi(1, now - _start),
+				"flow": roundi(_rush_ticks * 100.0 / _ticks) if _ticks > 0 else 0,
+				"words": words,
+			}
+		)
+	)

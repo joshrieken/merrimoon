@@ -3,12 +3,14 @@ extends SceneTree
 ## --audio-driver Dummy --position 9000,9000 -s tools/playthrough.gd (a silent window off the screen; headless and
 ## minimized windows draw nothing). Uses its own save;
 ## SPOT=<id> plays at another spot.
-var OUT := OS.get_environment("OUT") if OS.has_environment("OUT") else "user://play/"
+var out_dir := OS.get_environment("OUT") if OS.has_environment("OUT") else "user://play/"
 var main: Node
+
 
 func shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(OUT + name + ".png")
+	root.get_texture().get_image().save_png(out_dir + name + ".png")
+
 
 func key(ch: String) -> void:
 	var e := InputEventKey.new()
@@ -21,8 +23,10 @@ func key(ch: String) -> void:
 	u.keycode = KEY_A
 	root.push_input(u)
 
+
 func wait(s: float) -> void:
 	await create_timer(s).timeout
+
 
 func _initialize() -> void:
 	# (Real seconds, not game seconds: an off-screen window can be slowed down by macOS.)
@@ -101,14 +105,32 @@ func _initialize() -> void:
 			root.push_input(e)
 			await wait(0.3)
 			await shot("5b_skill")
-		if main.fight and not main.fight.fight.is_empty() and not FileAccess.file_exists(OUT + "6_fight.png"):
+		if main.fight and not main.fight.fight.is_empty() and not FileAccess.file_exists(out_dir + "6_fight.png"):
 			await shot("6_fight")
-	print("end: index=", main.fight.index if main.fight else -1, " len=", text.length(), " keys=", main.fight.keys if main.fight else -1, " errors=", main.fight.errors if main.fight else -1, " state=", main.state)
+	print(
+		"end: index=",
+		main.fight.index if main.fight else -1,
+		" len=",
+		text.length(),
+		" keys=",
+		main.fight.keys if main.fight else -1,
+		" errors=",
+		main.fight.errors if main.fight else -1,
+		" state=",
+		main.state
+	)
 	# The report rises 1.4 s after the end, counts its numbers up, then shows the rest.
 	await wait(2.3)
 	await shot("7a_counting")
 	await wait(2.7)
-	print("after wait: state=", main.state, " report visible=", main._report.visible, " passage visible=", main._passage_box.visible)
+	print(
+		"after wait: state=",
+		main.state,
+		" report visible=",
+		main._report.visible,
+		" passage visible=",
+		main._passage_box.visible
+	)
 	await shot("7_report")
 	root.get_node("Save").reset()
 	quit()

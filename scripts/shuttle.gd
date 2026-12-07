@@ -13,12 +13,30 @@ const RAMP_PIVOT := Vector2(26, 54)
 ## Each flight's keyframes (style.css): the place and the pitch over `fly` seconds after `delay`; the beam, the
 ## hatch and the ramp over their own lengths from the start.
 const FLIGHTS := {
-	"land": {"place": "shuttle-fly", "pitch": "shuttle-pitch", "fly": 11.0, "delay": 0.0,
-		"doors": [["shuttle-beam", 9.0], ["shuttle-hatch", 9.0], ["shuttle-ramp", 9.0]]},
-	"pick": {"place": "shuttle-pick", "pitch": "shuttle-pick-pitch", "fly": 7.2, "delay": 0.0,
-		"doors": [["pick-beam", 6.0], ["pick-hatch", 6.0], ["pick-ramp", 6.0]]},
-	"leave": {"place": "shuttle-leave", "pitch": "shuttle-leave-pitch", "fly": 2.52, "delay": 0.45,
-		"doors": [["leave-beam", 0.9], ["leave-hatch", 0.45], ["leave-ramp", 0.35]]},
+	"land":
+	{
+		"place": "shuttle-fly",
+		"pitch": "shuttle-pitch",
+		"fly": 11.0,
+		"delay": 0.0,
+		"doors": [["shuttle-beam", 9.0], ["shuttle-hatch", 9.0], ["shuttle-ramp", 9.0]]
+	},
+	"pick":
+	{
+		"place": "shuttle-pick",
+		"pitch": "shuttle-pick-pitch",
+		"fly": 7.2,
+		"delay": 0.0,
+		"doors": [["pick-beam", 6.0], ["pick-hatch", 6.0], ["pick-ramp", 6.0]]
+	},
+	"leave":
+	{
+		"place": "shuttle-leave",
+		"pitch": "shuttle-leave-pitch",
+		"fly": 2.52,
+		"delay": 0.45,
+		"doors": [["leave-beam", 0.9], ["leave-hatch", 0.45], ["leave-ramp", 0.35]]
+	},
 }
 ## The drop-off's quick landing (style.css .landing.quick): the flight in 7.35 s, the doors at 70% of their times.
 const QUICK_FLY := 7.35

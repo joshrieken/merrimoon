@@ -13,8 +13,15 @@ extends Node
 const ROTATION := ["the-ark", "pier-lights", "moonwater", "far-shore", "lantern-waltz", "moonrise", "silver-tide"]
 const REST := Vector2(35.0, 70.0)
 const FADE_IN := 2.0
-const NAMES := {"the-ark": "The Ark", "pier-lights": "Pier Lights", "moonwater": "Moonwater", "far-shore": "Far Shore",
-	"lantern-waltz": "Lantern Waltz", "moonrise": "Moonrise", "silver-tide": "Silver Tide"}
+const NAMES := {
+	"the-ark": "The Ark",
+	"pier-lights": "Pier Lights",
+	"moonwater": "Moonwater",
+	"far-shore": "Far Shore",
+	"lantern-waltz": "Lantern Waltz",
+	"moonrise": "Moonrise",
+	"silver-tide": "Silver Tide"
+}
 const LAYERS := ["m1", "m2", "rush"]
 ## How quickly a layer comes in or goes (seconds).
 const LAYER_FADE := 0.3

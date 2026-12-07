@@ -201,7 +201,11 @@ func test_spot_xp_scales_the_fish_line() -> void:
 
 
 func test_a_bonus_fish_is_due_when_nothing_landed_in_the_last_third() -> void:
-	var passage := " ".join(PackedStringArray(["word", "word", "word", "word", "word", "word", "word", "word", "word", "word", "word", "word"]))
+	var passage := " ".join(
+		PackedStringArray(
+			["word", "word", "word", "word", "word", "word", "word", "word", "word", "word", "word", "word"]
+		)
+	)
 	var bites := [{"at": 1, "len": 3}, {"at": 9, "len": 3}]
 	assert_true(Rules.bonus_due(passage, bites, []))
 	assert_true(Rules.bonus_due(passage, bites, [{"i": 0}]))

@@ -7,11 +7,27 @@ extends Node2D
 ## as the game opens them.
 
 ## Reed clumps: left x, stems, foot y, height (scene.ex @reed_clumps).
-const REED_CLUMPS := [[164, 8, 101, 9], [246, 10, 101, 11], [196, 6, 124, 12], [270, 7, 130, 16], [104, 6, 181, 18], [232, 9, 181, 26], [286, 12, 181, 32]]
+const REED_CLUMPS := [
+	[164, 8, 101, 9],
+	[246, 10, 101, 11],
+	[196, 6, 124, 12],
+	[270, 7, 130, 16],
+	[104, 6, 181, 18],
+	[232, 9, 181, 26],
+	[286, 12, 181, 32]
+]
 const C_REED := Palette.DEEP_NIGHT
 const C_HEAD := Palette.REED_HEAD
 ## Wisps: x, y (scene.ex @wisps), each its own period and head start (style.css .wisp.w1-w7).
-const WISPS := [[228, 87, 9.0, 0.0], [100, 78, 11.0, 3.0], [195, 84, 13.0, 6.0], [233, 104, 10.0, 1.0], [214, 88, 12.0, 8.0], [138, 87, 14.0, 5.0], [286, 100, 9.5, 7.0]]
+const WISPS := [
+	[228, 87, 9.0, 0.0],
+	[100, 78, 11.0, 3.0],
+	[195, 84, 13.0, 6.0],
+	[233, 104, 10.0, 1.0],
+	[214, 88, 12.0, 8.0],
+	[138, 87, 14.0, 5.0],
+	[286, 100, 9.5, 7.0]
+]
 const C_WISP := Palette.WISP
 
 var spot_id := 0

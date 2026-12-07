@@ -33,7 +33,7 @@ change their mind.
   own, costs nothing now; done 2026-12-07: literals passed to helpers and format strings are wrapped, plain `x.text = "..."` is translated and extracted by Godot itself, static functions use `TranslationServer.translate`); game text stays in `data/*.json`, so a language could add its own files; layouts
   leave room for longer words. Translating means new passages per language (and its own keyboard rules), so
   doing it is a later decision. VT323 is Latin only: another script would need its own font.
-- **Code checks**: Godot's untyped-code warnings on and treated as errors; gdtoolkit (format and lint) in the
+- **Code checks**: Godot's untyped-code warnings on and treated as errors; gdtoolkit (format and lint; done 2026-12-07: `tools/check.sh`, `gdlintrc`) in the
   test step.
 - **Accessibility baseline**: reduced motion, no flashing, remappable keys, a slower-pace option,
   colorblind-safe patch and fish colors.

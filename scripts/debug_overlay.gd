@@ -35,5 +35,15 @@ func _process(_delta: float) -> void:
 	if not visible:
 		return
 	var d: Dictionary = Save.data
-	_label.text = "%d fps\n%s  spot %d\ntrips %d  $%d  lv %d\npace %d wpm" % [Engine.get_frames_per_second(),
-		main.State.keys()[main.state], int(d["spot"]), int(d["trips"]), int(d["gold"]), int(d["level"]), Save.pace()]
+	_label.text = (
+		"%d fps\n%s  spot %d\ntrips %d  $%d  lv %d\npace %d wpm"
+		% [
+			Engine.get_frames_per_second(),
+			main.State.keys()[main.state],
+			int(d["spot"]),
+			int(d["trips"]),
+			int(d["gold"]),
+			int(d["level"]),
+			Save.pace()
+		]
+	)

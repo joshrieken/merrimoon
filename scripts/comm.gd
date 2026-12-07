@@ -138,13 +138,19 @@ func _ring() -> void:
 		_ring_again()
 	var times := [1.4, 2.1, 3.1] if first else [0.7, 0.9, 1.5]
 	_cue(times[0], func() -> void: Sfx.play("cloth"))
-	_cue(times[1], func() -> void:
-		Sfx.play("cloth")
-		_angler.call_pose = "part")
+	_cue(
+		times[1],
+		func() -> void:
+			Sfx.play("cloth")
+			_angler.call_pose = "part"
+	)
 	_cue(lerpf(times[1], times[2], 0.45), func() -> void: _angler.call_pose = "open")
-	_cue(times[2], func() -> void:
-		Sfx.play("click")
-		_angler.call_pose = "held")
+	_cue(
+		times[2],
+		func() -> void:
+			Sfx.play("click")
+			_angler.call_pose = "held"
+	)
 	_cue(times[2] + 0.2, _in_hand)
 
 
@@ -153,7 +159,12 @@ func _ring_again() -> void:
 	if _phase != "ring":
 		return
 	Sfx.play("call")
-	_cue(1.5, func() -> void: if _phase == "ring": Sfx.play("call2"))
+	_cue(
+		1.5,
+		func() -> void:
+			if _phase == "ring":
+				Sfx.play("call2")
+	)
 	_cue(3.6, _ring_again)
 
 
@@ -251,7 +262,9 @@ func _open_plain() -> void:
 func _greet() -> void:
 	var hellos: Array = GameData.odile.get("hellos", [["👋", "HIIII!!!!"]])
 	# Any but the day's (the game is always night; hooks.js picks by the theme), said out loud as hello_<i>.
-	var fits: Array = range(hellos.size()).filter(func(k: int) -> bool: return hellos[k].size() < 3 or hellos[k][2] != "day")
+	var fits: Array = range(hellos.size()).filter(
+		func(k: int) -> bool: return hellos[k].size() < 3 or hellos[k][2] != "day"
+	)
 	var i: int = 0 if first else fits.pick_random()
 	_hi_hand = hellos[i][0]
 	_hi_word = hellos[i][1]
@@ -266,7 +279,12 @@ func _greet() -> void:
 	_hi.visible = true
 	_hi_t = 0.0
 	for at: float in [0.65, 1.35]:
-		_cue(at, func() -> void: if _phase == "greet": _big.flash_eyes("shut", 0.14))
+		_cue(
+			at,
+			func() -> void:
+				if _phase == "greet":
+					_big.flash_eyes("shut", 0.14)
+		)
 	_cue(1.8, _settle.bind(0.65))
 
 
@@ -278,20 +296,28 @@ func _settle(wait: float) -> void:
 	var tw := create_tween().set_parallel(true)
 	var to: Vector2 = _panel.position + _face.position
 	tw.tween_property(_big, "position", to, 0.35).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(_big, "scale", Vector2(1.0 / 3.0, 1.0 / 3.0), 0.35).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_big, "scale", Vector2(1.0 / 3.0, 1.0 / 3.0), 0.35).set_ease(Tween.EASE_IN_OUT).set_trans(
+		Tween.TRANS_SINE
+	)
 	tw.tween_property(_hi, "modulate:a", 0.0, 0.3)
 	_panel.visible = true
 	_open_k = 0.0
 	var on := create_tween()
 	on.tween_method(_switch_on, 0.0, 1.0, 0.45)
-	_cue(0.36, func() -> void:
-		_big.visible = false
-		_hi.visible = false
-		_hi_t = -1.0)
-	_cue(wait, func() -> void:
-		_phase = "open"
-		_mood()
-		_type_start(0.2))
+	_cue(
+		0.36,
+		func() -> void:
+			_big.visible = false
+			_hi.visible = false
+			_hi_t = -1.0
+	)
+	_cue(
+		wait,
+		func() -> void:
+			_phase = "open"
+			_mood()
+			_type_start(0.2)
+	)
 
 
 ## The panel switching on like an old TV: a bright line opening out across, then the picture rolling open.
@@ -327,7 +353,14 @@ func _load_line() -> void:
 			"shake":
 				bb += ("[shake rate=12 level=4]%s[/shake]" if Settings.motion_ok() else "%s") % t
 			"aqua":
-				bb += ("[wave amp=10 freq=3][color=#%s]%s[/color][/wave]" if Settings.motion_ok() else "[color=#%s]%s[/color]") % [Palette.GOOD.to_html(false), t]
+				bb += (
+					(
+						"[wave amp=10 freq=3][color=#%s]%s[/color][/wave]"
+						if Settings.motion_ok()
+						else "[color=#%s]%s[/color]"
+					)
+					% [Palette.GOOD.to_html(false), t]
+				)
 			_:
 				bb += t
 	_text.text = bb
@@ -418,7 +451,9 @@ func _type_step() -> void:
 	if ch != "" and RegEx.create_from_string("[A-Za-z0-9]").search(ch) and _since_blip >= 4:
 		_since_blip = 0
 		Sfx.play("blip")
-		var shapes := ["open", "wide", "open", "small"] if "aeiouAEIOU".contains(ch) else ["small", "open", "small", "wide"]
+		var shapes := (
+			["open", "wide", "open", "small"] if "aeiouAEIOU".contains(ch) else ["small", "open", "small", "wide"]
+		)
 		var m: String = shapes.pick_random()
 		if m == _face.mouth:
 			m = "open" if m == "small" else "small"
@@ -515,13 +550,19 @@ func hang_up() -> void:
 		_cue(0.45, _done)
 		return
 	_angler.call_pose = "held"
-	_cue(0.38, func() -> void:
-		_angler.call_pose = "open"
-		Sfx.play("cloth"))
+	_cue(
+		0.38,
+		func() -> void:
+			_angler.call_pose = "open"
+			Sfx.play("cloth")
+	)
 	_cue(0.85, func() -> void: _angler.call_pose = "part")
-	_cue(1.15, func() -> void:
-		_angler.call_pose = ""
-		Sfx.play("cloth"))
+	_cue(
+		1.15,
+		func() -> void:
+			_angler.call_pose = ""
+			Sfx.play("cloth")
+	)
 	_cue(1.25, _done)
 
 
@@ -585,7 +626,12 @@ func _build() -> void:
 		var plain := ""
 		for g: Array in _segments(l):
 			plain += g[0]
-		var rows := roundi(font.get_multiline_string_size(plain, HORIZONTAL_ALIGNMENT_LEFT, PANEL_W - TEXT_X - 8, 10).y / font.get_height(10))
+		var rows := roundi(
+			(
+				font.get_multiline_string_size(plain, HORIZONTAL_ALIGNMENT_LEFT, PANEL_W - TEXT_X - 8, 10).y
+				/ font.get_height(10)
+			)
+		)
 		tallest = maxf(tallest, rows * (font.get_height(10) + LINE_GAP))
 	var h := int(maxf(46.0, tallest + 6.0)) + 18
 	_panel = Panel.new()
@@ -604,12 +650,14 @@ func _build() -> void:
 	tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(tab)
 	var bars := Control.new()
-	bars.draw.connect(func() -> void:
-		for i in 3:
-			var bh: int = [2, 4, 6][i]
-			if i == 2 and fmod(_t, 2.4) / 2.4 > 0.4 and fmod(_t, 2.4) / 2.4 < 0.46:
-				continue
-			bars.draw_rect(Rect2(i * 2, 7 - bh, 1, bh), DARK))
+	bars.draw.connect(
+		func() -> void:
+			for i in 3:
+				var bh: int = [2, 4, 6][i]
+				if i == 2 and fmod(_t, 2.4) / 2.4 > 0.4 and fmod(_t, 2.4) / 2.4 < 0.46:
+					continue
+				bars.draw_rect(Rect2(i * 2, 7 - bh, 1, bh), DARK)
+	)
 	bars.position = Vector2(3, 2)
 	tab.add_child(bars)
 	var name := Label.new()
@@ -660,9 +708,11 @@ func _build() -> void:
 	_dots = Control.new()
 	_dots.position = Vector2(TEXT_X, h - 9)
 	_dots.size = Vector2(80, 3)
-	_dots.draw.connect(func() -> void:
-		for i in lines.size():
-			_dots.draw_rect(Rect2(i * 4, 0, 3, 3), GLOW if i <= idx else Color(GLOW, 0.22)))
+	_dots.draw.connect(
+		func() -> void:
+			for i in lines.size():
+				_dots.draw_rect(Rect2(i * 4, 0, 3, 3), GLOW if i <= idx else Color(GLOW, 0.22))
+	)
 	_dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(_dots)
 	_back = _button(tr("Back"), false)
@@ -735,6 +785,8 @@ func _draw_hi() -> void:
 		var c := word[i]
 		var k := fmod(_hi_t * 1.6 - i * 0.08, 1.0)
 		var lift := -2.0 * sin(clampf(k / 0.4, 0.0, 1.0) * PI) if k >= 0.0 else 0.0
-		_hi.draw_string(font, Vector2(x + 1, y + 1 + lift), c, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.DEVICE_PANEL)
+		_hi.draw_string(
+			font, Vector2(x + 1, y + 1 + lift), c, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.DEVICE_PANEL
+		)
 		_hi.draw_string(font, Vector2(x, y + lift), c, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.CREAM)
 		x += font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x

@@ -31,7 +31,9 @@ func show_score(score: Dictionary) -> void:
 	var cleared: bool = score["cleared"]
 	var counts: Array = []
 	var later: Array[Control] = []
-	var banner := UiBits.label(tr("SUCCESS!") if cleared else tr("OUT OF LINE!"), 22, Palette.GOOD if cleared else Palette.PINK)
+	var banner := UiBits.label(
+		tr("SUCCESS!") if cleared else tr("OUT OF LINE!"), 22, Palette.GOOD if cleared else Palette.PINK
+	)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.add_theme_color_override("font_shadow_color", Palette.SHADOW)
 	banner.add_theme_constant_override("shadow_offset_x", 2)
@@ -56,7 +58,11 @@ func show_score(score: Dictionary) -> void:
 	var stats := HBoxContainer.new()
 	stats.alignment = BoxContainer.ALIGNMENT_CENTER
 	stats.add_theme_constant_override("separation", 14)
-	for st: Array in [[tr("WPM"), int(score["wpm"]), ""], [tr("Accuracy"), int(score["accuracy"]), "%"], [tr("Fish kept"), score["haul"].size(), ""]]:
+	for st: Array in [
+		[tr("WPM"), int(score["wpm"]), ""],
+		[tr("Accuracy"), int(score["accuracy"]), "%"],
+		[tr("Fish kept"), score["haul"].size(), ""]
+	]:
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 3)
 		cell.add_child(UiBits.label(st[0], 10, Palette.DIM))
@@ -97,7 +103,9 @@ func show_score(score: Dictionary) -> void:
 	if score["opened"] != "":
 		later.append(UiBits.label(tr("%s is open.") % score["opened"], 10, Palette.GOLD))
 	if score.get("demo_end", false):
-		later.append(UiBits.label(tr("That's the end of the demo. More of Stillglass is on the way!"), 10, Palette.GOLD))
+		later.append(
+			UiBits.label(tr("That's the end of the demo. More of Stillglass is on the way!"), 10, Palette.GOLD)
+		)
 	for n: String in score["odile"]:
 		later.append(Odile.note(n))
 	var level_up: Label = null
@@ -127,7 +135,11 @@ func show_score(score: Dictionary) -> void:
 	back.alignment = BoxContainer.ALIGNMENT_CENTER
 	back.add_theme_constant_override("separation", 4)
 	var buttons: Array[Button] = []
-	for b: Array in [[tr("Cast again"), "", true], [tr("Sell the catch"), "bag", Hud.is_open("home")], [tr("Other spots"), "fish", Hud.is_open("fish")]]:
+	for b: Array in [
+		[tr("Cast again"), "", true],
+		[tr("Sell the catch"), "bag", Hud.is_open("home")],
+		[tr("Other spots"), "fish", Hud.is_open("fish")]
+	]:
 		if not b[2]:
 			continue
 		var btn := Button.new()
@@ -136,11 +148,13 @@ func show_score(score: Dictionary) -> void:
 		var then: String = b[1]
 		btn.pressed.connect(func() -> void: _close(then))
 		# Up and down scroll the body (the buttons keep the focus).
-		btn.gui_input.connect(func(e: InputEvent) -> void:
-			for a: Array in [["ui_up", -12], ["ui_down", 12]]:
-				if e.is_action_pressed(a[0], true):
-					scroll.scroll_vertical += a[1]
-					btn.accept_event())
+		btn.gui_input.connect(
+			func(e: InputEvent) -> void:
+				for a: Array in [["ui_up", -12], ["ui_down", 12]]:
+					if e.is_action_pressed(a[0], true):
+						scroll.scroll_vertical += a[1]
+						btn.accept_event()
+		)
 		back.add_child(btn)
 		buttons.append(btn)
 	for c in later:
@@ -201,7 +215,9 @@ func _rise(at: Vector2, banner: Control, counts: Array) -> void:
 
 
 ## Then the rest fades in, the buttons wake and the jingles play.
-func _rest(later: Array, buttons: Array[Button], cleared: bool, level_up: Label, catches: Array, score: Dictionary, still: bool) -> void:
+func _rest(
+	later: Array, buttons: Array[Button], cleared: bool, level_up: Label, catches: Array, score: Dictionary, still: bool
+) -> void:
 	for c: Control in later:
 		var tw := create_tween()
 		tw.tween_property(c, "modulate:a", 1.0, 0.5).set_ease(Tween.EASE_OUT)
@@ -256,7 +272,6 @@ func _count_up(n: Label, to: int, pre: String, suf: String) -> void:
 	await get_tree().create_timer(0.02).timeout
 
 
-
 ## The demo's ending, over the report (the prototype's TripLive #demo-done): every star at its spots is yours.
 func _demo_done() -> void:
 	var card := PanelContainer.new()
@@ -267,8 +282,10 @@ func _demo_done() -> void:
 	var head := UiBits.label(tr("That's the demo"), 16, Palette.GOLD)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(head)
-	for t: String in [tr("Every star at Stillglass Lake and the Reedbed is yours. That's all there is to fish in the demo."),
-			tr("Thanks for playing! The full game is in the works, with the rest of the lake and the worlds past it.")]:
+	for t: String in [
+		tr("Every star at Stillglass Lake and the Reedbed is yours. That's all there is to fish in the demo."),
+		tr("Thanks for playing! The full game is in the works, with the rest of the lake and the worlds past it.")
+	]:
 		var l := UiBits.label(t, 10, Palette.INK)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(210, 0)
@@ -276,9 +293,11 @@ func _demo_done() -> void:
 	var keep := Button.new()
 	keep.text = "Keep fishing"
 	keep.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	keep.pressed.connect(func() -> void:
-		Sfx.play("click")
-		card.queue_free())
+	keep.pressed.connect(
+		func() -> void:
+			Sfx.play("click")
+			card.queue_free()
+	)
 	v.add_child(keep)
 	get_parent().add_child(card)
 	card.reset_size()

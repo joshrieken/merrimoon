@@ -288,20 +288,22 @@ func open_map() -> void:
 	for m in _patches_root.get_children():
 		m.queue_free()
 	var map := SpotMap.new()
-	map.cast_here.connect(func(id: int) -> void:
-		if id == int(spot["id"]):
-			_show_patches()
-			return
-		# Another spot: the shuttle comes for the angler, and sets them down there (Travel); with reduced motion
-		# the lake just changes (hooks.js: the shuttle only with motion).
-		if not Settings.motion_ok():
-			set_spot(id)
-			_show_patches()
-			return
-		state = State.TRAVEL
-		var go := Travel.new(self, id)
-		go.finished.connect(_show_patches)
-		add_child(go))
+	map.cast_here.connect(
+		func(id: int) -> void:
+			if id == int(spot["id"]):
+				_show_patches()
+				return
+			# Another spot: the shuttle comes for the angler, and sets them down there (Travel); with reduced motion
+			# the lake just changes (hooks.js: the shuttle only with motion).
+			if not Settings.motion_ok():
+				set_spot(id)
+				_show_patches()
+				return
+			state = State.TRAVEL
+			var go := Travel.new(self, id)
+			go.finished.connect(_show_patches)
+			add_child(go)
+	)
 	map.closed.connect(_show_patches)
 	add_child(map)
 
@@ -326,8 +328,14 @@ func _dress_spot() -> void:
 
 ## Whether the lake is free for clicks and practice words: home, no call, the angler standing about.
 func home_free() -> bool:
-	return state in [State.LOOK, State.PICK] and comm == null and not angler.walking and angler.call_pose == "" \
-		and not get_tree().paused and not angler.seated
+	return (
+		state in [State.LOOK, State.PICK]
+		and comm == null
+		and not angler.walking
+		and angler.call_pose == ""
+		and not get_tree().paused
+		and not angler.seated
+	)
 
 
 ## A practice cast landed: what it brought in (Rules.practice_catch), a fish going in the bag. The first one
@@ -344,7 +352,11 @@ func practice_catch() -> Dictionary:
 	Save.data["practiced"] = true
 	Save.write()
 	if first and state == State.LOOK:
-		get_tree().create_timer(2.2).timeout.connect(func() -> void: if state == State.LOOK: home.show_call_button(true))
+		get_tree().create_timer(2.2).timeout.connect(
+			func() -> void:
+				if state == State.LOOK:
+					home.show_call_button(true)
+		)
 	return got
 
 
@@ -379,7 +391,9 @@ func _process(delta: float) -> void:
 	var run := fight != null and fight.active and fight.running(_now())
 	_passage_box.run_flash.modulate.a = 1.0 if run else 0.0
 	# (Reduced motion: a steady red border, style.css .water.running.)
-	_passage_box.run_flash.self_modulate = Palette.RUN if int(_clock / 250.0) % 2 == 0 or not Settings.motion_ok() else Palette.RUN_DEEP
+	_passage_box.run_flash.self_modulate = (
+		Palette.RUN if int(_clock / 250.0) % 2 == 0 or not Settings.motion_ok() else Palette.RUN_DEEP
+	)
 	bob_dip = move_toward(bob_dip, 0.0, delta * 6.0)
 	_catch_step(delta)
 	_line.queue_redraw()
@@ -452,7 +466,9 @@ func _draw_line() -> void:
 	_draw_flights()
 	if not _flights.is_empty():
 		var pose := _flight_pose(_flights.back())
-		_line.draw_line(tip, pose[0] + Vector2(0, -5.0 * pose[1]).rotated(deg_to_rad(pose[2] + 90.0)), Color(LINE, 0.7), 1.0)
+		_line.draw_line(
+			tip, pose[0] + Vector2(0, -5.0 * pose[1]).rotated(deg_to_rad(pose[2] + 90.0)), Color(LINE, 0.7), 1.0
+		)
 		return
 	if not line_out:
 		return
@@ -479,7 +495,15 @@ func _draw_line() -> void:
 	elif angler.strain == "danger":
 		lc = Palette.PINK
 		lw = 1.5
-	_line.draw_polyline(_curve(tip, sag, at + (Vector2(0, 0.5) if angler.strain == "danger" and int(_clock / 60.0) % 2 == 1 else Vector2.ZERO)), lc, lw)
+	_line.draw_polyline(
+		_curve(
+			tip,
+			sag,
+			at + (Vector2(0, 0.5) if angler.strain == "danger" and int(_clock / 60.0) % 2 == 1 else Vector2.ZERO)
+		),
+		lc,
+		lw
+	)
 	_line.draw_rect(Rect2(at + Vector2(-1, -2), Vector2(2, 2)), Palette.PINK)
 	_line.draw_rect(Rect2(at + Vector2(-1, 0), Vector2(2, 1)), Palette.INK)
 
@@ -493,7 +517,11 @@ func _draw_bob_water() -> void:
 	if not fight:
 		return
 	var n := fight.words.size()
-	var ahead := int(fight.bites[fight.next_bite]["at"]) - n if fight.fight.is_empty() and fight.next_bite < fight.bites.size() else 0
+	var ahead := (
+		int(fight.bites[fight.next_bite]["at"]) - n
+		if fight.fight.is_empty() and fight.next_bite < fight.bites.size()
+		else 0
+	)
 	if ahead > 0 and ahead <= 2:
 		# Round a loop in 2.4 s, behind and to the right of the bobber (style.css stir).
 		var a := fmod(_clock, 2400.0) / 2400.0 * TAU
@@ -643,26 +671,41 @@ func _countdown() -> void:
 	angler.ready_rod()
 	_passage_box.count_box.visible = true
 	for i in 3:
-		get_tree().create_timer(i * 0.8).timeout.connect(func() -> void:
-			_passage_box.count.text = str(3 - i)
-			Sfx.play("count")
-			_passage_box.count.pivot_offset = _passage_box.count.size / 2.0
-			_passage_box.count.scale = Vector2(1.6, 1.6) if Settings.motion_ok() else Vector2.ONE
-			_passage_box.count.modulate.a = 0.0
-			var tw := create_tween().set_parallel(true)
-			tw.tween_property(_passage_box.count, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
-			tw.tween_property(_passage_box.count, "modulate:a", 1.0, 0.28))
-	get_tree().create_timer(1.76).timeout.connect(func() -> void:
-		angler.cast()
-		get_tree().create_timer(0.1).timeout.connect(func() -> void:
-			var tip := angler.rod_tip()
-			bob = tip
-			line_out = true
-			Sfx.play("cast")
-			create_tween().tween_method(func(t: float) -> void: bob = tip.lerp(_cast_target, t) + Vector2(0, -sin(t * PI) * 20), 0.0, 1.0, 0.55)))
-	get_tree().create_timer(2.4).timeout.connect(func() -> void:
-		_passage_box.count_box.visible = false
-		_begin_trip())
+		get_tree().create_timer(i * 0.8).timeout.connect(
+			func() -> void:
+				_passage_box.count.text = str(3 - i)
+				Sfx.play("count")
+				_passage_box.count.pivot_offset = _passage_box.count.size / 2.0
+				_passage_box.count.scale = Vector2(1.6, 1.6) if Settings.motion_ok() else Vector2.ONE
+				_passage_box.count.modulate.a = 0.0
+				var tw := create_tween().set_parallel(true)
+				tw.tween_property(_passage_box.count, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_QUINT).set_ease(
+					Tween.EASE_OUT
+				)
+				tw.tween_property(_passage_box.count, "modulate:a", 1.0, 0.28)
+		)
+	get_tree().create_timer(1.76).timeout.connect(
+		func() -> void:
+			angler.cast()
+			get_tree().create_timer(0.1).timeout.connect(
+				func() -> void:
+					var tip := angler.rod_tip()
+					bob = tip
+					line_out = true
+					Sfx.play("cast")
+					create_tween().tween_method(
+						func(t: float) -> void: bob = tip.lerp(_cast_target, t) + Vector2(0, -sin(t * PI) * 20),
+						0.0,
+						1.0,
+						0.55
+					)
+			)
+	)
+	get_tree().create_timer(2.4).timeout.connect(
+		func() -> void:
+			_passage_box.count_box.visible = false
+			_begin_trip()
+	)
 
 
 func _setup_fight() -> void:
@@ -674,17 +717,21 @@ func _setup_fight() -> void:
 	fight.fight_started.connect(_on_bite)
 	fight.fight_won.connect(_on_fight_won)
 	fight.snapped.connect(_on_snap)
-	fight.slipped.connect(func() -> void:
-		slip_ms = _now()
-		_slip_at = _clock
-		_passage_box.slip_glow.modulate.a = 1.0
-		create_tween().tween_property(_passage_box.slip_glow, "modulate:a", 0.0, 0.3).set_ease(Tween.EASE_OUT)
-		Sfx.play("miss")
-		angler.flinch())
+	fight.slipped.connect(
+		func() -> void:
+			slip_ms = _now()
+			_slip_at = _clock
+			_passage_box.slip_glow.modulate.a = 1.0
+			create_tween().tween_property(_passage_box.slip_glow, "modulate:a", 0.0, 0.3).set_ease(Tween.EASE_OUT)
+			Sfx.play("miss")
+			angler.flinch()
+	)
 	fight.run_started.connect(func() -> void: Sfx.play("run"))
-	fight.rush_changed.connect(func(on: bool) -> void:
-		if on:
-			Sfx.play("rush"))
+	fight.rush_changed.connect(
+		func(on: bool) -> void:
+			if on:
+				Sfx.play("rush")
+	)
 	fight.finished.connect(_on_finished)
 	_passage_box.fight = fight
 	_passage_box.spares.visible = trip.params["snap"] != false
@@ -703,7 +750,10 @@ func _begin_trip() -> void:
 func _show_guide() -> void:
 	_tip.visible = guiding
 	if guiding:
-		_tip_text.text = tr("[center]Type the [color=#%s]glowing letter[/color] to reel. Keep going, word by word.[/center]") % C_GOLD.to_html(false)
+		_tip_text.text = (
+			tr("[center]Type the [color=#%s]glowing letter[/color] to reel. Keep going, word by word.[/center]")
+			% C_GOLD.to_html(false)
+		)
 
 
 func _now() -> int:
@@ -771,7 +821,13 @@ func _fit_window() -> void:
 
 ## Switching away mid-trip or mid-tuning opens the menu, which pauses the clock until the player is back.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and pause_on_blur and state in [State.TRIP, State.TUNE] and _menu and not _menu.visible:
+	if (
+		what == NOTIFICATION_APPLICATION_FOCUS_OUT
+		and pause_on_blur
+		and state in [State.TRIP, State.TUNE]
+		and _menu
+		and not _menu.visible
+	):
 		_menu.in_trip = state == State.TRIP
 		_menu.can_tune = false
 		_menu.open()
@@ -834,7 +890,12 @@ func _on_fight_won(i: int, words: Array) -> void:
 
 
 func _on_snap(left: int) -> void:
-	Announce.say(tr("The line broke and the fish got away. Tying on a spare line: %d spare%s left after this.") % [left, "" if left == 1 else "s"])
+	Announce.say(
+		(
+			tr("The line broke and the fish got away. Tying on a spare line: %d spare%s left after this.")
+			% [left, "" if left == 1 else "s"]
+		)
+	)
 	Sfx.play("snap")
 	angler.recoil()
 	_float_text(tr("Snap! %d spare%s left") % [left, "" if left == 1 else "s"], Palette.PINK)
@@ -969,7 +1030,9 @@ func _draw_flights() -> void:
 			var e := 1.0 - pow(1.0 - k, 2.0)
 			var a := 1.0 if k < 0.6 else 1.0 - (k - 0.6) / 0.4
 			for v: Vector2 in DROPS:
-				_line.draw_rect(Rect2((at + Vector2(-1, -1) + Vector2(v.x, v.y + 12.0) * e).round(), Vector2(2, 2)), Color(LINE, a))
+				_line.draw_rect(
+					Rect2((at + Vector2(-1, -1) + Vector2(v.x, v.y + 12.0) * e).round(), Vector2(2, 2)), Color(LINE, a)
+				)
 		else:
 			var k := minf(1.0, t / 0.8)
 			for v: Vector2 in SPLASH:
@@ -1131,9 +1194,11 @@ func _build_ui() -> void:
 
 	_tuning = Tuning.new()
 	_tuning.visible = false
-	_tuning.closed.connect(func() -> void:
-		_tuning.visible = false
-		_show_patches())
+	_tuning.closed.connect(
+		func() -> void:
+			_tuning.visible = false
+			_show_patches()
+	)
 	_ui.add_child(_tuning)
 
 	_menu = Menu.new()

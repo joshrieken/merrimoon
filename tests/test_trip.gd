@@ -48,8 +48,15 @@ func test_a_trip_reads_the_next_passage_and_moves_on_when_cleared() -> void:
 	var t := Trip.begin(save, 0, "p1", 30, first(), zero_int(), half())
 	assert_eq(t.passage, GameData.passages(0)[0])
 	var words := t.passage.split(" ")
-	var report := {"cleared": true, "snaps": 0, "keys": t.passage.length(), "errors": 0, "ms": 30000,
-		"flow": 0, "words": clean_words(words.size())}
+	var report := {
+		"cleared": true,
+		"snaps": 0,
+		"keys": t.passage.length(),
+		"errors": 0,
+		"ms": 30000,
+		"flow": 0,
+		"words": clean_words(words.size())
+	}
 	var fish := t.land(0, clean_words(int(t.bites[0]["len"])))
 	assert_eq(fish["name"], "Sardine", "the far patch has the Sardine")
 	var score := t.finish(save, report)
@@ -156,7 +163,9 @@ func test_an_old_save_without_a_tuning_tunes_again_and_trips_still_finish() -> v
 	assert_false(Save.tuned())
 	Save.data = was
 	var t := Trip.begin(save, 0, "p1", 30, first(), zero_int(), half())
-	t.finish(save, {"cleared": true, "snaps": 0, "keys": 100, "errors": 0, "ms": 30000, "flow": 0, "words": clean_words(3)})
+	t.finish(
+		save, {"cleared": true, "snaps": 0, "keys": 100, "errors": 0, "ms": 30000, "flow": 0, "words": clean_words(3)}
+	)
 	assert_eq(save["trips"], 1)
 
 
@@ -199,8 +208,15 @@ func test_the_demo_keeps_to_two_spots_and_ends_when_their_stars_are_won() -> voi
 	assert_false(Rules.demo_mastered(save["stars"]))
 	var t := Trip.begin(save, 7, "p1", 30, first(), zero_int(), half())
 	var words := t.passage.split(" ")
-	var report := {"cleared": true, "snaps": 0, "keys": t.passage.length(), "errors": 0, "ms": 30000,
-		"flow": 0, "words": clean_words(words.size())}
+	var report := {
+		"cleared": true,
+		"snaps": 0,
+		"keys": t.passage.length(),
+		"errors": 0,
+		"ms": 30000,
+		"flow": 0,
+		"words": clean_words(words.size())
+	}
 	for b in t.bites.size():
 		t.land(b, clean_words(int(t.bites[b]["len"])))
 	var score := t.finish(save, report)
@@ -218,8 +234,15 @@ func test_the_first_star_at_the_demos_last_spot_says_the_demo_ends_there() -> vo
 	var save := Save.fresh()
 	save["stars"] = {"0": [0]}
 	var t := Trip.begin(save, 7, "p1", 30, first(), zero_int(), half())
-	var report := {"cleared": true, "snaps": 0, "keys": t.passage.length(), "errors": 0, "ms": 30000,
-		"flow": 0, "words": clean_words(t.passage.split(" ").size())}
+	var report := {
+		"cleared": true,
+		"snaps": 0,
+		"keys": t.passage.length(),
+		"errors": 0,
+		"ms": 30000,
+		"flow": 0,
+		"words": clean_words(t.passage.split(" ").size())
+	}
 	var score := t.finish(save, report)
 	assert_eq(score["opened"], "", "nothing opens past the demo")
 	assert_true(score["demo_end"])

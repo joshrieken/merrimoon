@@ -22,9 +22,15 @@ var _rand: Callable
 
 ## A trip at a spot's patch for this save, or null if the patch is locked. `pick` chooses a passage once all
 ## have been read; `rand_int`/`rand` as in Rules.
-static func begin(save: Dictionary, spot_id: int, patch_id: String, pace_wpm: int,
-		pick: Callable = func(a: Array) -> Variant: return a.pick_random(),
-		rand_int: Callable = Rules.default_rand_int(), rand: Callable = Rules.default_rand()) -> Trip:
+static func begin(
+	save: Dictionary,
+	spot_id: int,
+	patch_id: String,
+	pace_wpm: int,
+	pick: Callable = func(a: Array) -> Variant: return a.pick_random(),
+	rand_int: Callable = Rules.default_rand_int(),
+	rand: Callable = Rules.default_rand()
+) -> Trip:
 	var s := GameData.spot(spot_id)
 	var p := Rules.patch(s, patch_id)
 	if s.is_empty() or p.is_empty() or not Rules.is_open(save, s) or not Rules.patch_open(p, save["upgrades"]):
@@ -143,8 +149,17 @@ func finish(save: Dictionary, report: Dictionary) -> Dictionary:
 		if best == "" or _better(c, best, catches):
 			best = c["name"]
 	var log: Array = save.get("log", [])
-	log.push_front({"at": int(Time.get_unix_time_from_system()), "spot": int(spot["id"]), "wpm": int(score["wpm"]),
-		"accuracy": int(score["accuracy"]), "fish": catches.size(), "best": best, "cleared": bool(score["cleared"])})
+	log.push_front(
+		{
+			"at": int(Time.get_unix_time_from_system()),
+			"spot": int(spot["id"]),
+			"wpm": int(score["wpm"]),
+			"accuracy": int(score["accuracy"]),
+			"fish": catches.size(),
+			"best": best,
+			"cleared": bool(score["cleared"])
+		}
+	)
 	save["log"] = log.slice(0, 15)
 
 	var odile := []
@@ -156,7 +171,9 @@ func finish(save: Dictionary, report: Dictionary) -> Dictionary:
 	score["opened"] = opened
 	score["demo_end"] = demo_end
 	# This trip met the last goal at the demo's spots: the report shows the demo's ending over it, once.
-	score["demo_done"] = int(GameData.constants.get("demo_path", 0)) > 0 and not mastered_before and Rules.demo_mastered(save["stars"])
+	score["demo_done"] = (
+		int(GameData.constants.get("demo_path", 0)) > 0 and not mastered_before and Rules.demo_mastered(save["stars"])
+	)
 	score["odile"] = odile
 	score["catch_list"] = catches
 	return score

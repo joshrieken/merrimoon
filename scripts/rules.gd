@@ -81,11 +81,19 @@ static func goal_text(goal: Array) -> String:
 	var n: int = int(goal[1]) if goal.size() > 1 else 0
 	match goal[0]:
 		"fish":
-			return String(TranslationServer.translate("Land a fish")) if n == 1 else String(TranslationServer.translate("Land %d fish")) % n
+			return (
+				String(TranslationServer.translate("Land a fish"))
+				if n == 1
+				else String(TranslationServer.translate("Land %d fish")) % n
+			)
 		"accuracy":
 			return String(TranslationServer.translate("Clear it at %d%% accuracy or better")) % n
 		"pace":
-			return String(TranslationServer.translate("Clear it at your pace")) if n == 100 else String(TranslationServer.translate("Clear it at %d%% of your pace")) % n
+			return (
+				String(TranslationServer.translate("Clear it at your pace"))
+				if n == 100
+				else String(TranslationServer.translate("Clear it at %d%% of your pace")) % n
+			)
 		"clear":
 			return String(TranslationServer.translate("Clear the passage"))
 		"streak":
@@ -274,7 +282,9 @@ static func weigh(name: String, q: float, rand: Callable) -> Dictionary:
 
 ## The fish a fight lands: rolled from the pool (the spot's, or a patch's) with the fight's quality and the
 ## Golden Lure tilting it rarer, then weighed.
-static func land_fish(spot: Dictionary, ups: Dictionary, words: Array, rand: Callable, pool: Variant = null) -> Dictionary:
+static func land_fish(
+	spot: Dictionary, ups: Dictionary, words: Array, rand: Callable, pool: Variant = null
+) -> Dictionary:
 	var q := fight_quality(words)
 	var from: Dictionary = pool if pool != null else spot["pool"]
 	return weigh(roll(from, q * 1.5 + int(ups.get("luck", 0)) * 0.1, rand), q, rand)
@@ -320,7 +330,10 @@ static func score_trip(spot: Dictionary, report: Dictionary, landed: Array) -> D
 	var lines := [
 		[String(TranslationServer.translate("Fish")), fish_xp],
 		[String(TranslationServer.translate("Form")), maxi(0, (acc - 80) * 3) + mini(60, maxi(0, wpm - 20))],
-		[String(TranslationServer.translate("Passage cleared")), roundi(float(GameData.constants["clear_xp"]) * float(spot["xp"])) if cleared else 0],
+		[
+			String(TranslationServer.translate("Passage cleared")),
+			roundi(float(GameData.constants["clear_xp"]) * float(spot["xp"])) if cleared else 0
+		],
 	]
 	var xp := 0
 	for l: Array in lines:
@@ -351,13 +364,15 @@ static func patches(spot: Dictionary) -> Array:
 	var tiers: Dictionary = GameData.constants["tiers"]
 	var pool: Dictionary = spot["pool"]
 	var fish := pool.keys()
-	fish.sort_custom(func(a: String, b: String) -> bool:
-		var ka := [int(tiers[GameData.fish[a]["rarity"]]), -float(pool[a]), a]
-		var kb := [int(tiers[GameData.fish[b]["rarity"]]), -float(pool[b]), b]
-		for i in 3:
-			if ka[i] != kb[i]:
-				return ka[i] < kb[i]
-		return false)
+	fish.sort_custom(
+		func(a: String, b: String) -> bool:
+			var ka := [int(tiers[GameData.fish[a]["rarity"]]), -float(pool[a]), a]
+			var kb := [int(tiers[GameData.fish[b]["rarity"]]), -float(pool[b]), b]
+			for i in 3:
+				if ka[i] != kb[i]:
+					return ka[i] < kb[i]
+			return false
+	)
 	var k := mini(3, fish.size())
 	var out := []
 	var from := 0
@@ -368,15 +383,20 @@ static func patches(spot: Dictionary) -> Array:
 		var p_pool := {}
 		for n: String in names:
 			p_pool[n] = pool[n]
-		out.append({
-			"id": "p%d" % i,
-			"n": i,
-			"name": PATCH_NAMES[i],
-			"short": i == 0 and k > 1,
-			"pool": p_pool,
-			"trophy": spot.get("trophy") if i == k - 1 else null,
-			"needs": ["line", 1] if i == 2 else null,
-		})
+		(
+			out
+			. append(
+				{
+					"id": "p%d" % i,
+					"n": i,
+					"name": PATCH_NAMES[i],
+					"short": i == 0 and k > 1,
+					"pool": p_pool,
+					"trophy": spot.get("trophy") if i == k - 1 else null,
+					"needs": ["line", 1] if i == 2 else null,
+				}
+			)
+		)
 	return out
 
 
@@ -399,7 +419,11 @@ static func patch_needs(p: Dictionary) -> String:
 		return ""
 	var u := GameData.upgrade(p["needs"][0])
 	var n := int(p["needs"][1])
-	return String(TranslationServer.translate("Needs %s level %d")) % [u["name"], n] if n > 1 else String(TranslationServer.translate("Needs a %s")) % u["name"]
+	return (
+		String(TranslationServer.translate("Needs %s level %d")) % [u["name"], n]
+		if n > 1
+		else String(TranslationServer.translate("Needs a %s")) % u["name"]
+	)
 
 
 ## The fish a patch has: its pool, then its trophy.

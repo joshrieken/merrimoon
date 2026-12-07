@@ -144,12 +144,14 @@ func show_call_button(on: bool) -> void:
 	var motion := Settings.motion_ok()
 	if motion:
 		_leap(LEAP_AT, 6.0, true)
-	get_tree().create_timer(1.7 if motion else 0.01).timeout.connect(func() -> void:
-		if _call_wanted and not _call_btn.visible:
-			_call_btn.visible = true
-			_call_btn.modulate.a = 0.0
-			create_tween().tween_property(_call_btn, "modulate:a", 1.0, 0.6).set_ease(Tween.EASE_OUT)
-			_call_btn.grab_focus.call_deferred())
+	get_tree().create_timer(1.7 if motion else 0.01).timeout.connect(
+		func() -> void:
+			if _call_wanted and not _call_btn.visible:
+				_call_btn.visible = true
+				_call_btn.modulate.a = 0.0
+				create_tween().tween_property(_call_btn, "modulate:a", 1.0, 0.6).set_ease(Tween.EASE_OUT)
+				_call_btn.grab_focus.call_deferred()
+	)
 
 
 ## A small fish leaping out of the water at `at` and back in `dx` * 2 along, with rings and a splash both ends
@@ -160,10 +162,12 @@ func _leap(at: Vector2, dx: float, big: bool) -> void:
 	_bit("leap", at, 1.2, Vector2(dx, 0))
 	Sfx.play("pokeSplash" if big else "pokeDrop")
 	var back := at + Vector2(12 if big else 8, 0)
-	get_tree().create_timer(1.1 if big else 1.05).timeout.connect(func() -> void:
-		_bit("ring", back, 1.6)
-		_bit("ring", back, 1.6, Vector2.ZERO, 0.3)
-		Sfx.play("pokeSplash" if big else "pokeDrop"))
+	get_tree().create_timer(1.1 if big else 1.05).timeout.connect(
+		func() -> void:
+			_bit("ring", back, 1.6)
+			_bit("ring", back, 1.6, Vector2.ZERO, 0.3)
+			Sfx.play("pokeSplash" if big else "pokeDrop")
+	)
 
 
 ## Typed at home (not into a practice word): "cast" pays once a day and rains fish (hooks.js Home onKey,
@@ -203,7 +207,9 @@ func _fish_rain() -> void:
 		tw.tween_interval(i * 0.09)
 		tw.tween_property(f, "modulate:a", 1.0, 0.0)
 		tw.tween_property(f, "position:y", -30.0, 2.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.parallel().tween_property(f, "rotation_degrees", 200.0, 2.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(f, "rotation_degrees", 200.0, 2.4).set_trans(Tween.TRANS_QUAD).set_ease(
+			Tween.EASE_IN
+		)
 		tw.parallel().tween_property(f, "modulate:a", 0.0, 2.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_callback(f.queue_free)
 
@@ -319,10 +325,12 @@ func poke(p: Vector2) -> void:
 		Sfx.play("pokeDrop")
 		if randf() < 0.5 and Settings.motion_ok():
 			_bit("leap", p, 1.2, Vector2(4, 0))
-			get_tree().create_timer(1.05).timeout.connect(func() -> void:
-				_bit("ring", p + Vector2(8, 0), 1.6)
-				_bit("ring", p + Vector2(8, 0), 1.6, Vector2.ZERO, 0.3)
-				Sfx.play("pokeDrop"))
+			get_tree().create_timer(1.05).timeout.connect(
+				func() -> void:
+					_bit("ring", p + Vector2(8, 0), 1.6)
+					_bit("ring", p + Vector2(8, 0), 1.6, Vector2.ZERO, 0.3)
+					Sfx.play("pokeDrop")
+			)
 	elif p.y > 117.0 and p.x > 100.0:
 		_bit("ring", p, 1.6)
 		_bit("ring", p, 1.6, Vector2.ZERO, 0.3)
@@ -374,56 +382,83 @@ func _idle(pick := -1) -> void:
 		3:
 			a.move("gaze", 5.0)
 			if randf() < 0.5:
-				_later(1.8, func() -> void:
-					_bit("streak", Vector2(150 + randf() * 60, 20 + randf() * 15) + Vector2(30, -18), 1.0)
-					Sfx.play("idleStar"))
+				_later(
+					1.8,
+					func() -> void:
+						_bit("streak", Vector2(150 + randf() * 60, 20 + randf() * 15) + Vector2(30, -18), 1.0)
+						Sfx.play("idleStar")
+				)
 		4:
 			a.move("bucket", 2.8)
-			_later(0.9, func() -> void:
-				_bit("peek", Vector2(53, 103), 1.5)
-				_later(0.45, func() -> void: Sfx.play("idleBlub")))
+			_later(
+				0.9,
+				func() -> void:
+					_bit("peek", Vector2(53, 103), 1.5)
+					_later(0.45, func() -> void: Sfx.play("idleBlub"))
+			)
 		5:
 			a.move("toss", 0.9)
-			_later(0.38, func() -> void:
-				Sfx.play("idleToss")
-				_skim(o + Vector2(80, 97)))
+			_later(
+				0.38,
+				func() -> void:
+					Sfx.play("idleToss")
+					_skim(o + Vector2(80, 97))
+			)
 		6:
 			a.move("clasped", 2.6)
 			a.move("rub", 2.6)
 			_later(0.3, func() -> void: Sfx.play("idleRub"))
 		7:
 			_cloak(2.2)
-			_later(0.6, func() -> void:
-				_bit("cloak_fish", o + Vector2(71, 103), 1.5)
-				_later(0.45, func() -> void: Sfx.play("idleBlub")))
+			_later(
+				0.6,
+				func() -> void:
+					_bit("cloak_fish", o + Vector2(71, 103), 1.5)
+					_later(0.45, func() -> void: Sfx.play("idleBlub"))
+			)
 		8:
 			_cloak(1.6)
-			_later(0.5, func() -> void:
-				var from := o + Vector2(72, 104.5)
-				_bits.append({"kind": "moth", "p": from, "life": 0.0, "max": 4.1, "move": LANTERN - from})
-				Sfx.play("idleMoth"))
+			_later(
+				0.5,
+				func() -> void:
+					var from := o + Vector2(72, 104.5)
+					_bits.append({"kind": "moth", "p": from, "life": 0.0, "max": 4.1, "move": LANTERN - from})
+					Sfx.play("idleMoth")
+			)
 		9:
 			_cloak(2.9)
-			_later(0.45, func() -> void:
-				var hand := o + Vector2(78, 101)
-				var mouth := o + Vector2(71.5, 94)
-				_bits.append({"kind": "snack", "p": hand, "life": 0.0, "max": 2.3, "move": mouth - hand})
-				for k in 3:
-					_later(0.25 + k * 0.5, func() -> void:
-						_bit("crumb", mouth + Vector2(0, 1), 0.85, Vector2((k - 1) * 2, 12))
-						Sfx.play("idleCrunch")))
+			_later(
+				0.45,
+				func() -> void:
+					var hand := o + Vector2(78, 101)
+					var mouth := o + Vector2(71.5, 94)
+					_bits.append({"kind": "snack", "p": hand, "life": 0.0, "max": 2.3, "move": mouth - hand})
+					for k in 3:
+						_later(
+							0.25 + k * 0.5,
+							func() -> void:
+								_bit("crumb", mouth + Vector2(0, 1), 0.85, Vector2((k - 1) * 2, 12))
+								Sfx.play("idleCrunch")
+						)
+			)
 		10:
 			a.move("flap", 1.5)
 			Sfx.play("idleFlap")
 			for t: float in [0.2, 0.65, 1.1]:
-				_later(t, func() -> void:
-					for k in 3:
-						_bit("mote", o + Vector2(66.5 + 4 + (k - 1) * 3, 103.5 - k), 1.8, Vector2((k - 1) * 4, -22)))
+				_later(
+					t,
+					func() -> void:
+						for k in 3:
+							_bit("mote", o + Vector2(66.5 + 4 + (k - 1) * 3, 103.5 - k), 1.8, Vector2((k - 1) * 4, -22))
+				)
 		11:
 			_cloak(2.4)
-			_later(0.26, func() -> void:
-				a.move("cloak_glow", 2.4)
-				a.move("peek_in", 2.4))
+			_later(
+				0.26,
+				func() -> void:
+					a.move("cloak_glow", 2.4)
+					a.move("peek_in", 2.4)
+			)
 			_later(0.9, func() -> void: Sfx.play("idleComm"))
 			_later(2.0, func() -> void: a.move("no_news", 0.7))
 
@@ -442,9 +477,12 @@ func _skim(from: Vector2) -> void:
 	var to := Vector2(from.x + 46 + randf() * 16, 108 + randf() * 5)
 	_bits.append({"kind": "pebble", "p": from, "life": 0.0, "max": 0.7, "move": to - from})
 	for i in 1 + randi() % 3:
-		_later(0.7 + i * 0.26, func() -> void:
-			_bit("ring", to + Vector2(i * 11, -i), 1.6)
-			Sfx.play(["idleSkip", "idleSkip1", "idleSkip2"][i]))
+		_later(
+			0.7 + i * 0.26,
+			func() -> void:
+				_bit("ring", to + Vector2(i * 11, -i), 1.6)
+				Sfx.play(["idleSkip", "idleSkip1", "idleSkip2"][i])
+		)
 
 
 func _later(secs: float, f: Callable) -> void:
@@ -465,7 +503,11 @@ func _poke_angler() -> void:
 		get_tree().create_timer(1.2).timeout.connect(func() -> void: angler.rx_mark = "")
 	else:
 		angler.react(["hop", "nod", "lookup"][i])
-	get_tree().create_timer(1.4).timeout.connect(func() -> void: if main.home_free(): angler.unreact())
+	get_tree().create_timer(1.4).timeout.connect(
+		func() -> void:
+			if main.home_free():
+				angler.unreact()
+	)
 	Sfx.play("pokeHey")
 
 
@@ -496,7 +538,11 @@ func _open_tackle() -> void:
 		var u := _upgrade(id)
 		if id in ["reel", "luck", "line"]:
 			var st: Array = GameData.home["starter_labels"][id]
-			row.text = "%s %s" % [st[0], st[1]] if lvl == 0 else tr("%s %s. Level %d.") % [st[0], str(u.get("name", id)).to_upper(), lvl]
+			row.text = (
+				"%s %s" % [st[0], st[1]]
+				if lvl == 0
+				else tr("%s %s. Level %d.") % [st[0], str(u.get("name", id)).to_upper(), lvl]
+			)
 		elif lvl > 0:
 			row.text = "%s %s." % [u.get("icon", ""), str(u.get("name", id)).to_upper()]
 		else:
@@ -527,7 +573,13 @@ func _draw_tackle() -> void:
 		var k := _tackle_anim / 1.7
 		if k < 0.3:
 			return
-		var keys := [[0.34, Vector2(31, -12)], [0.58, Vector2(15, -19)], [0.82, Vector2.ZERO], [0.9, Vector2(0, -1)], [1.0, Vector2.ZERO]]
+		var keys := [
+			[0.34, Vector2(31, -12)],
+			[0.58, Vector2(15, -19)],
+			[0.82, Vector2.ZERO],
+			[0.9, Vector2(0, -1)],
+			[1.0, Vector2.ZERO]
+		]
 		var prev := [0.3, Vector2(31, -12)]
 		for kf: Array in keys:
 			if k <= kf[0]:
@@ -537,7 +589,8 @@ func _draw_tackle() -> void:
 				break
 			prev = kf
 	var lid := Vector2(0, -3) if _tackle_open else Vector2.ZERO
-	var r := func(x: float, y: float, w: float, h: float, c: Color) -> void: _tackle.draw_rect(Rect2(Vector2(x, y) + off, Vector2(w, h)), c)
+	var r := func(x: float, y: float, w: float, h: float, c: Color) -> void:
+		_tackle.draw_rect(Rect2(Vector2(x, y) + off, Vector2(w, h)), c)
 	if _tackle_open:
 		r.call(38, 106, 10, 2, Palette.MOSS_DARK)
 		r.call(40, 106, 1, 1, Palette.PINK)
@@ -640,8 +693,15 @@ func _tip() -> Vector2:
 	return _hand() + Vector2(13, -11)
 
 
-const LEAPER_PARTS := [["body", -2, -3, 6, 3], ["body", -1, -4, 4, 1], ["belly", -1, -1, 4, 1],
-	["fin", -4, -4, 2, 1], ["fin", -3, -3, 1, 1], ["fin", -4, -2, 2, 1], ["eye", 2, -3, 1, 1]]
+const LEAPER_PARTS := [
+	["body", -2, -3, 6, 3],
+	["body", -1, -4, 4, 1],
+	["belly", -1, -1, 4, 1],
+	["fin", -4, -4, 2, 1],
+	["fin", -3, -3, 1, 1],
+	["fin", -4, -2, 2, 1],
+	["eye", 2, -3, 1, 1]
+]
 
 
 ## The leaping fish at `k` (0..1) of its arc (style.css poke-leap, each half eased in and out): up `dx` and 10
@@ -653,7 +713,9 @@ func _draw_leaper(at: Vector2, dx: float, k: float) -> void:
 	var rot := -40.0 * h if k < 0.5 else -40.0 - 50.0 * h
 	var a := minf(1.0, k / 0.1) if k < 0.9 else (1.0 - k) / 0.1
 	var mid := Vector2(0, -2)
-	var cols := {"body": Palette.LEAPER, "belly": Palette.LEAPER_BELLY, "fin": Palette.LEAPER_FIN, "eye": Palette.LEAPER_EYE}
+	var cols := {
+		"body": Palette.LEAPER, "belly": Palette.LEAPER_BELLY, "fin": Palette.LEAPER_FIN, "eye": Palette.LEAPER_EYE
+	}
 	_fx.draw_set_transform(at + off + mid, deg_to_rad(rot))
 	for part: Array in LEAPER_PARTS:
 		_fx.draw_rect(Rect2(Vector2(part[1], part[2]) - mid, Vector2(part[3], part[4])), Color(cols[part[0]], a))
@@ -705,9 +767,14 @@ func _draw_fx() -> void:
 				_fx.draw_polyline(pts, Color(Palette.STAR_TRAIL, 0.9 * (1.0 - k)), 1.0)
 			"drop":
 				var y := -4.0 * sin(k * PI) * absf(b["move"].y) / 5.0 if b["move"].y < 0 else 0.0
-				_fx.draw_rect(Rect2((b["p"] + Vector2(b["move"].x * k, y)).round(), Vector2(1, 1)), Color(Palette.SPARK_TRAIL, 1.0 - k))
+				_fx.draw_rect(
+					Rect2((b["p"] + Vector2(b["move"].x * k, y)).round(), Vector2(1, 1)),
+					Color(Palette.SPARK_TRAIL, 1.0 - k)
+				)
 			"dart":
-				_fx.draw_rect(Rect2(p.round() - Vector2(4, 0), Vector2(8, 1)), Color(Palette.SPARK_SHADE, 0.5 * (1.0 - k)))
+				_fx.draw_rect(
+					Rect2(p.round() - Vector2(4, 0), Vector2(8, 1)), Color(Palette.SPARK_SHADE, 0.5 * (1.0 - k))
+				)
 			"spark":
 				_fx.draw_rect(Rect2(p.round() - Vector2(1, 0), Vector2(3, 1)), Color(Palette.WARM_FLASH, 1.0 - k))
 			"vspark":
@@ -729,14 +796,27 @@ func _draw_fx() -> void:
 			"moth":
 				# Wobbling off to the lantern, round it twice, and away up (hooks.js CLOAK).
 				var d: Vector2 = b["move"]
-				var way := [Vector2.ZERO, Vector2(d.x * 0.2, d.y * 0.2 - 6), Vector2(d.x * 0.45, d.y * 0.4 + 2),
-					Vector2(d.x * 0.7, d.y * 0.7 - 7), d + Vector2(0, -4), d + Vector2(4, -1), d + Vector2(0, 2),
-					d + Vector2(-4, -1), d + Vector2(0, -4), d + Vector2(4, -1), d + Vector2(10, -14)]
+				var way := [
+					Vector2.ZERO,
+					Vector2(d.x * 0.2, d.y * 0.2 - 6),
+					Vector2(d.x * 0.45, d.y * 0.4 + 2),
+					Vector2(d.x * 0.7, d.y * 0.7 - 7),
+					d + Vector2(0, -4),
+					d + Vector2(4, -1),
+					d + Vector2(0, 2),
+					d + Vector2(-4, -1),
+					d + Vector2(0, -4),
+					d + Vector2(4, -1),
+					d + Vector2(10, -14)
+				]
 				var f := k * (way.size() - 1)
 				var seg := mini(int(f), way.size() - 2)
 				var mp: Vector2 = b["p"] + way[seg].lerp(way[seg + 1], f - seg)
 				var fade := 1.0 - maxf(0.0, (k - 0.9) / 0.1)
-				_fx.draw_rect(Rect2(mp.round(), Vector2(2, 2 if int(b["life"] / 0.06) % 2 == 0 else 1)), Color(Palette.CREAM, fade))
+				_fx.draw_rect(
+					Rect2(mp.round(), Vector2(2, 2 if int(b["life"] / 0.06) % 2 == 0 else 1)),
+					Color(Palette.CREAM, fade)
+				)
 			"snack":
 				var life: float = b["life"]
 				var sp: Vector2 = b["p"] + b["move"] * (1.0 - pow(1.0 - minf(1.0, life / 0.4), 2.0))
@@ -752,7 +832,15 @@ func _draw_fx() -> void:
 				_fx.draw_rect(Rect2(mo.round() - Vector2(1, 1), Vector2(3, 3)), Color(Palette.EYE, 0.25 * ma))
 				_fx.draw_rect(Rect2(mo.round(), Vector2(1, 1)), Color(Palette.EYE, ma))
 			"word_out":
-				_fx.draw_string(font, p + Vector2(-12, -6 - 4 * k), b["word"], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(C_INK, 1.0 - k))
+				_fx.draw_string(
+					font,
+					p + Vector2(-12, -6 - 4 * k),
+					b["word"],
+					HORIZONTAL_ALIGNMENT_LEFT,
+					-1,
+					11,
+					Color(C_INK, 1.0 - k)
+				)
 	# The word on the water, swaying letter by letter; the typed part lit gold.
 	if _word != "":
 		var x := _word_pos.x - font.get_string_size(_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0
@@ -761,13 +849,23 @@ func _draw_fx() -> void:
 			var c := _word[i]
 			var y: float = _word_pos.y - 6 + round(sin(_t * 2.2 - i * 0.6) * 1.0)
 			var col := C_GOLD if i < _word_at else Color(Palette.WORD_PALE, 0.85)
-			_fx.draw_string(font, Vector2(x + shake, y + 1), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(Palette.LABEL_SHADOW, 0.6))
+			_fx.draw_string(
+				font, Vector2(x + shake, y + 1), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(Palette.LABEL_SHADOW, 0.6)
+			)
 			_fx.draw_string(font, Vector2(x + shake, y), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
 			x += font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		if _practiced < 2:
 			var hint := tr("type to practice casting")
 			var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-			_fx.draw_string(font, Vector2(_word_pos.x - hw / 2.0, _word_pos.y + 3), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.HINT_VIOLET, 0.6))
+			_fx.draw_string(
+				font,
+				Vector2(_word_pos.x - hw / 2.0, _word_pos.y + 3),
+				hint,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				10,
+				Color(Palette.HINT_VIOLET, 0.6)
+			)
 	# The practice rod, its line and lure.
 	if _cast_t >= 0.38 and _cast_t < 3.22:
 		var h := _hand()
@@ -814,8 +912,18 @@ func _draw_fx() -> void:
 			var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 			var at: Vector2 = _label["at"] + Vector2(-w / 2.0 + 10, -6 * age)
 			var a := minf(1.0, (2.2 - age) / 0.5)
-			_fx.draw_string(font, at + Vector2(0, 1), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.LABEL_SHADOW, 0.7 * a))
-			_fx.draw_string(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.JUNK_LABEL, a) if _label["junk"] else Color(C_GOLD, a))
+			_fx.draw_string(
+				font, at + Vector2(0, 1), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.LABEL_SHADOW, 0.7 * a)
+			)
+			_fx.draw_string(
+				font,
+				at,
+				txt,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				10,
+				Color(Palette.JUNK_LABEL, a) if _label["junk"] else Color(C_GOLD, a)
+			)
 
 
 # --- the UI: the title, the tackle box's window, Call Odile, the Earshell ------------------------------
@@ -838,50 +946,84 @@ func _build_ui() -> void:
 	var title_font := FontFile.new()
 	title_font = load("res://fonts/pirata-one-latin-400-normal.woff2")
 	var sub_font: Font = load("res://fonts/jersey-10-latin-400-normal.woff2")
-	_title.draw.connect(func() -> void:
-		var word := "Merrimoon"
-		var size := 34
-		var w := title_font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		var x := 160.0 - w / 2.0
-		# Lettering with depth, as the prototype's: a faint ghost below, then a 3-pixel purple extrusion.
-		_title.draw_string(title_font, Vector2(x, 56), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(Palette.TITLE_GLOW, 0.12))
-		for dy: int in [3, 2, 1]:
-			_title.draw_string(title_font, Vector2(x, 52 + dy), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW)
-		_title.draw_string(title_font, Vector2(x, 52), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.INK)
-		# The band of moonlight: each letter lit gold as it passes, left to right (style.css title-shimmer).
-		if _shine >= 0.0:
-			var band := x - 20.0 + (w + 40.0) * ease(_shine, -2.0)
-			var fade := 1.0 if _shine < 0.9 else (1.0 - _shine) / 0.1
-			for i in word.length():
-				var cx := x + title_font.get_string_size(word.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-				var cw := title_font.get_string_size(word[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-				var k := clampf(1.0 - absf(cx + cw / 2.0 - band) / 16.0, 0.0, 1.0)
-				if k > 0.0:
-					# A soft gold glow round the lit letter, then the letter itself warmed (the prototype's drop-shadow).
-					for g: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-						_title.draw_char(title_font, Vector2(cx, 52) + g, word[i], size, Color(Palette.GOLD, 0.3 * k * fade))
-					_title.draw_char(title_font, Vector2(cx, 52), word[i], size, Color(Palette.GOLD.lerp(Palette.CREAM, k), 0.85 * k * fade))
-		# The sparkles: a little four-point star growing, turning and gone in a second (style.css title-twinkle).
-		for sp: Dictionary in _sparkles:
-			var t: float = sp["t"]
-			var g := t / 0.4 if t < 0.4 else 1.0 - (t - 0.4) / 0.6
-			var arm := roundi(g * 3.0)
-			if arm <= 0:
-				continue
-			var spot: Vector2 = sp["at"]
-			var at := (Vector2(x, 52 - size * 0.8) + Vector2(w, size * 0.9) * spot).round()
-			var col := Color(Palette.GOLD, 0.9 * g)
-			var core := 1 if arm > 1 else 0
-			_title.draw_rect(Rect2(at - Vector2(core, core), Vector2(1 + 2 * core, 1 + 2 * core)), Color(Palette.CREAM, 0.95 * g))
-			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-				for k in range(1 + core, arm + 1):
-					_title.draw_rect(Rect2(at + d * k, Vector2(1, 1)), col)
-		var sub: String = GameData.home["tagline"]
-		var sw := sub_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-		for i in 4:
-			_title.draw_rect(Rect2(160 - sw / 2.0 - 8 + i * 2, 63 + i, sw + 16 - i * 4, 11 - i * 2), Color(Palette.VEIL, 0.14))
-		_title.draw_string(sub_font, Vector2(160 - sw / 2.0 + 1, 72), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.SUB_SHADOW, 0.8))
-		_title.draw_string(sub_font, Vector2(160 - sw / 2.0, 71), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.INK))
+	_title.draw.connect(
+		func() -> void:
+			var word := "Merrimoon"
+			var size := 34
+			var w := title_font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+			var x := 160.0 - w / 2.0
+			# Lettering with depth, as the prototype's: a faint ghost below, then a 3-pixel purple extrusion.
+			_title.draw_string(
+				title_font, Vector2(x, 56), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(Palette.TITLE_GLOW, 0.12)
+			)
+			for dy: int in [3, 2, 1]:
+				_title.draw_string(
+					title_font,
+					Vector2(x, 52 + dy),
+					word,
+					HORIZONTAL_ALIGNMENT_LEFT,
+					-1,
+					size,
+					Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW
+				)
+			_title.draw_string(title_font, Vector2(x, 52), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.INK)
+			# The band of moonlight: each letter lit gold as it passes, left to right (style.css title-shimmer).
+			if _shine >= 0.0:
+				var band := x - 20.0 + (w + 40.0) * ease(_shine, -2.0)
+				var fade := 1.0 if _shine < 0.9 else (1.0 - _shine) / 0.1
+				for i in word.length():
+					var cx := x + title_font.get_string_size(word.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+					var cw := title_font.get_string_size(word[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+					var k := clampf(1.0 - absf(cx + cw / 2.0 - band) / 16.0, 0.0, 1.0)
+					if k > 0.0:
+						# A soft gold glow round the lit letter, then the letter itself warmed (the prototype's drop-shadow).
+						for g: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+							_title.draw_char(
+								title_font, Vector2(cx, 52) + g, word[i], size, Color(Palette.GOLD, 0.3 * k * fade)
+							)
+						_title.draw_char(
+							title_font,
+							Vector2(cx, 52),
+							word[i],
+							size,
+							Color(Palette.GOLD.lerp(Palette.CREAM, k), 0.85 * k * fade)
+						)
+			# The sparkles: a little four-point star growing, turning and gone in a second (style.css title-twinkle).
+			for sp: Dictionary in _sparkles:
+				var t: float = sp["t"]
+				var g := t / 0.4 if t < 0.4 else 1.0 - (t - 0.4) / 0.6
+				var arm := roundi(g * 3.0)
+				if arm <= 0:
+					continue
+				var spot: Vector2 = sp["at"]
+				var at := (Vector2(x, 52 - size * 0.8) + Vector2(w, size * 0.9) * spot).round()
+				var col := Color(Palette.GOLD, 0.9 * g)
+				var core := 1 if arm > 1 else 0
+				_title.draw_rect(
+					Rect2(at - Vector2(core, core), Vector2(1 + 2 * core, 1 + 2 * core)), Color(Palette.CREAM, 0.95 * g)
+				)
+				for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+					for k in range(1 + core, arm + 1):
+						_title.draw_rect(Rect2(at + d * k, Vector2(1, 1)), col)
+			var sub: String = GameData.home["tagline"]
+			var sw := sub_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			for i in 4:
+				_title.draw_rect(
+					Rect2(160 - sw / 2.0 - 8 + i * 2, 63 + i, sw + 16 - i * 4, 11 - i * 2), Color(Palette.VEIL, 0.14)
+				)
+			_title.draw_string(
+				sub_font,
+				Vector2(160 - sw / 2.0 + 1, 72),
+				sub,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				10,
+				Color(Palette.SUB_SHADOW, 0.8)
+			)
+			_title.draw_string(
+				sub_font, Vector2(160 - sw / 2.0, 71), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.INK
+			)
+	)
 	ui.add_child(_title)
 	# The tackle box's window.
 	_tackle_window = PanelContainer.new()
@@ -910,11 +1052,13 @@ func _build_ui() -> void:
 	_call_btn = Button.new()
 	_call_btn.text = "Call Odile"
 	_call_btn.visible = false
-	_call_btn.pressed.connect(func() -> void:
-		Sfx.play("click")
-		_call_btn.visible = false
-		_call_wanted = false
-		call_odile.emit())
+	_call_btn.pressed.connect(
+		func() -> void:
+			Sfx.play("click")
+			_call_btn.visible = false
+			_call_wanted = false
+			call_odile.emit()
+	)
 	ui.add_child(_call_btn)
 	_call_btn.size = _call_btn.get_combined_minimum_size() + Vector2(10, 4)
 	_call_btn.position = Vector2(160 - _call_btn.size.x / 2.0, 158)
@@ -928,10 +1072,12 @@ func _build_ui() -> void:
 	_shell_btn.position = Vector2(4, 166)
 	_device = Device.new()
 	_device.visible = false
-	_device.call_odile.connect(func() -> void:
-		_calling = true
-		_device.close()
-		earshell_call.emit())
+	_device.call_odile.connect(
+		func() -> void:
+			_calling = true
+			_device.close()
+			earshell_call.emit()
+	)
 	_device.closed.connect(_put_away_earshell)
 	ui.add_child(_device)
 
@@ -950,10 +1096,12 @@ func open_earshell() -> void:
 	tw.tween_interval(0.26)
 	tw.tween_callback(func() -> void: angler.call_pose = "open")
 	tw.tween_interval(0.34)
-	tw.tween_callback(func() -> void:
-		angler.call_pose = "call"
-		_shell_busy = false
-		_device.open())
+	tw.tween_callback(
+		func() -> void:
+			angler.call_pose = "call"
+			_shell_busy = false
+			_device.open()
+	)
 
 
 ## Put back: lowered, the cloak pulled open, tucked inside, the cloak let fall shut. Calling Odile from it
@@ -971,10 +1119,12 @@ func _put_away_earshell() -> void:
 	tw.tween_interval(0.4)
 	tw.tween_callback(func() -> void: angler.call_pose = "part")
 	tw.tween_interval(0.2)
-	tw.tween_callback(func() -> void:
-		angler.call_pose = ""
-		_shell_busy = false
-		Sfx.play("idleCloakShut"))
+	tw.tween_callback(
+		func() -> void:
+			angler.call_pose = ""
+			_shell_busy = false
+			Sfx.play("idleCloakShut")
+	)
 
 
 func tackle_or_device_open() -> bool:

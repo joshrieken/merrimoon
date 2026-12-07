@@ -3,7 +3,6 @@ extends PanelContainer
 ## Odile's note before a trip's first cast at a spot (trip_live.ex briefing): her face in the line's mood, its
 ## emote popping in, her words and "Press any key to start", under the passage box. The main scene ends it.
 
-
 var _face: OdileFace
 var _emote: Label
 var _text: RichTextLabel
@@ -49,16 +48,22 @@ func show_lines(lines: Array, at: Vector2) -> void:
 	for l: String in lines:
 		# (The emoji stays with the face, not in the words.)
 		said.append(Odile.markup(RegEx.create_from_string("^\\{[^}]*\\}\\s*").sub(l, "")))
-	_text.text = tr("[color=#%s]Odile[/color]  %s  [i][color=#%s]Press any key to start[/color][/i]") % [
-		Palette.GOLD.to_html(false), " ".join(said), Palette.FRAME_DIM.to_html(false)]
-	Announce.say(tr("Odile: %s Press any key to start.") % " ".join(lines.map(func(l: String) -> String: return Odile.plain(l))))
+	_text.text = (
+		tr("[color=#%s]Odile[/color]  %s  [i][color=#%s]Press any key to start[/color][/i]")
+		% [Palette.GOLD.to_html(false), " ".join(said), Palette.FRAME_DIM.to_html(false)]
+	)
+	Announce.say(
+		tr("Odile: %s Press any key to start.") % " ".join(lines.map(func(l: String) -> String: return Odile.plain(l)))
+	)
 	position = at
 	modulate.a = 0.0
 	size = Vector2.ZERO
 	visible = true
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.3)
 	_emote.scale = Vector2.ZERO if Settings.motion_ok() else Vector2.ONE
-	create_tween().tween_property(_emote, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	create_tween().tween_property(_emote, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(
+		Tween.EASE_OUT
+	)
 
 
 ## Fades out.

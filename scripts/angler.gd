@@ -186,7 +186,15 @@ const RX_EYES := {
 	"half": [Rect2(69, 92, 1, 1), Rect2(72, 92, 1, 1)],
 	"shut": [Rect2(69, 92, 1, 1), Rect2(72, 92, 1, 1)],
 	"wide": [Rect2(69, 90, 2, 2), Rect2(72, 90, 2, 2)],
-	"happy": [Rect2(68, 91, 1, 1), Rect2(69, 90, 1, 1), Rect2(70, 91, 1, 1), Rect2(71, 91, 1, 1), Rect2(72, 90, 1, 1), Rect2(73, 91, 1, 1)],
+	"happy":
+	[
+		Rect2(68, 91, 1, 1),
+		Rect2(69, 90, 1, 1),
+		Rect2(70, 91, 1, 1),
+		Rect2(71, 91, 1, 1),
+		Rect2(72, 90, 1, 1),
+		Rect2(73, 91, 1, 1)
+	],
 	"sad": [Rect2(69, 92, 1, 1), Rect2(72, 92, 1, 1)],
 	"side": [Rect2(70, 91, 1, 1), Rect2(73, 91, 1, 1)],
 	"up": [Rect2(69, 89, 1, 1), Rect2(72, 89, 1, 1)],
@@ -194,7 +202,15 @@ const RX_EYES := {
 ## The marks over the hood (scene.ex .rx-marks): ! ? and ...
 const RX_MARKS := {
 	"bang": [Rect2(70, 74, 1, 4), Rect2(70, 79, 1, 1)],
-	"what": [Rect2(69, 74, 3, 1), Rect2(68, 75, 1, 1), Rect2(72, 75, 1, 1), Rect2(71, 76, 1, 1), Rect2(70, 77, 1, 1), Rect2(70, 79, 1, 1)],
+	"what":
+	[
+		Rect2(69, 74, 3, 1),
+		Rect2(68, 75, 1, 1),
+		Rect2(72, 75, 1, 1),
+		Rect2(71, 76, 1, 1),
+		Rect2(70, 77, 1, 1),
+		Rect2(70, 79, 1, 1)
+	],
 	"dots": [Rect2(67, 79, 1, 1), Rect2(70, 79, 1, 1), Rect2(73, 79, 1, 1)],
 }
 
@@ -205,8 +221,13 @@ func _draw_eyes() -> void:
 	var standing := not seated
 	var off := STAND_OFFSET if standing else Vector2.ZERO
 	if seated and rod_reach <= 0.0:
-		for rc: Array in [[Rect2(75, 101, 2, 5), C_CLOAK], [Rect2(76, 101, 1, 3), C_CLOAK_LIT], [Rect2(76, 106, 3, 2), C_CLOAK],
-				[Rect2(76, 108, 3, 1), C_CLOAK_DARK], [Rect2(79, 107, 2, 2), C_HAND]]:
+		for rc: Array in [
+			[Rect2(75, 101, 2, 5), C_CLOAK],
+			[Rect2(76, 101, 1, 3), C_CLOAK_LIT],
+			[Rect2(76, 106, 3, 2), C_CLOAK],
+			[Rect2(76, 108, 3, 1), C_CLOAK_DARK],
+			[Rect2(79, 107, 2, 2), C_HAND]
+		]:
 			_eyes.draw_rect(Rect2(rc[0].position, rc[0].size), rc[1])
 	if standing:
 		if call_pose in ["", "ring"] and not walking and Settings.motion_ok():
@@ -252,19 +273,36 @@ func _draw_eyes() -> void:
 			if int(_t / 0.35) % 2 == 0:
 				_eyes.draw_rect(Rect2(Vector2(72, 104) + off, Vector2(1, 1)), Color(C_HS_LIT, 0.55))
 		"part":
-			for rc: Array in [[Rect2(71, 101, 2, 7), C_CLOAK_DARK], [Rect2(72, 104, 1, 1), Color(C_HS_LIT, 0.85)],
-					[Rect2(73, 100, 2, 9), C_CLOAK], [Rect2(74, 101, 1, 6), C_CLOAK_LIT], [Rect2(73, 99, 2, 1), C_CLOAK_LIT],
-					[Rect2(74, 100, 2, 2), C_HAND]]:
+			for rc: Array in [
+				[Rect2(71, 101, 2, 7), C_CLOAK_DARK],
+				[Rect2(72, 104, 1, 1), Color(C_HS_LIT, 0.85)],
+				[Rect2(73, 100, 2, 9), C_CLOAK],
+				[Rect2(74, 101, 1, 6), C_CLOAK_LIT],
+				[Rect2(73, 99, 2, 1), C_CLOAK_LIT],
+				[Rect2(74, 100, 2, 2), C_HAND]
+			]:
 				_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), rc[1])
 		"open":
-			for rc: Array in [[Rect2(70, 100, 4, 9), C_CLOAK_DARK], [Rect2(71, 109, 3, 2), C_CLOAK_DARK], [Rect2(72, 104, 1, 2), C_HS_LIT],
-					[Rect2(74, 99, 3, 10), C_CLOAK], [Rect2(76, 100, 1, 8), C_CLOAK_LIT], [Rect2(74, 109, 3, 1), C_CLOAK_DARK],
-					[Rect2(74, 98, 2, 1), C_CLOAK_LIT], [Rect2(77, 100, 2, 2), C_HAND]]:
+			for rc: Array in [
+				[Rect2(70, 100, 4, 9), C_CLOAK_DARK],
+				[Rect2(71, 109, 3, 2), C_CLOAK_DARK],
+				[Rect2(72, 104, 1, 2), C_HS_LIT],
+				[Rect2(74, 99, 3, 10), C_CLOAK],
+				[Rect2(76, 100, 1, 8), C_CLOAK_LIT],
+				[Rect2(74, 109, 3, 1), C_CLOAK_DARK],
+				[Rect2(74, 98, 2, 1), C_CLOAK_LIT],
+				[Rect2(77, 100, 2, 2), C_HAND]
+			]:
 				_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), rc[1])
 		"held":
 			# At the side, ringing: the arm down, the Earshell in the hand, its light blinking, waves off it.
-			for rc: Array in [[Rect2(73, 93, 3, 10), C_CLOAK], [Rect2(74, 101, 3, 5), C_HS], [Rect2(76, 99, 1, 2), C_HS],
-					[Rect2(75, 102, 1, 2), C_HS_LIT if int(_t / 0.35) % 2 == 0 else C_HS], [Rect2(73, 104, 3, 2), C_HAND]]:
+			for rc: Array in [
+				[Rect2(73, 93, 3, 10), C_CLOAK],
+				[Rect2(74, 101, 3, 5), C_HS],
+				[Rect2(76, 99, 1, 2), C_HS],
+				[Rect2(75, 102, 1, 2), C_HS_LIT if int(_t / 0.35) % 2 == 0 else C_HS],
+				[Rect2(73, 104, 3, 2), C_HAND]
+			]:
 				_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), rc[1])
 			if int(_t / 0.4) % 2 == 0:
 				_eyes.draw_rect(Rect2(Vector2(79, 100) + off, Vector2(1, 3)), C_WAVES)
@@ -274,9 +312,16 @@ func _draw_eyes() -> void:
 			var k := clampf(_pose_t / 0.5, 0.0, 1.0)
 			var e := 1.0 + 2.7 * pow(k - 1.0, 3.0) + 1.7 * pow(k - 1.0, 2.0)
 			var lift := Vector2(-4, 6) * (1.0 - e) + _rx_hand
-			for rc: Array in [[Rect2(75, 99, 2, 2), C_CLOAK_LIT], [Rect2(76, 98, 2, 2), C_CLOAK_LIT], [Rect2(77, 97, 2, 2), C_CLOAK_LIT],
-					[Rect2(78, 96, 1, 1), C_CLOAK_LIT], [Rect2(75, 101, 2, 1), C_CLOAK_DARK], [Rect2(80, 90, 3, 5), C_HS],
-					[Rect2(80, 91, 1, 3), C_HS_LIT], [Rect2(79, 94, 2, 2), C_HAND]]:
+			for rc: Array in [
+				[Rect2(75, 99, 2, 2), C_CLOAK_LIT],
+				[Rect2(76, 98, 2, 2), C_CLOAK_LIT],
+				[Rect2(77, 97, 2, 2), C_CLOAK_LIT],
+				[Rect2(78, 96, 1, 1), C_CLOAK_LIT],
+				[Rect2(75, 101, 2, 1), C_CLOAK_DARK],
+				[Rect2(80, 90, 3, 5), C_HS],
+				[Rect2(80, 91, 1, 3), C_HS_LIT],
+				[Rect2(79, 94, 2, 2), C_HAND]
+			]:
 				_eyes.draw_rect(Rect2((rc[0].position + off + lift).round(), rc[0].size), rc[1])
 
 
@@ -284,10 +329,10 @@ func _draw_eyes() -> void:
 ## isn't stopped (unreact()), so it isn't missed.
 func react(name: String) -> void:
 	unreact()
-	if not REACTIONS.has(name):
+	if not reactions.has(name):
 		return
 	_rx_name = name
-	_rx_frames = REACTIONS[name]
+	_rx_frames = reactions[name]
 	_rx_i = 0
 	_rx_left = 0.0
 	_rx_again = -1.0
@@ -339,19 +384,43 @@ static func _rep(n: int, frames: Array) -> Array:
 
 
 ## hooks.js REACTIONS: frame by frame, eyes, a mark, head/body/hand nudges in pixels, and how long each holds.
-static var REACTIONS := {
+static var reactions := {
 	"nod": [{"head": Vector2(0, 1), "ms": 160}, {"ms": 140}, {"head": Vector2(0, 1), "ms": 160}, {"ms": 260}],
-	"hop": [{"body": Vector2(0, -2), "eyes": "happy", "mark": "bang", "ms": 140}, {"eyes": "happy", "mark": "bang", "ms": 110},
-		{"body": Vector2(0, -2), "eyes": "happy", "mark": "bang", "ms": 140}, {"eyes": "happy", "mark": "bang", "ms": 520}],
-	"laugh": _rep(4, [{"body": Vector2(0, -1), "eyes": "happy", "ms": 90}, {"eyes": "happy", "ms": 90}]) + [{"eyes": "happy", "ms": 320}],
+	"hop":
+	[
+		{"body": Vector2(0, -2), "eyes": "happy", "mark": "bang", "ms": 140},
+		{"eyes": "happy", "mark": "bang", "ms": 110},
+		{"body": Vector2(0, -2), "eyes": "happy", "mark": "bang", "ms": 140},
+		{"eyes": "happy", "mark": "bang", "ms": 520}
+	],
+	"laugh":
+	(
+		_rep(4, [{"body": Vector2(0, -1), "eyes": "happy", "ms": 90}, {"eyes": "happy", "ms": 90}])
+		+ [{"eyes": "happy", "ms": 320}]
+	),
 	"shrug": [{"head": Vector2(0, 1), "hand": Vector2(0, -1), "eyes": "half", "ms": 650}, {"eyes": "half", "ms": 200}],
-	"startle": [{"body": Vector2(-2, 0), "head": Vector2(-1, -1), "eyes": "wide", "mark": "bang", "ms": 650}, {"body": Vector2(-1, 0), "ms": 160}],
+	"startle":
+	[
+		{"body": Vector2(-2, 0), "head": Vector2(-1, -1), "eyes": "wide", "mark": "bang", "ms": 650},
+		{"body": Vector2(-1, 0), "ms": 160}
+	],
 	"puzzled": [{"head": Vector2(1, 0), "eyes": "side", "mark": "what", "ms": 1200}, {"ms": 150}],
-	"shake": _rep(3, [{"head": Vector2(-1, 0), "eyes": "shut", "ms": 120}, {"head": Vector2(1, 0), "eyes": "shut", "ms": 120}]) + [{"ms": 150}],
-	"droop": [{"eyes": "half", "ms": 200}, {"head": Vector2(0, 1), "eyes": "sad", "ms": 1400}, {"eyes": "half", "ms": 250}],
+	"shake":
+	(
+		_rep(
+			3, [{"head": Vector2(-1, 0), "eyes": "shut", "ms": 120}, {"head": Vector2(1, 0), "eyes": "shut", "ms": 120}]
+		)
+		+ [{"ms": 150}]
+	),
+	"droop":
+	[{"eyes": "half", "ms": 200}, {"head": Vector2(0, 1), "eyes": "sad", "ms": 1400}, {"eyes": "half", "ms": 250}],
 	"lookup": [{"head": Vector2(0, -1), "eyes": "up", "ms": 1400}, {"ms": 150}],
 	"stare": [{"eyes": "half", "mark": "dots", "ms": 1500}, {"ms": 150}],
-	"silent": [{"head": Vector2(0, 1), "hand": Vector2(0, -1), "eyes": "half", "mark": "dots", "ms": 1500}, {"eyes": "half", "ms": 200}],
+	"silent":
+	[
+		{"head": Vector2(0, 1), "hand": Vector2(0, -1), "eyes": "half", "mark": "dots", "ms": 1500},
+		{"eyes": "half", "ms": 200}
+	],
 	"lean": [{"body": Vector2(1, 0), "head": Vector2(1, 0), "ms": 1200}, {"ms": 150}],
 	"wince": [{"body": Vector2(-1, 0), "head": Vector2(0, 1), "eyes": "shut", "ms": 700}, {"eyes": "half", "ms": 200}],
 }
@@ -379,9 +448,11 @@ func walk_to(x: float) -> Tween:
 	facing_left = x < position.x
 	var tw := create_tween()
 	tw.tween_property(self, "position:x", x, absf(position.x - x) / WALK_SPEED)
-	tw.tween_callback(func() -> void:
-		walking = false
-		facing_left = false)
+	tw.tween_callback(
+		func() -> void:
+			walking = false
+			facing_left = false
+	)
 	return tw
 
 
@@ -491,7 +562,9 @@ func _head_to(steps: Array) -> void:
 	var head: Sprite2D = _parts["head"]
 	_head_tween = create_tween()
 	for s: Array in steps:
-		_head_tween.tween_property(head, "rotation_degrees", s[0], s[1]).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+		_head_tween.tween_property(head, "rotation_degrees", s[0], s[1]).set_ease(Tween.EASE_IN_OUT).set_trans(
+			Tween.TRANS_SINE
+		)
 
 
 ## Where the rod starts and ends, in scene coordinates (seated only).
@@ -503,25 +576,49 @@ func rod_tip(dip: float = 0.0) -> Vector2:
 	return HAND + (TIP - HAND).rotated(deg_to_rad(rod_drop)) * rod_reach + position + Vector2(0, dip)
 
 
-
 # --- standing about: the idle moves ---------------------------------------------------------------------
 
 ## The arms while standing (scene.ex): one hand holding the cloak shut at the chest (stand-arms), the hands
 ## clasped in front, the near arm stretched up beside the hood, or out in front skimming a pebble.
 const ARMS := {
-	"stand": [[Rect2(70, 99, 2, 2), "hand"], [Rect2(72, 100, 1, 1), "dark"], [Rect2(73, 101, 1, 1), "dark"],
-		[Rect2(74, 102, 1, 1), "dark"]],
-	"clasped": [[Rect2(66, 100, 1, 1), "lit"], [Rect2(67, 101, 1, 1), "lit"], [Rect2(73, 100, 1, 1), "lit"],
-		[Rect2(72, 101, 1, 1), "lit"], [Rect2(64, 102, 11, 2), "cloak"], [Rect2(64, 104, 11, 1), "dark"],
-		[Rect2(68, 102, 1, 2), "dark"], [Rect2(71, 102, 1, 2), "dark"], [Rect2(69, 102, 2, 2), "far"],
-		[Rect2(69, 102, 1, 1), "hand"]],
+	"stand":
+	[
+		[Rect2(70, 99, 2, 2), "hand"],
+		[Rect2(72, 100, 1, 1), "dark"],
+		[Rect2(73, 101, 1, 1), "dark"],
+		[Rect2(74, 102, 1, 1), "dark"]
+	],
+	"clasped":
+	[
+		[Rect2(66, 100, 1, 1), "lit"],
+		[Rect2(67, 101, 1, 1), "lit"],
+		[Rect2(73, 100, 1, 1), "lit"],
+		[Rect2(72, 101, 1, 1), "lit"],
+		[Rect2(64, 102, 11, 2), "cloak"],
+		[Rect2(64, 104, 11, 1), "dark"],
+		[Rect2(68, 102, 1, 2), "dark"],
+		[Rect2(71, 102, 1, 2), "dark"],
+		[Rect2(69, 102, 2, 2), "far"],
+		[Rect2(69, 102, 1, 1), "hand"]
+	],
 	"carry": [[Rect2(76, 98, 2, 6), "lit"], [Rect2(76, 103, 2, 1), "dark"], [Rect2(76, 104, 2, 2), "hand"]],
 	"stretch": [[Rect2(75, 91, 2, 8), "lit"], [Rect2(77, 92, 1, 6), "dark"], [Rect2(75, 89, 2, 2), "hand"]],
-	"toss": [[Rect2(74, 99, 2, 2), "lit"], [Rect2(76, 98, 2, 2), "lit"], [Rect2(78, 97, 1, 2), "lit"],
-		[Rect2(74, 101, 3, 1), "dark"], [Rect2(79, 96, 2, 2), "hand"]],
+	"toss":
+	[
+		[Rect2(74, 99, 2, 2), "lit"],
+		[Rect2(76, 98, 2, 2), "lit"],
+		[Rect2(78, 97, 1, 2), "lit"],
+		[Rect2(74, 101, 3, 1), "dark"],
+		[Rect2(79, 96, 2, 2), "hand"]
+	],
 }
-const ARM_COLORS := {"hand": Palette.DIM, "far": Palette.FRAME_DIM, "lit": Palette.CLOAK_LIT, "cloak": Palette.CLOAK,
-	"dark": Palette.DEEP_NIGHT}
+const ARM_COLORS := {
+	"hand": Palette.DIM,
+	"far": Palette.FRAME_DIM,
+	"lit": Palette.CLOAK_LIT,
+	"cloak": Palette.CLOAK,
+	"dark": Palette.DEEP_NIGHT
+}
 
 
 ## Starts an idle move for `secs` (or holds an arm pose, as the practice cast's toss).
@@ -564,8 +661,14 @@ func _idle_step(delta: float) -> void:
 	elif head.offset != -NECK:
 		head.offset = -NECK
 	if _moves.is_empty():
-		if not seated and not on_trip and mood == "" and call_pose == "" and rx_eyes == "" \
-				and (_head_tween == null or not _head_tween.is_running()):
+		if (
+			not seated
+			and not on_trip
+			and mood == ""
+			and call_pose == ""
+			and rx_eyes == ""
+			and (_head_tween == null or not _head_tween.is_running())
+		):
 			head.rotation_degrees = _look()
 		return
 	for n: String in _moves.keys():
@@ -608,16 +711,58 @@ func _idle_step(delta: float) -> void:
 ## Standing about, the head looks round every 14 s and the eyes glance with it (style.css look, glance).
 func _look() -> float:
 	var k := fmod(_t, 14.0) / 14.0
-	return _keys(k, [[0.0, 0.0], [0.18, 0.0], [0.24, -8.0], [0.34, -8.0], [0.40, 0.0], [0.58, 7.0], [0.68, 7.0],
-		[0.74, 0.0], [0.84, 0.0], [0.88, -3.0], [0.92, 0.0], [1.0, 0.0]])
+	return _keys(
+		k,
+		[
+			[0.0, 0.0],
+			[0.18, 0.0],
+			[0.24, -8.0],
+			[0.34, -8.0],
+			[0.40, 0.0],
+			[0.58, 7.0],
+			[0.68, 7.0],
+			[0.74, 0.0],
+			[0.84, 0.0],
+			[0.88, -3.0],
+			[0.92, 0.0],
+			[1.0, 0.0]
+		]
+	)
 
 
 func _glance() -> Vector2:
 	var k := fmod(_t, 14.0) / 14.0
-	var x := _keys(k, [[0.0, 0.0], [0.18, 0.0], [0.24, 1.0], [0.34, 1.0], [0.40, 0.0], [0.58, -2.0], [0.68, -2.0],
-		[0.74, 0.0], [0.84, 0.0], [0.87, 1.0], [0.92, 1.0], [1.0, 0.0]])
-	var y := _keys(k, [[0.0, 0.0], [0.18, 0.0], [0.24, -1.0], [0.34, -1.0], [0.40, 0.0], [0.58, 0.5], [0.68, 0.5],
-		[0.74, 0.0], [1.0, 0.0]])
+	var x := _keys(
+		k,
+		[
+			[0.0, 0.0],
+			[0.18, 0.0],
+			[0.24, 1.0],
+			[0.34, 1.0],
+			[0.40, 0.0],
+			[0.58, -2.0],
+			[0.68, -2.0],
+			[0.74, 0.0],
+			[0.84, 0.0],
+			[0.87, 1.0],
+			[0.92, 1.0],
+			[1.0, 0.0]
+		]
+	)
+	var y := _keys(
+		k,
+		[
+			[0.0, 0.0],
+			[0.18, 0.0],
+			[0.24, -1.0],
+			[0.34, -1.0],
+			[0.40, 0.0],
+			[0.58, 0.5],
+			[0.68, 0.5],
+			[0.74, 0.0],
+			[1.0, 0.0]
+		]
+	)
 	return Vector2(x, y)
 
 
@@ -652,8 +797,13 @@ func _draw_breath(off: Vector2) -> void:
 	var k := fmod(_t, 5.0) / 5.0
 	var a := _keys(k, [[0.0, 0.0], [0.3, 1.0], [0.38, 1.0], [0.78, 0.0], [1.0, 0.0]])
 	if a > 0.0:
-		for rc: Array in [[Rect2(65, 95, 10, 1), C_CLOAK], [Rect2(64, 96, 12, 1), C_CLOAK], [Rect2(63, 97, 13, 2), C_CLOAK],
-				[Rect2(64, 96, 1, 1), C_CLOAK_LIT], [Rect2(63, 97, 1, 2), C_CLOAK_LIT]]:
+		for rc: Array in [
+			[Rect2(65, 95, 10, 1), C_CLOAK],
+			[Rect2(64, 96, 12, 1), C_CLOAK],
+			[Rect2(63, 97, 13, 2), C_CLOAK],
+			[Rect2(64, 96, 1, 1), C_CLOAK_LIT],
+			[Rect2(63, 97, 1, 2), C_CLOAK_LIT]
+		]:
 			_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), Color(rc[1], a))
 	if k > 0.4 and k < 0.82:
 		var m := (k - 0.4) / 0.42
@@ -685,7 +835,9 @@ func _draw_arms(off: Vector2) -> void:
 		var p := r.position
 		if turn != 0.0:
 			p = Vector2(74, 100) + (p - Vector2(74, 100)).rotated(turn)
-		_eyes.draw_rect(Rect2((p + off + shift).round() if shift == Vector2.ZERO else p + off + shift, r.size), ARM_COLORS[rc[1]])
+		_eyes.draw_rect(
+			Rect2((p + off + shift).round() if shift == Vector2.ZERO else p + off + shift, r.size), ARM_COLORS[rc[1]]
+		)
 
 
 ## The cloak opened while standing about (Idle's CLOAK): eased open, then open, the comm glowing inside when it's
@@ -701,13 +853,24 @@ func _draw_cloak(off: Vector2) -> void:
 			c = "part_dark"
 	match c:
 		"part_dark":
-			for rc: Array in [[Rect2(71, 101, 2, 7), C_CLOAK_DARK], [Rect2(73, 100, 2, 9), C_CLOAK], [Rect2(74, 101, 1, 6), C_CLOAK_LIT],
-					[Rect2(73, 99, 2, 1), C_CLOAK_LIT], [Rect2(74, 100, 2, 2), C_HAND]]:
+			for rc: Array in [
+				[Rect2(71, 101, 2, 7), C_CLOAK_DARK],
+				[Rect2(73, 100, 2, 9), C_CLOAK],
+				[Rect2(74, 101, 1, 6), C_CLOAK_LIT],
+				[Rect2(73, 99, 2, 1), C_CLOAK_LIT],
+				[Rect2(74, 100, 2, 2), C_HAND]
+			]:
 				_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), rc[1])
 		"open_dark", "open_glow":
-			for rc: Array in [[Rect2(70, 100, 4, 9), C_CLOAK_DARK], [Rect2(71, 109, 3, 2), C_CLOAK_DARK],
-					[Rect2(74, 99, 3, 10), C_CLOAK], [Rect2(76, 100, 1, 8), C_CLOAK_LIT], [Rect2(74, 109, 3, 1), C_CLOAK_DARK],
-					[Rect2(74, 98, 2, 1), C_CLOAK_LIT], [Rect2(77, 100, 2, 2), C_HAND]]:
+			for rc: Array in [
+				[Rect2(70, 100, 4, 9), C_CLOAK_DARK],
+				[Rect2(71, 109, 3, 2), C_CLOAK_DARK],
+				[Rect2(74, 99, 3, 10), C_CLOAK],
+				[Rect2(76, 100, 1, 8), C_CLOAK_LIT],
+				[Rect2(74, 109, 3, 1), C_CLOAK_DARK],
+				[Rect2(74, 98, 2, 1), C_CLOAK_LIT],
+				[Rect2(77, 100, 2, 2), C_HAND]
+			]:
 				_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), rc[1])
 			if c == "open_glow":
 				_eyes.draw_rect(Rect2(Vector2(72, 104) + off, Vector2(1, 2)), Color(C_HS_LIT, 0.9))

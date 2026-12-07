@@ -3,7 +3,6 @@ extends ScreenWindow
 ## The bag (the prototype's InventoryLive): the fish in hand, rarest first, with what each sells for at the
 ## angler's level; Sell one, or Sell everything for the lot.
 
-
 ## Rows by fish, to bump one whose count went down or sink those sold out (inventory_live.ex: Bump, sink).
 var _rows := {}
 var _bump_fish := ""

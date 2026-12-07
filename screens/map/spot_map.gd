@@ -197,11 +197,13 @@ func _build_card(s: Dictionary) -> PanelContainer:
 	view.custom_minimum_size = Vector2(64, 36)
 	view.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var tex: Texture2D = load("res://art/map/spot_%d.png" % int(s["id"]))
-	view.draw.connect(func() -> void:
-		view.draw_texture(tex, Vector2.ZERO, Color(1, 1, 1, 1) if open else Palette.SHUT_TINT)
-		view.draw_rect(Rect2(Vector2.ZERO, Vector2(64, 36)), Color(UiTheme.FRAME, 0.4), false, 1.0)
-		if not open:
-			_draw_lock(view, Vector2(28, 13)))
+	view.draw.connect(
+		func() -> void:
+			view.draw_texture(tex, Vector2.ZERO, Color(1, 1, 1, 1) if open else Palette.SHUT_TINT)
+			view.draw_rect(Rect2(Vector2.ZERO, Vector2(64, 36)), Color(UiTheme.FRAME, 0.4), false, 1.0)
+			if not open:
+				_draw_lock(view, Vector2(28, 13))
+	)
 	row.add_child(view)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 1)
@@ -221,9 +223,13 @@ func _build_card(s: Dictionary) -> PanelContainer:
 	var pips := Control.new()
 	pips.custom_minimum_size = Vector2(0, 5)
 	pips.tooltip_text = tr("Difficulty %d of 5") % Rules.difficulty(s)
-	pips.draw.connect(func() -> void:
-		for i in 5:
-			pips.draw_rect(Rect2(i * 5, 0, 4, 4), Palette.PINK if i < Rules.difficulty(s) else Color(UiTheme.FRAME, 0.25)))
+	pips.draw.connect(
+		func() -> void:
+			for i in 5:
+				pips.draw_rect(
+					Rect2(i * 5, 0, 4, 4), Palette.PINK if i < Rules.difficulty(s) else Color(UiTheme.FRAME, 0.25)
+				)
+	)
 	col.add_child(pips)
 	var goals: Array = s["goals"]
 	for i in goals.size():
@@ -261,10 +267,12 @@ func _build_card(s: Dictionary) -> PanelContainer:
 	elif open:
 		_go = Button.new()
 		_go.text = "Cast here"
-		_go.pressed.connect(func() -> void:
-			Sfx.play("click")
-			cast_here.emit(int(s["id"]))
-			queue_free())
+		_go.pressed.connect(
+			func() -> void:
+				Sfx.play("click")
+				cast_here.emit(int(s["id"]))
+				queue_free()
+		)
 		col.add_child(_go)
 	elif s["path"] != null:
 		var before: Dictionary = {}

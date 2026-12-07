@@ -27,6 +27,9 @@ Rules for this repo:
   dialogue.
 - **Tests**: GUT 9.7 (`addons/gut`), in `tests/`, porting the prototype's game tests so the numbers match. Run:
   `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s addons/gut/gut_cmdln.gd`.
+  Before a commit run `tools/check.sh` (gdformat at 120 columns, gdlint per `gdlintrc`, compile, tests; `--fix` formats
+  first). Needs gdtoolkit 4 (`pip install "gdtoolkit==4.*"`). gdtoolkit can't parse a one-line lambda with an `if`
+  in it (`func() -> void: if x: y`): write it over several lines.
 - **Data**: `data/*.json`, loaded by the `GameData` autoload, owned here (edited by hand since 2026-12-07; the
   prototype's `mix typecast.export` is retired). Passages plain ASCII. JSON numbers load as floats: `int()` them.
 - **Look at a frame**: `SHOT=/tmp/x.png /Applications/Godot.app/Contents/MacOS/Godot --path . --disable-vsync

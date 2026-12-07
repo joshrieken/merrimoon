@@ -47,9 +47,11 @@ func _init() -> void:
 	var odile := Button.new()
 	odile.text = "Odile  (The Merrimoon)"
 	odile.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	odile.pressed.connect(func() -> void:
-		Sfx.play("devTab")
-		call_odile.emit())
+	odile.pressed.connect(
+		func() -> void:
+			Sfx.play("devTab")
+			call_odile.emit()
+	)
 	contacts.add_child(odile)
 	_pages["contacts"] = contacts
 	# The keypad.

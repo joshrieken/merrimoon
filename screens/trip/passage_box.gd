@@ -40,7 +40,7 @@ func _init() -> void:
 	_text.add_theme_font_size_override("normal_font_size", 11)
 	pv.add_child(_text)
 	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0, 23) # tall enough for the skill buttons, so the box never changes size
+	row.custom_minimum_size = Vector2(0, 23)  # tall enough for the skill buttons, so the box never changes size
 	_line = ProgressBar.new()
 	_line.show_percentage = false
 	_line.custom_minimum_size = Vector2(72, 4)
@@ -109,7 +109,14 @@ func paint_text(slip: bool) -> void:
 		var c := (C_DONE if i < fight.index else C_REST).to_html(false)
 		var piece := "[color=#%s]%s[/color]" % [c, ch]
 		if i == fight.index:
-			piece = "[bgcolor=#%s][color=#%s]%s[/color][/bgcolor]" % [(Palette.BAD if slip else Palette.GOLD).to_html(false), (Palette.INK if slip else Palette.SHADOW).to_html(false), ch if ch != " " else " "]
+			piece = (
+				"[bgcolor=#%s][color=#%s]%s[/color][/bgcolor]"
+				% [
+					(Palette.BAD if slip else Palette.GOLD).to_html(false),
+					(Palette.INK if slip else Palette.SHADOW).to_html(false),
+					ch if ch != " " else " "
+				]
+			)
 		if i >= fight_from and i < fight_to:
 			piece = "[u]%s[/u]" % piece
 		out += piece
@@ -129,13 +136,15 @@ func build_skills(list: Array) -> void:
 		b.pressed.connect(func() -> void: skill_used.emit(i))
 		# While it rests a shade covers it, shrinking down to its foot as the rest runs out (style.css rest).
 		var skill: Dictionary = list[i]
-		b.draw.connect(func() -> void:
-			if not fight:
-				return
-			var k := fight.rest_left(skill["id"], clock.call()) / (float(skill["cooldown"]) * 1000.0)
-			if k > 0.0:
-				var h := roundf(b.size.y * minf(1.0, k))
-				b.draw_rect(Rect2(0, b.size.y - h, b.size.x, h), Color(Palette.SHADOW, 0.75)))
+		b.draw.connect(
+			func() -> void:
+				if not fight:
+					return
+				var k := fight.rest_left(skill["id"], clock.call()) / (float(skill["cooldown"]) * 1000.0)
+				if k > 0.0:
+					var h := roundf(b.size.y * minf(1.0, k))
+					b.draw_rect(Rect2(0, b.size.y - h, b.size.x, h), Color(Palette.SHADOW, 0.75))
+		)
 		_skills.add_child(b)
 	paint_skills(list)
 
@@ -145,7 +154,13 @@ func paint_skills(list: Array) -> void:
 		var b: Button = _skills.get_child(i)
 		var left := fight.rest_left(list[i]["id"], clock.call()) if fight else 0
 		b.queue_redraw()
-		b.text = "%s %s" % [list[i]["icon"], ("%ds" % ceili(left / 1000.0)) if left > 0 else Settings.key_label("skill_%d" % (i + 1))]
+		b.text = (
+			"%s %s"
+			% [
+				list[i]["icon"],
+				("%ds" % ceili(left / 1000.0)) if left > 0 else Settings.key_label("skill_%d" % (i + 1))
+			]
+		)
 		b.disabled = left > 0
 
 
@@ -155,7 +170,9 @@ func paint_line(trip: Trip, hot: bool) -> void:
 	var st := fight.live_stats(clock.call())
 	_stats.text = tr(" %d wpm  %d%%  %d fish") % [st[0], st[1], trip.landed.size()]
 	_line.value = fight.tension
-	_line.theme_type_variation = ("TensionBarHotSafe" if Settings.safe_colors else "TensionBarHot") if hot else "TensionBar"
+	_line.theme_type_variation = (
+		("TensionBarHotSafe" if Settings.safe_colors else "TensionBarHot") if hot else "TensionBar"
+	)
 	if trip.params["snap"] != false:
 		var left := maxi(0, int(trip.params["snaps"]) - fight.snaps)
 		spares.text = tr("Spares ") + "🧵".repeat(left)
