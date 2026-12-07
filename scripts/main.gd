@@ -38,6 +38,11 @@ var _recast := 1.0
 var _plop := -1.0
 ## The passage box's flash when a fish is landed, its rarity's color (style.css land-flash).
 var _land_flash: Panel
+var _run_flash: Panel
+var _slip_glow: Panel
+## When the fish bit and when the last typo was (the clock, ms; -1 none): the bite's rings, the line's jolt.
+var _bit_at := -1.0
+var _slip_at := -1.0
 var guiding := false
 var slip_ms := -1
 var tick_left := 0.0
@@ -379,6 +384,10 @@ func _process(delta: float) -> void:
 			tick_left -= Fight.TICK_MS
 			fight.tick(_now())
 		_paint_tension()
+	# A fish's run: the box red, its border flashing between two reds (style.css run-flash).
+	var run := fight != null and fight.active and fight.running(_now())
+	_run_flash.modulate.a = 1.0 if run else 0.0
+	_run_flash.self_modulate = Palette.RUN if int(_clock / 250.0) % 2 == 0 else Palette.RUN_DEEP
 	bob_dip = move_toward(bob_dip, 0.0, delta * 6.0)
 	_catch_step(delta)
 	_line.queue_redraw()
@@ -462,6 +471,13 @@ func _draw_line() -> void:
 		_line.draw_rect(Rect2(p + Vector2(-1, -2), Vector2(2, 2)), Palette.PINK)
 		return
 	var at := bob + Vector2(0, round(bob_dip * 2.0))
+	_draw_bob_water()
+	# A fish's run zips the bobber side to side (style.css zip); a typo jolts the line (line-jolt).
+	if fight and fight.running(_now()):
+		var z := fmod(_clock, 250.0) / 250.0
+		at += Vector2(-2, 1) if z < 0.5 else Vector2(2, 0)
+	if _slip_at >= 0.0 and _clock - _slip_at >= 100.0 and _clock - _slip_at < 200.0:
+		at += Vector2(0, 1)
 	var sag := (tip + at) / 2.0 + Vector2(0, 10 - pull * 10.0)
 	# Gold while tense, pink and thicker in danger (style.css .tense/.danger .line).
 	var lc := Color(LINE, 0.7)
@@ -474,6 +490,44 @@ func _draw_line() -> void:
 	_line.draw_polyline(_curve(tip, sag, at + (Vector2(0, 0.5) if angler.strain == "danger" and int(_clock / 60.0) % 2 == 1 else Vector2.ZERO)), lc, lw)
 	_line.draw_rect(Rect2(at + Vector2(-1, -2), Vector2(2, 2)), Palette.PINK)
 	_line.draw_rect(Rect2(at + Vector2(-1, 0), Vector2(2, 1)), Palette.INK)
+
+
+## The bobber's water (scene.ex bobber-water): a shadow circling in the two words before a bite, three rings
+## spreading when it takes, churn while the fish runs.
+const CHURN := [Vector2(-6, -1), Vector2(5, -2), Vector2(-3, 2), Vector2(3, 3), Vector2(-9, 1), Vector2(8, 1)]
+
+
+func _draw_bob_water() -> void:
+	if not fight:
+		return
+	var n := fight.words.size()
+	var ahead := int(fight.bites[fight.next_bite]["at"]) - n if fight.fight.is_empty() and fight.next_bite < fight.bites.size() else 0
+	if ahead > 0 and ahead <= 2:
+		# Round a loop in 2.4 s, behind and to the right of the bobber (style.css stir).
+		var a := fmod(_clock, 2400.0) / 2400.0 * TAU
+		var c := bob + Vector2(7, 0) + Vector2(-6.5 + 6.5 * cos(a), -2.0 * sin(a))
+		_ellipse(c.round(), 4.0, 1.1, Color(Palette.WATER_DEEP, 0.7), true)
+	if _bit_at >= 0.0:
+		for i in 3:
+			var k := (_clock - _bit_at - i * 250.0) / 1400.0
+			if k >= 0.0 and k < 1.0:
+				var g := lerpf(0.6, 3.2, 1.0 - pow(1.0 - k, 3.0))
+				_ellipse(bob + Vector2(0, -3), 4.0 * g, 1.0 * g, Color(Palette.WATER_PATH, 0.8 * (1.0 - k)), false)
+	if fight.running(_now()):
+		for i in CHURN.size():
+			var on := int((_clock + (i % 3) * 100.0) / 150.0) % 2 == 1
+			var p: Vector2 = bob + Vector2(0, -3) + CHURN[i] + (Vector2(1, -1) if on else Vector2.ZERO)
+			_line.draw_rect(Rect2(p, Vector2(2, 1)), Color(Palette.WATER_PATH, 0.75 * (0.3 if on else 1.0)))
+
+
+func _ellipse(c: Vector2, rx: float, ry: float, col: Color, filled: bool) -> void:
+	var pts := PackedVector2Array()
+	for j in 25:
+		pts.append(c + Vector2(cos(j * TAU / 24.0) * rx, sin(j * TAU / 24.0) * ry))
+	if filled:
+		_line.draw_colored_polygon(pts, col)
+	else:
+		_line.draw_polyline(pts, col, 1.0)
 
 
 func _curve(a: Vector2, c: Vector2, b: Vector2) -> PackedVector2Array:
@@ -692,6 +746,9 @@ func _setup_fight() -> void:
 	fight.snapped.connect(_on_snap)
 	fight.slipped.connect(func():
 		slip_ms = _now()
+		_slip_at = _clock
+		_slip_glow.modulate.a = 1.0
+		create_tween().tween_property(_slip_glow, "modulate:a", 0.0, 0.3).set_ease(Tween.EASE_OUT)
 		Sfx.play("miss")
 		angler.flinch())
 	fight.run_started.connect(func(): Sfx.play("run"))
@@ -823,6 +880,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_bite(_b: Dictionary) -> void:
 	bob_dip = 2.0
+	_bit_at = _clock
 	Sfx.play("bite")
 	angler.nod()
 	_paint_passage()
@@ -981,6 +1039,16 @@ func _draw_flights() -> void:
 
 
 ## The passage box flashes the landed fish's color and gives a little punch (style.css land-flash, land-punch).
+func _overlay(variation: String) -> Panel:
+	var p := Panel.new()
+	p.theme_type_variation = variation
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.set_anchors_preset(Control.PRESET_FULL_RECT)
+	p.modulate.a = 0.0
+	_passage_box.add_child(p)
+	return p
+
+
 func _flash_box(col: Color) -> void:
 	_land_flash.self_modulate = col
 	_land_flash.modulate.a = 1.0
@@ -1420,6 +1488,8 @@ func _build_ui() -> void:
 	_land_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_land_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_land_flash.modulate.a = 0.0
+	_run_flash = _overlay("RunFlash")
+	_slip_glow = _overlay("SlipGlow")
 	_passage = RichTextLabel.new()
 	_passage.bbcode_enabled = true
 	_passage.fit_content = true

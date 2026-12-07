@@ -50,10 +50,10 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 
 ## The trip (main.gd, fight.gd, trip.gd)
 - Countdown, live stats, notes, catch effects (Top 10 #3, 4, 6, 7, 10). [see above]
-- "A shadow comes round the bobber" two words before a bite (scene "stirring", H:3573-3575). [medium]
-- Run: during a fish's run the meter flashes and the water/scene shake (classes run/running, H:3472-3478); Godot only plays "run". [small]
-- Typo feedback: water "slipped" shake, head flinch, eyes "hurt" (H:3537-3547). Godot has angler.flinch and a bad-color highlight but no eyes-hurt/water slip. [small]
-- Bite feedback: bobber 'bite' plunge exists (bob_dip); scene 'bit' flash, "fish-on" scene state and rod bend (H:3590-3594) unverified. [small]
+- ~~"A shadow comes round the bobber" two words before a bite (scene "stirring", H:3573-3575). [medium]~~ (done)
+- ~~Run: during a fish's run the meter flashes and the water/scene shake (classes run/running, H:3472-3478); Godot only plays "run". [small]~~ (done)
+- ~~Typo feedback: water "slipped" shake, head flinch, eyes "hurt" (H:3537-3547). Godot has angler.flinch and a bad-color highlight but no eyes-hurt/water slip. [small]~~ (done)
+- ~~Bite feedback: bobber 'bite' plunge exists (bob_dip); scene 'bit' flash, "fish-on" scene state and rod bend (H:3590-3594) unverified. [small]~~ (done)
 - Snap (spot 7): recoil, eyes hurt, "snapped" state for 2 s with the line locked, announce text (H:3676-3705). Godot shows "Snap!" float and sound; lock/recoil unverified. [small]
 - Skill button: cooldown sweep animation (--rest) and 💥/icon float on use (H:3707-3731); Godot shows seconds on the button, no float. [small]
 - Report close: ✕ and Esc close; Cast again / Sell the catch / Other spots buttons (trip_live.ex:290-295). Godot has one "Back to the water" button. [small]

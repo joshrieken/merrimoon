@@ -96,6 +96,14 @@ const FIREFLY_GLOW := Color("d6ff6a")
 
 ## Cream: sparks and cream bits in the scenes.
 const CREAM := Color("fff3d6")
+## The bobber's water (style.css --water-4, --path): the shadow that comes round before a bite, the rings and
+## churn on the water.
+const WATER_DEEP := Color("07061c")
+const WATER_PATH := Color("e4e8ff")
+## A fish's run (style.css .water.running) and a typo's glow (slip-glow).
+const RUN := Color("ff5a5a")
+const RUN_DEEP := Color("ff3a5a")
+const SLIP := Color("ff8278")
 ## The small fish that leaps out of the lake (style.css .leaper-*).
 const LEAPER := Color("6fd8c4")
 const LEAPER_BELLY := Color("c8fff2")

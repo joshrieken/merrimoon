@@ -50,6 +50,20 @@ static func make() -> Theme:
 	flash.border_color = Color.WHITE
 	flash.set_border_width_all(2)
 	t.set_stylebox("panel", "LandFlash", flash)
+	# A fish's run: the box goes red and its border flashes (self_modulate blinks it).
+	t.set_type_variation("RunFlash", "Panel")
+	var run := StyleBoxFlat.new()
+	run.bg_color = Color(Palette.RUN_DEEP, 0.16)
+	run.border_color = Color.WHITE
+	run.set_border_width_all(1)
+	t.set_stylebox("panel", "RunFlash", run)
+	# A typo: a soft pink glow inside the border, gone in a moment.
+	t.set_type_variation("SlipGlow", "Panel")
+	var slip := StyleBoxFlat.new()
+	slip.bg_color = Color(0, 0, 0, 0)
+	slip.border_color = Color(Palette.SLIP, 0.5)
+	slip.set_border_width_all(2)
+	t.set_stylebox("panel", "SlipGlow", slip)
 	t.set_color("default_color", "RichTextLabel", ON_WIN)
 	# [bgcolor] (the letter to type) hugs its letter: Godot pads it 3px each way by default.
 	t.set_constant("text_highlight_h_padding", "RichTextLabel", 0)
