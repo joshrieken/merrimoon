@@ -24,7 +24,7 @@ func wait(s: float) -> void:
 	await create_timer(s).timeout
 
 func _initialize() -> void:
-	create_timer(60).timeout.connect(quit)
+	create_timer(180).timeout.connect(quit)
 	# SPEED=4 runs the whole game (clock, tweens, waits) four times faster for a quick check.
 	Engine.time_scale = float(OS.get_environment("SPEED")) if OS.get_environment("SPEED") != "" else 1.0
 	await process_frame
@@ -65,8 +65,10 @@ func _initialize() -> void:
 	await wait(0.3)
 	await shot("2_card")
 	main._cast()
-	# The angler walks out and sits, the rod stowed: about three seconds.
-	await wait(3.6)
+	# The angler walks out and sits, the rod stowed, and Odile's notes come up (or the countdown, with none).
+	while not main._note_up and not main._count_box.visible and main.state != main.State.TRIP:
+		await wait(0.1)
+	await wait(0.3)
 	await shot("3_note")
 	while main._note_up:
 		key("x")
@@ -98,7 +100,10 @@ func _initialize() -> void:
 		if main.fight and not main.fight.fight.is_empty() and not FileAccess.file_exists(OUT + "6_fight.png"):
 			await shot("6_fight")
 	print("end: index=", main.fight.index if main.fight else -1, " len=", text.length(), " keys=", main.fight.keys if main.fight else -1, " errors=", main.fight.errors if main.fight else -1, " state=", main.state)
-	await wait(4.0)
+	# The report rises 1.4 s after the end, counts its numbers up, then shows the rest.
+	await wait(2.3)
+	await shot("7a_counting")
+	await wait(2.7)
 	print("after wait: state=", main.state, " report visible=", main._report.visible, " passage visible=", main._passage_box.visible)
 	await shot("7_report")
 	root.get_node("Save").reset()

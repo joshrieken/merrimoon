@@ -33,6 +33,16 @@ static func make() -> Theme:
 	t.set_color("font_hover_color", "Button", GOLD)
 	t.set_color("font_focus_color", "Button", GOLD)
 	t.set_font_size("font_size", "Button", 11)
+	# A thin scrollbar in the window's colors (the report's body, long pages).
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(FRAME, 0.15)
+	track.content_margin_left = 2
+	track.content_margin_right = 0
+	t.set_stylebox("scroll", "VScrollBar", track)
+	for s in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		var g := StyleBoxFlat.new()
+		g.bg_color = Color(FRAME, 0.6) if s == "grabber" else GOLD
+		t.set_stylebox(s, "VScrollBar", g)
 	t.set_color("default_color", "RichTextLabel", ON_WIN)
 	# [bgcolor] (the letter to type) hugs its letter: Godot pads it 3px each way by default.
 	t.set_constant("text_highlight_h_padding", "RichTextLabel", 0)

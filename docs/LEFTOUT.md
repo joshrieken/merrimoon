@@ -9,7 +9,7 @@ Godot side is merrimoon/scripts or screens. Every item below was grepped in Godo
 2. Night ambience (breeze, pines, crickets, frog, owl; birds by day) under/between the music. Godot has only the opening's space hum. [large]
 ~~3. Trip countdown 3-2-1 with "count" sound, rod stowed/readied, cast on "1" (H:3326, 3220-3258). Godot casts, then you type at once. [medium]~~ (done)
 ~~4. Live trip counters WPM / Accuracy / Fish (trip_live.ex:150-153). Godot shows only passage, Line meter, Spares. [small]~~ (done)
-5. Report: SUCCESS!/OUT OF LINE! banner, count-up of each number with "tick" sound, total XP row, "Your pace: N words a minute (up from M)", "Level N!" line (H:4286-4357, L/trip_live.ex:200-310). Godot report is static text; level-up is only a sound. [medium]
+~~5. Report: SUCCESS!/OUT OF LINE! banner, count-up of each number with "tick" sound, total XP row, "Your pace: N words a minute (up from M)", "Level N!" line (H:4286-4357, L/trip_live.ex:200-310). Godot report is static text; level-up is only a sound. [medium]~~ (done; the body scrolls when it would be taller than the screen)
 ~~6. Spot 7 "tight" note ("When the line tightens...") and the first-trip "phone" note are dropped: main.gd:556 queues only start and bite. Spot data has the line (data/spots.json:62). [small]~~ (done)
 7. Odile's briefing note has no face/mood/emote and no "Press any key to start" gating look (H:3368-3452); Godot is a plain text box (main.gd:_next_note). Report notes also lose her face/mood (trip_live.ex:263-275). [medium]
 8. Mood music during a fight: a pulse + shaker join at a bite, a heartbeat kick from 70% tension (Sfx.mood, H:3588, 3669; Sfx.rush H:3651). Godot music never reacts. [large]
