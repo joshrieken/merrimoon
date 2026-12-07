@@ -241,7 +241,9 @@ func _answer_it() -> void:
 
 func _greet() -> void:
 	var hellos: Array = GameData.odile.get("hellos", [["👋", "HIIII!!!!"]])
-	var i := 0 if first else randi() % hellos.size()
+	# Any but the day's (the game is always night; hooks.js picks by the theme), said out loud as hello_<i>.
+	var fits: Array = range(hellos.size()).filter(func(k): return hellos[k].size() < 3 or hellos[k][2] != "day")
+	var i: int = 0 if first else fits.pick_random()
 	_hi_hand = hellos[i][0]
 	_hi_word = hellos[i][1]
 	Sfx.play("hello_%d" % i)

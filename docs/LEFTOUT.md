@@ -29,16 +29,16 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 
 ## Odile's calls (comm.gd, odile_face.gd)
 - ~~Text speed setting (Slow/Normal/Fast/Fastest/Instant) and its menu switch (H:2353-2395; layouts.ex:200). Godot fixed at "normal" (comm.gd:18). [small]~~ (done)
-- Spoken hello is a recorded file per hello (hello_N.ogg), fine; the day/night-only hello filter (H:5150) unverified in comm.gd:229 (it picks any index). [small]
+- ~~Spoken hello is a recorded file per hello (hello_N.ogg), fine; the day/night-only hello filter (H:5150) unverified in comm.gd:229 (it picks any index). [small]~~ (done: day hellos never picked, the game is night)
 
 ## Home between trips (home.gd, hud.gd)
-- Idle moves (Top 10 #1); idle sounds idleStretch/Step/Star/Blub/Rub/Cloak/CloakShut/Moth/Crunch/Flap/Comm/Skip* exist as .ogg but are never played. [large]
-- Angler poke has 3 moves; web has a 4th: stands with hands clasped (H:4433-4449; home.gd:_poke_angler). [small]
+- ~~Idle moves (Top 10 #1); idle sounds idleStretch/Step/Star/Blub/Rub/Cloak/CloakShut/Moth/Crunch/Flap/Comm/Skip* exist as .ogg but are never played. [large]~~ (done)
+- ~~Angler poke has 3 moves; web has a 4th: stands with hands clasped (H:4433-4449; home.gd:_poke_angler). [small]~~ (done)
 - ~~Title sparkles winking every second or so and a moonlight band crossing the letters every ~12 s (Home.twinkle, H:4177-4205). [small]~~ (done)
 - ~~Fish leaping out of the lake before Call Odile appears (FishFirst, H:4359-4395, two splashes). [small]~~ (done)
 - ~~Secret word: typing "cast" on Home rains fish and gives $100 once a day (H:4160-4170; anglers.ex:172, flash "secret-cast"). Not in Godot. [small]~~ (done)
 - ~~Lily poke: half the time a small fish leaps out beside the pad (H:4560); home.gd only rings/darts. [small]~~ (done)
-- Stone skim after a toss: rings with idleSkip, idleSkip1, idleSkip2 (H:4700-4712). [small]
+- ~~Stone skim after a toss: rings with idleSkip, idleSkip1, idleSkip2 (H:4700-4712). [small]~~ (done)
 - ~~Dock "fresh" unlock: new button pops in (scale from 0.2) and glows 4 times (S:1878-1881). hud.gd just shows tiles when unlocked. [small]~~ (done)
 - ~~XP and level counters in the purse count up like money (Bump, H:4245-4284; hud.gd animates gold only). [small]~~ (done)
 - Tackle box: slot rows bump when bought (Bump on shop slots, shop_live.ex:62). [small]
@@ -49,26 +49,26 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 - Keyboard: Godot has arrows/Enter/Esc; web Retune link lives in logbook text (logbook_live.ex:67), Godot says "from the menu" (fine, not a gap).
 
 ## The trip (main.gd, fight.gd, trip.gd)
-- Countdown, live stats, notes, catch effects (Top 10 #3, 4, 6, 7, 10). [see above]
+- ~~Countdown, live stats, notes, catch effects (Top 10 #3, 4, 6, 7, 10). [see above]~~ (done)
 - ~~"A shadow comes round the bobber" two words before a bite (scene "stirring", H:3573-3575). [medium]~~ (done)
 - ~~Run: during a fish's run the meter flashes and the water/scene shake (classes run/running, H:3472-3478); Godot only plays "run". [small]~~ (done)
 - ~~Typo feedback: water "slipped" shake, head flinch, eyes "hurt" (H:3537-3547). Godot has angler.flinch and a bad-color highlight but no eyes-hurt/water slip. [small]~~ (done)
 - ~~Bite feedback: bobber 'bite' plunge exists (bob_dip); scene 'bit' flash, "fish-on" scene state and rod bend (H:3590-3594) unverified. [small]~~ (done)
-- Snap (spot 7): recoil, eyes hurt, "snapped" state for 2 s with the line locked, announce text (H:3676-3705). Godot shows "Snap!" float and sound; lock/recoil unverified. [small]
+- ~~Snap (spot 7): recoil, eyes hurt, "snapped" state for 2 s with the line locked, announce text (H:3676-3705). Godot shows "Snap!" float and sound; lock/recoil unverified. [small]~~ (done: recoil, sore eyes, the 2 s lock in fight.gd)
 - ~~Skill button: cooldown sweep animation (--rest) and 💥/icon float on use (H:3707-3731); Godot shows seconds on the button, no float. [small]~~ (done)
 - ~~Report close: ✕ and Esc close; Cast again / Sell the catch / Other spots buttons (trip_live.ex:290-295). Godot has one "Back to the water" button. [small]~~ (done)
 - Trophy line "The Stillfin is in the register" (not in demo spots, ignore).
 - "Click or tap the water to keep typing" focus hint: not needed on desktop.
 
 ## Sound / music
-- Web Sfx names never played in Godot: count (countdown), idle* (12), pokeRustle/pokeRoar (spot scenes, not home). All have .ogg already except hatch/ramp (missing both file and effect). [small each]
+- ~~Web Sfx names never played in Godot: count (countdown), idle* (12), pokeRustle/pokeRoar (spot scenes, not home). All have .ogg already except hatch/ramp (missing both file and effect). [small each]~~ (done: count and idle* play; pokeRustle/pokeRoar wait for spot scenes; hatch/ramp still missing, above)
 - ~~Music ducks a little under every sound (H:752). Godot music does not duck. [small]~~ (done)
 - ~~Music on/off switch and "Next song" with the name playing (layouts.ex:59-90). Godot: volumes only in menu.gd. [small]~~ (done)
 - ~~Ambience volume slider (the night around the lake); Godot has an Ambience bus but no ambience. [small, with Top 10 #2]~~ (done)
 
 ## Menu
 - Start over (with the fade to dark, Dialog H:4967-4985). Godot menu: Resume, Leave trip, Tune, Fullscreen, volumes, Quit. [small] (maybe deliberate: save reset)
-- Text speed, Next song, Music toggle (above).
+- ~~Text speed, Next song, Music toggle (above).~~ (done)
 
 ## Accessibility
 - Reduced motion everywhere (motionOk, ~40 call sites; S:1881 and others). Godot has no reduced-motion setting (PORT.md:35 lists it as baseline, not built). [medium]
@@ -77,5 +77,5 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 - Phone rule (relaxed case, skip punctuation) is touch-only; ignore.
 
 ## Unverified / maybe fine
-- Whether angler 'thrill' hop on a rare catch exists via angler.cheer (cheer is used only on a cleared passage, main.gd:_on_finished).
+- ~~Whether angler 'thrill' hop on a rare catch exists via angler.cheer (cheer is used only on a cleared passage, main.gd:_on_finished).~~ (done: angler.thrill on a rare or legendary catch)
 - Whether the hello's "hand wave" emoji rows from HELLOS[0] match odile.json; looked ported.
