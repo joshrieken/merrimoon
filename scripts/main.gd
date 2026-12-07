@@ -407,7 +407,15 @@ func _draw_line() -> void:
 		return
 	var at := bob + Vector2(0, round(bob_dip * 2.0))
 	var sag := (tip + at) / 2.0 + Vector2(0, 10 - pull * 10.0)
-	_line.draw_polyline(_curve(tip, sag, at), Color(LINE, 0.7), 1.0)
+	# Gold while tense, pink and thicker in danger (style.css .tense/.danger .line).
+	var lc := Color(LINE, 0.7)
+	var lw := 1.0
+	if angler.strain == "tense":
+		lc = Palette.GOLD
+	elif angler.strain == "danger":
+		lc = Palette.PINK
+		lw = 1.5
+	_line.draw_polyline(_curve(tip, sag, at + (Vector2(0, 0.5) if angler.strain == "danger" and int(_clock / 60.0) % 2 == 1 else Vector2.ZERO)), lc, lw)
 	_line.draw_rect(Rect2(at + Vector2(-1, -2), Vector2(2, 2)), Palette.PINK)
 	_line.draw_rect(Rect2(at + Vector2(-1, 0), Vector2(2, 1)), Palette.INK)
 
@@ -556,6 +564,7 @@ func _begin_trip() -> void:
 			Sfx.play("rush"))
 	fight.finished.connect(_on_finished)
 	state = State.TRIP
+	angler.on_trip = true
 	_passage_box.visible = true
 	_spares.visible = trip.params["snap"] != false
 	_build_skills()
@@ -686,6 +695,9 @@ func _on_bite(_b: Dictionary) -> void:
 func _on_fight_won(i: int, words: Array) -> void:
 	var fish := trip.land(i, words)
 	_float_fish(fish)
+	# A rare fish: a little jump of joy (hooks.js, after the fish comes up).
+	if fish.get("rarity", "") in ["rare", "legendary"]:
+		get_tree().create_timer(0.9).timeout.connect(angler.thrill)
 	_paint_passage()
 
 
@@ -697,6 +709,10 @@ func _on_snap(left: int) -> void:
 
 func _on_finished(report: Dictionary) -> void:
 	state = State.LANDING
+	angler.on_trip = false
+	angler.strain = ""
+	angler.rush = false
+	angler.running = false
 	var extra := {}
 	if report["cleared"]:
 		extra = trip.bonus()
@@ -822,6 +838,10 @@ func _paint_tension() -> void:
 	if not fight:
 		return
 	_paint_skills()
+	# The angler feels the line: tense over half, in danger over 80%; gold eyes in a streak; straining on a run.
+	angler.strain = "danger" if fight.tension > 80 else ("tense" if fight.tension > 50 else "")
+	angler.rush = fight.rush
+	angler.running = fight.running(_now())
 	var st := fight.live_stats(_now())
 	_stats.text = " %d wpm  %d%%  %d fish" % [st[0], st[1], trip.landed.size()]
 	_tension.value = fight.tension

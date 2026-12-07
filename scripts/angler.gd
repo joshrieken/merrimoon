@@ -61,6 +61,14 @@ var _pose_t := 0.0
 var _moves := {}
 var _eye_off := Vector2.ZERO
 var _body_off := Vector2.ZERO
+## On a trip (the prototype's on-trip): the eyes on the water, the legs swinging quicker, no looking about.
+var on_trip := false
+## How hard the line pulls (main sets it): "" , "tense" (over half) or "danger" (over 80%, eyes white).
+var strain := ""
+## A streak going (eyes gold); a fish running (the head straining).
+var rush := false
+var running := false
+var _thrill := -1.0
 ## Reacting to a line of Odile's (react()): eyes, a mark over the hood, and nudges, as the prototype's REACTIONS.
 var rx_eyes := ""
 var rx_mark := ""
@@ -106,15 +114,29 @@ func _process(delta: float) -> void:
 		_blink_until = _t + 0.12
 		_blink_at = _t + randf_range(2.5, 6.0)
 	if seated and mood == "":
-		# The legs swing gently over the water.
-		_parts["shin"].rotation_degrees = sin(_t * 1.6) * 4.0
+		# The legs swing over the water (style.css swing: -7deg to 6deg, 3.2 s each way, 2.2 s on a trip); held
+		# still, tucked back a little, while the line is tight.
+		var shin: Sprite2D = _parts["shin"]
+		if strain != "":
+			shin.rotation_degrees = move_toward(shin.rotation_degrees, -5.0, 30.0 * delta)
+		else:
+			var half := 2.2 if on_trip else 3.2
+			var u := (1.0 - cos(_t / half * PI)) / 2.0
+			shin.rotation_degrees = lerpf(-7.0, 6.0, u)
 	if not seated:
 		# Walking: a step every 0.15 s, one leg lifting, the body rising a pixel with it. Crouching: the body
 		# and head drop while the feet stay.
-		var step := int(_t / 0.15) % 2 if walking else -1
-		_parts["leg_a"].position.y = -1 if step == 0 else 0
-		_parts["leg_b"].position.y = -1 if step == 1 else 0
-		_parts["stand_body"].position = Vector2(_body_off.x, (-1 if step == 0 else 0) + round(crouch) + _body_off.y)
+		var bob := 0.0
+		if walking:
+			# The walk cycle (style.css stride): each foot plants and slides back, lifts and swings forward, half a
+			# step apart; a dip at each footfall (walk-bob).
+			_parts["leg_a"].position = _stride(fmod(_t, 0.6) / 0.6)
+			_parts["leg_b"].position = _stride(fmod(_t + 0.3, 0.6) / 0.6)
+			bob = -0.1 + 0.5 * cos(_t / 0.3 * TAU)
+		else:
+			_parts["leg_a"].position = Vector2.ZERO
+			_parts["leg_b"].position = Vector2.ZERO
+		_parts["stand_body"].position = Vector2(_body_off.x, bob + round(crouch) + _body_off.y)
 		_parts["head"].position = NECK + STAND_OFFSET + _parts["stand_body"].position + _rx_head
 		_parts["head"].set_meta("rx", _rx_head)
 	_pose_t += delta
@@ -122,7 +144,14 @@ func _process(delta: float) -> void:
 	_rx_step(delta)
 	_parts["head"].position += _rx_head - _parts["head"].get_meta("rx", Vector2.ZERO)
 	_parts["head"].set_meta("rx", _rx_head)
-	_rig.position.y = _rx_body.y
+	# The thrill: a jittery little jump of joy, the whole figure (style.css thrill, in steps).
+	var hop := 0.0
+	if _thrill >= 0.0:
+		_thrill += delta
+		hop = [0, -2, 0, -3, -1, -2, 0][mini(int(_thrill / 0.09), 6)]
+		if _thrill > 0.6:
+			_thrill = -1.0
+	_rig.position.y = _rx_body.y + hop
 	_rig.position.x = (2.0 * CENTER_X if facing_left else 0.0) + _rx_body.x
 	_eyes.queue_redraw()
 
@@ -162,13 +191,23 @@ func _draw_eyes() -> void:
 	var standing := not seated
 	var off := STAND_OFFSET if standing else Vector2.ZERO
 	if standing:
+		if call_pose in ["", "ring"] and not walking:
+			_draw_breath(off + _parts["stand_body"].position)
 		_draw_arms(off + _parts["stand_body"].position)
 	if call_pose == "call" and standing:
 		# The Earshell's screen lighting the hood, flickering a little (style.css ft-flicker).
 		var k := fmod(_t, 2.8) / 2.8
 		var a := 0.16 if k < 0.4 else (0.22 if k < 0.7 else 0.12)
 		_eyes.draw_rect(Rect2(at.call(Vector2(67, 88)).round(), Vector2(7, 7)), Color(C_HS_LIT, a))
-	var col := EYE_CHEER if mood == "cheer" else EYE
+	var col := EYE_CHEER if mood == "cheer" or rush or _thrill >= 0.0 else EYE
+	if strain == "danger":
+		col = Palette.WHITE
+	if on_trip:
+		_eye_off = Vector2(1, 0.5)
+	elif not seated and _moves.is_empty() and rx_eyes == "":
+		_eye_off = _glance()
+	elif _moves.is_empty():
+		_eye_off = Vector2.ZERO
 	if mood == "slump":
 		col.a = 0.35
 	if rx_eyes != "":
@@ -455,13 +494,21 @@ static func _plateau(k: float, a: float, b: float) -> float:
 
 
 func _idle_step(delta: float) -> void:
+	var head: Sprite2D = _parts["head"]
+	if running and seated:
+		# A fish running: the head strains (style.css strain-head).
+		head.offset = -NECK + (Vector2(0.6, 0.3) if int(_t / 0.1) % 2 == 1 else Vector2.ZERO)
+	elif head.offset != -NECK:
+		head.offset = -NECK
 	if _moves.is_empty():
+		if not seated and not on_trip and mood == "" and call_pose == "" and rx_eyes == "" \
+				and (_head_tween == null or not _head_tween.is_running()):
+			head.rotation_degrees = _look()
 		return
 	for n in _moves.keys():
 		_moves[n][0] += delta
 		if _moves[n][0] >= _moves[n][1]:
 			_moves.erase(n)
-	var head: Sprite2D = _parts["head"]
 	var rot := 0.0
 	_eye_off = Vector2.ZERO
 	_body_off = Vector2.ZERO
@@ -493,6 +540,64 @@ func _idle_step(delta: float) -> void:
 		_body_off.x = 1 if sh >= 0.15 and sh < 0.6 else 0
 	if not seated and mood == "" and (_head_tween == null or not _head_tween.is_running()):
 		head.rotation_degrees = rot
+
+
+## Standing about, the head looks round every 14 s and the eyes glance with it (style.css look, glance).
+func _look() -> float:
+	var k := fmod(_t, 14.0) / 14.0
+	return _keys(k, [[0.0, 0.0], [0.18, 0.0], [0.24, -8.0], [0.34, -8.0], [0.40, 0.0], [0.58, 7.0], [0.68, 7.0],
+		[0.74, 0.0], [0.84, 0.0], [0.88, -3.0], [0.92, 0.0], [1.0, 0.0]])
+
+
+func _glance() -> Vector2:
+	var k := fmod(_t, 14.0) / 14.0
+	var x := _keys(k, [[0.0, 0.0], [0.18, 0.0], [0.24, 1.0], [0.34, 1.0], [0.40, 0.0], [0.58, -2.0], [0.68, -2.0],
+		[0.74, 0.0], [0.84, 0.0], [0.87, 1.0], [0.92, 1.0], [1.0, 0.0]])
+	var y := _keys(k, [[0.0, 0.0], [0.18, 0.0], [0.24, -1.0], [0.34, -1.0], [0.40, 0.0], [0.58, 0.5], [0.68, 0.5],
+		[0.74, 0.0], [1.0, 0.0]])
+	return Vector2(x, y)
+
+
+## A value along keyframes [[at, value], ...], eased between them.
+static func _keys(k: float, keys: Array) -> float:
+	for i in keys.size() - 1:
+		if k <= keys[i + 1][0]:
+			var u: float = (k - keys[i][0]) / maxf(0.0001, keys[i + 1][0] - keys[i][0])
+			return lerpf(keys[i][1], keys[i + 1][1], u * u * (3.0 - 2.0 * u))
+	return 0.0
+
+
+## A foot's place in the walk cycle, 0-1: slides back 3 px to -3, lifts 1.5 and swings forward.
+static func _stride(k: float) -> Vector2:
+	if k < 0.5:
+		return Vector2(lerpf(3.0, -3.0, k / 0.5), 0)
+	if k < 0.75:
+		var u := (k - 0.5) / 0.25
+		return Vector2(lerpf(-3.0, 0.0, u), -1.5 * (1.0 - pow(1.0 - u, 2.0)))
+	var v := (k - 0.75) / 0.25
+	return Vector2(lerpf(0.0, 3.0, v), -1.5 * (1.0 - v * v))
+
+
+## A rare fish landed: a little jump of joy, eyes gold.
+func thrill() -> void:
+	_thrill = 0.0
+
+
+## Breathing while standing (style.css breathe-in, breathe-mist, 5 s): the shoulders lift a pixel, faded in,
+## and on the out-breath a little mist drifts up from the hood.
+func _draw_breath(off: Vector2) -> void:
+	var k := fmod(_t, 5.0) / 5.0
+	var a := _keys(k, [[0.0, 0.0], [0.3, 1.0], [0.38, 1.0], [0.78, 0.0], [1.0, 0.0]])
+	if a > 0.0:
+		for rc in [[Rect2(65, 95, 10, 1), C_CLOAK], [Rect2(64, 96, 12, 1), C_CLOAK], [Rect2(63, 97, 13, 2), C_CLOAK],
+				[Rect2(64, 96, 1, 1), C_CLOAK_LIT], [Rect2(63, 97, 1, 2), C_CLOAK_LIT]]:
+			_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), Color(rc[1], a))
+	if k > 0.4 and k < 0.82:
+		var m := (k - 0.4) / 0.42
+		var ma := 0.3 * (m / 0.24 if m < 0.24 else 1.0 - (m - 0.24) / 0.76)
+		var sc := lerpf(0.6, 1.8, m)
+		var at := Vector2(71, 92) + off + Vector2(5, -2) * m
+		_eyes.draw_rect(Rect2(at, Vector2(3, 2) * sc), Color(Palette.LINE, ma))
 
 
 func _draw_arms(off: Vector2) -> void:
