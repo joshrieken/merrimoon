@@ -53,6 +53,10 @@ var _label: Dictionary = {}
 var _call_btn: Button
 var _shell_btn: Button
 var _device: Device
+## The Earshell coming out or going back (the cloak moving): no other click starts it meanwhile.
+var _shell_busy := false
+## Closed by calling Odile from Contacts: the call takes the Earshell over.
+var _calling := false
 
 
 func _init(main_node: Node2D) -> void:
@@ -571,16 +575,52 @@ func _build_ui() -> void:
 	_device = Device.new()
 	_device.visible = false
 	_device.call_odile.connect(func():
+		_calling = true
 		_device.close()
 		earshell_call.emit())
+	_device.closed.connect(_put_away_earshell)
 	ui.add_child(_device)
 
 
+## The Earshell taken out: the hand eases the cloak open, the Earshell glowing inside, then it's held out in
+## front to look at (its screen lighting the hood) as the device comes up.
 func open_earshell() -> void:
-	if not main.home_free():
+	if not main.home_free() or _shell_busy:
 		return
 	_drop_word()
-	_device.open()
+	_shell_busy = true
+	var angler: Angler = main.angler
+	angler.call_pose = "part"
+	Sfx.play("idleCloak")
+	var tw := create_tween()
+	tw.tween_interval(0.26)
+	tw.tween_callback(func(): angler.call_pose = "open")
+	tw.tween_interval(0.34)
+	tw.tween_callback(func():
+		angler.call_pose = "call"
+		_shell_busy = false
+		_device.open())
+
+
+## Put back: lowered, the cloak pulled open, tucked inside, the cloak let fall shut. Calling Odile from it
+## leaves it in hand for the call.
+func _put_away_earshell() -> void:
+	if _calling:
+		_calling = false
+		return
+	var angler: Angler = main.angler
+	_shell_busy = true
+	angler.call_pose = "held"
+	var tw := create_tween()
+	tw.tween_interval(0.25)
+	tw.tween_callback(func(): angler.call_pose = "open")
+	tw.tween_interval(0.4)
+	tw.tween_callback(func(): angler.call_pose = "part")
+	tw.tween_interval(0.2)
+	tw.tween_callback(func():
+		angler.call_pose = ""
+		_shell_busy = false
+		Sfx.play("idleCloakShut"))
 
 
 func tackle_or_device_open() -> bool:

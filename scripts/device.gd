@@ -5,6 +5,8 @@ extends PanelContainer
 ## installed on it later, as the story brings them). Esc or Close puts it away.
 
 signal call_odile
+## Put away (the x, Esc, or calling Odile from Contacts).
+signal closed
 
 const GLOW := Palette.GLOW
 const INK := Palette.INK
@@ -122,6 +124,7 @@ func close() -> void:
 	if not visible:
 		return
 	visible = false
+	closed.emit()
 	Sfx.play("devClose")
 
 

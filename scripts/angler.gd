@@ -44,8 +44,9 @@ var facing_left := false:
 var crouch := 0.0
 var _rig: Node2D
 ## The Earshell in hand for a call with Odile (the prototype's .handset): "" (put away), "ring" (glowing inside
-## the cloak), "held" (at the side, ringing), "call" (held out in front like a video call, its screen lighting
-## the hood).
+## the cloak), "part" (the hand easing the cloak open, the prototype's ring-part-g), "open" (the cloak held open,
+## the Earshell glowing in the dark inside, ring-open-g), "held" (at the side, ringing), "call" (held out in
+## front like a video call, its screen lighting the hood).
 var call_pose := "":
 	set(v):
 		call_pose = v
@@ -176,7 +177,17 @@ func _draw_eyes() -> void:
 		"ring":
 			# Glowing through the cloak where it's tucked away, blinking.
 			if int(_t / 0.35) % 2 == 0:
-				_eyes.draw_rect(Rect2(Vector2(72, 104) + off, Vector2(1, 2)), Palette.EYE)
+				_eyes.draw_rect(Rect2(Vector2(72, 104) + off, Vector2(1, 1)), Color(C_HS_LIT, 0.55))
+		"part":
+			for rc in [[Rect2(71, 101, 2, 7), C_CLOAK_DARK], [Rect2(72, 104, 1, 1), Color(C_HS_LIT, 0.85)],
+					[Rect2(73, 100, 2, 9), C_CLOAK], [Rect2(74, 101, 1, 6), C_CLOAK_LIT], [Rect2(73, 99, 2, 1), C_CLOAK_LIT],
+					[Rect2(74, 100, 2, 2), C_HAND]]:
+				_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), rc[1])
+		"open":
+			for rc in [[Rect2(70, 100, 4, 9), C_CLOAK_DARK], [Rect2(71, 109, 3, 2), C_CLOAK_DARK], [Rect2(72, 104, 1, 2), C_HS_LIT],
+					[Rect2(74, 99, 3, 10), C_CLOAK], [Rect2(76, 100, 1, 8), C_CLOAK_LIT], [Rect2(74, 109, 3, 1), C_CLOAK_DARK],
+					[Rect2(74, 98, 2, 1), C_CLOAK_LIT], [Rect2(77, 100, 2, 2), C_HAND]]:
+				_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), rc[1])
 		"held":
 			# At the side, ringing: the arm down, the Earshell in the hand, its light blinking, waves off it.
 			for rc in [[Rect2(73, 93, 3, 10), C_CLOAK], [Rect2(74, 101, 3, 5), C_HS], [Rect2(76, 99, 1, 2), C_HS],

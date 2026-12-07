@@ -29,6 +29,8 @@ var main: Node2D
 var lines: Array = []
 ## The first visit's first call (it rings until answered; "HIIII!!!!").
 var first := false
+## The Earshell is already out (called from it): no getting it out of the cloak first.
+var in_hand := false
 ## The last line's button: "Look around", "Tune my reel" or "Done".
 var last_label := "Done"
 var idx := 0
@@ -122,12 +124,20 @@ func _process(delta: float) -> void:
 
 func _ring() -> void:
 	_phase = "ring"
+	if in_hand:
+		# Calling her from the Earshell, already out: lowered to the side to dial.
+		_angler.call_pose = "held"
+		_cue(0.2, _in_hand)
+		return
 	_angler.call_pose = "ring"
 	if first:
 		_ring_again()
 	var times := [1.4, 2.1, 3.1] if first else [0.7, 0.9, 1.5]
 	_cue(times[0], func(): Sfx.play("cloth"))
-	_cue(times[1], func(): Sfx.play("cloth"))
+	_cue(times[1], func():
+		Sfx.play("cloth")
+		_angler.call_pose = "part")
+	_cue(lerpf(times[1], times[2], 0.45), func(): _angler.call_pose = "open")
 	_cue(times[2], func():
 		Sfx.play("click")
 		_angler.call_pose = "held")
@@ -493,8 +503,9 @@ func hang_up() -> void:
 		return
 	_angler.call_pose = "held"
 	_cue(0.38, func():
-		_angler.call_pose = "ring"
+		_angler.call_pose = "open"
 		Sfx.play("cloth"))
+	_cue(0.85, func(): _angler.call_pose = "part")
 	_cue(1.15, func():
 		_angler.call_pose = ""
 		Sfx.play("cloth"))

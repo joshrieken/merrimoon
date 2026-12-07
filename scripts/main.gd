@@ -195,6 +195,8 @@ func _start_call(kind: String) -> void:
 			var sets: Array = calls["again"]
 			lines = sets[int(Save.data.get("calls", 0)) % sets.size()]
 	comm = Comm.new(self, lines, kind == "hello", last)
+	# Called from the Earshell: it's already out and in hand.
+	comm.in_hand = angler.call_pose == "call"
 	comm.ended.connect(_after_call.bind(kind))
 	add_child(comm)
 
