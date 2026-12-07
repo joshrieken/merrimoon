@@ -57,6 +57,10 @@ var _passage_box: PanelContainer
 var _passage: RichTextLabel
 var _tension: ProgressBar
 var _spares: Label
+## The trip's skill buttons, in key order ([ ] \\, or Alt+1/2/3).
+var _skills: HBoxContainer
+const SKILL_KEYS := [KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_BACKSLASH]
+const SKILL_KEY_LABELS := ["[", "]", "\\"]
 var _tip: PanelContainer
 var _tip_text: RichTextLabel
 var _report: PanelContainer
@@ -548,6 +552,7 @@ func _begin_trip() -> void:
 	state = State.TRIP
 	_passage_box.visible = true
 	_spares.visible = trip.params["snap"] != false
+	_build_skills()
 	notes_queue = []
 	for k in ["start", "bite"]:
 		if trip.notes.has(k):
@@ -581,6 +586,13 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if _note_up:
 		_next_note()
+		return
+	# Skill keys: [ ] \\ by position (never in a passage, so never typing), or Alt+1/2/3.
+	var k: int = SKILL_KEYS.find(event.physical_keycode) if not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed) else -1
+	if k < 0 and event.alt_pressed and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_3:
+		k = event.physical_keycode - KEY_1
+	if k >= 0:
+		_use_skill(k)
 		return
 	var code: int = event.unicode
 	if code < 32:
@@ -755,9 +767,46 @@ func _paint_passage() -> void:
 		_passage_box.modulate = Color.WHITE
 
 
+## A button per skill owned: its icon and key, greyed with the seconds left while it rests.
+func _build_skills() -> void:
+	for c in _skills.get_children():
+		c.queue_free()
+	var list: Array = trip.params["skills"]
+	for i in list.size():
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.tooltip_text = "%s (%s or Alt+%d)" % [list[i]["name"], SKILL_KEY_LABELS[i], i + 1]
+		b.add_theme_font_size_override("font_size", 10)
+		b.pressed.connect(_use_skill.bind(i))
+		_skills.add_child(b)
+	_paint_skills()
+
+
+func _use_skill(i: int) -> void:
+	var list: Array = trip.params["skills"]
+	if i >= list.size() or not fight:
+		return
+	if fight.use_skill(list[i], _now()):
+		Sfx.play("skill")
+		_paint_passage()
+		_paint_tension()
+	else:
+		Sfx.play("devNo")
+
+
+func _paint_skills() -> void:
+	var list: Array = trip.params["skills"]
+	for i in mini(list.size(), _skills.get_child_count()):
+		var b: Button = _skills.get_child(i)
+		var left := fight.rest_left(list[i]["id"], _now()) if fight else 0
+		b.text = "%s %s" % [list[i]["icon"], ("%ds" % ceili(left / 1000.0)) if left > 0 else SKILL_KEY_LABELS[i]]
+		b.disabled = left > 0
+
+
 func _paint_tension() -> void:
 	if not fight:
 		return
+	_paint_skills()
 	_tension.value = fight.tension
 	var hot := fight.tension >= 70
 	var fill: StyleBoxFlat = _tension.get_theme_stylebox("fill")
@@ -947,6 +996,11 @@ func _build_ui() -> void:
 	row.add_child(_tension)
 	_spares = _label("", 10, "b6b0dc")
 	row.add_child(_spares)
+	_skills = HBoxContainer.new()
+	_skills.add_theme_constant_override("separation", 2)
+	_skills.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_skills.alignment = BoxContainer.ALIGNMENT_END
+	row.add_child(_skills)
 	pv.add_child(row)
 	_passage_box.visible = false
 	_ui.add_child(_passage_box)

@@ -38,6 +38,10 @@ func _initialize() -> void:
 	if OS.get_environment("SPOT") != "":
 		save.data["spot"] = int(OS.get_environment("SPOT"))
 		save.data["stars"] = {"0": [0]}
+	# SKILLS=1 owns the Anchor and the Net, and uses the Anchor (key [) part way through.
+	var skills := OS.get_environment("SKILLS") != ""
+	if skills:
+		save.data["upgrades"] = {"anchor": 1, "net": 1}
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await wait(0.6)
@@ -76,6 +80,14 @@ func _initialize() -> void:
 		await wait(0.12)
 		if i == 30:
 			await shot("5_typing")
+		if skills and i == 40:
+			var e := InputEventKey.new()
+			e.pressed = true
+			e.physical_keycode = KEY_BRACKETLEFT
+			e.keycode = KEY_BRACKETLEFT
+			root.push_input(e)
+			await wait(0.3)
+			await shot("5b_skill")
 		if main.fight and not main.fight.fight.is_empty() and not FileAccess.file_exists(OUT + "6_fight.png"):
 			await shot("6_fight")
 	print("end: index=", main.fight.index if main.fight else -1, " len=", text.length(), " keys=", main.fight.keys if main.fight else -1, " errors=", main.fight.errors if main.fight else -1, " state=", main.state)

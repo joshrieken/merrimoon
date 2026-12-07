@@ -117,6 +117,11 @@ func type_char(ch: String, now: int) -> void:
 		_miss(now)
 
 
+## Milliseconds until a skill can be used again (0 when ready).
+func rest_left(id: String, now: int) -> int:
+	return maxi(0, int(_cooldowns.get(id, 0)) - now)
+
+
 ## A skill used (anchor, chum, net); false while it rests or the line is down.
 func use_skill(skill: Dictionary, now: int) -> bool:
 	_unlock_if_due(now)

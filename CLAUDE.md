@@ -32,7 +32,7 @@ Rules for this repo:
 - **Look at a frame**: `SHOT=/tmp/x.png /Applications/Godot.app/Contents/MacOS/Godot --path . --disable-vsync
   --always-on-top -s tools/screenshot.gd` (opens a window for a moment; headless draws nothing, and macOS skips
   drawing a hidden window, so frames come out stale without those flags). `tools/playthrough.gd` tunes the reel and plays a first
-  trip by itself and saves a frame at each stage (`OUT=/dir/`, `SPEED=4` to run it four times faster), on its own save.
+  trip by itself and saves a frame at each stage (`OUT=/dir/`, `SPEED=4` to run it four times faster, `SPOT=7` at another spot, `SKILLS=1` owning skills and using one), on its own save.
 - **Exports**: `export_presets.cfg` has Windows, macOS (universal, ad-hoc signed) and Web (no threads):
   `Godot --headless --path . --export-release macOS` (or Windows, Web) into `build/` (ignored by git and by
   Godot via `build/.gdignore`). Templates for 4.7.2 are installed on the Mac.
