@@ -93,3 +93,14 @@ func test_every_setting_comes_back_after_a_restart() -> void:
 	Settings.safe_colors = was["safe_colors"]
 	for bus: String in Settings.BUSES:
 		Settings._apply_volume(bus)
+
+
+func test_default_volume_puts_every_slider_back() -> void:
+	var was: Dictionary = Settings.volume.duplicate()
+	Settings.set_volume("Master", 10)
+	Settings.set_volume("Sfx", 0)
+	Settings.reset_volume()
+	assert_eq(Settings.volume, Settings.DEFAULT_VOLUME)
+	Settings.volume = was
+	for bus: String in Settings.BUSES:
+		Settings._apply_volume(bus)

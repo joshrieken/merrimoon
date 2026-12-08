@@ -27,6 +27,7 @@ var _colors: Button
 var _access: VBoxContainer
 var _access_btn: Button
 var _key_rows := {}
+var _volume_pips := {}
 ## The action waiting for its new key, and why the last one was turned down.
 var _capturing := ""
 var _refused := {}
@@ -114,6 +115,14 @@ func build(base: Theme) -> void:
 	_song = _button("", func() -> void: Music.next())
 	for bus: String in Settings.BUSES:
 		_pips({"Master": tr("Volume"), "Sfx": tr("Sounds"), "Ambience": tr("Around the lake")}.get(bus, bus), bus)
+	_button(
+		tr("Default volume"),
+		func() -> void:
+			Settings.reset_volume()
+			for bus: String in _volume_pips:
+				_volume_pips[bus].value = int(Settings.volume[bus] / 10)
+				_volume_pips[bus].queue_redraw()
+	)
 	_access_btn = _button(tr("Accessibility"), func() -> void: _show(_access))
 	_over = _button(tr("Start over"), _ask_start_over)
 	if OS.has_feature("pc"):
@@ -418,6 +427,7 @@ func _pips(text: String, bus: String) -> void:
 	)
 	p.focus_entered.connect(func() -> void: Sfx.play("blip"))
 	_box.add_child(p)
+	_volume_pips[bus] = p
 
 
 ## A volume as ten pips: left and right (or a click) set it.

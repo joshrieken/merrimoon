@@ -12,7 +12,9 @@ var path := "user://settings.cfg"
 const BUSES := ["Master", "Music", "Sfx", "Ambience"]
 const SENDS := {"Music": "Master", "Sfx": "Master", "Ambience": "Master", "Voice": "Sfx"}
 
-var volume := {"Master": 80, "Music": 70, "Sfx": 100, "Ambience": 100}
+## Where the volumes start, and where the menu's Default volume puts them back.
+const DEFAULT_VOLUME := {"Master": 80, "Music": 70, "Sfx": 100, "Ambience": 100}
+var volume := DEFAULT_VOLUME.duplicate()
 var fullscreen := false
 ## The music's own switch (the prototype's Music on/off).
 var music_on := true
@@ -93,6 +95,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func set_volume(bus: String, v: int) -> void:
 	volume[bus] = clampi(v, 0, 100)
 	_apply_volume(bus)
+	_write()
+
+
+func reset_volume() -> void:
+	volume = DEFAULT_VOLUME.duplicate()
+	for bus: String in BUSES:
+		_apply_volume(bus)
 	_write()
 
 
