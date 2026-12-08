@@ -33,8 +33,8 @@ const FLIGHTS := {
 	{
 		"place": "shuttle-leave",
 		"pitch": "shuttle-leave-pitch",
-		# (Slower, owner 2026-12-08: it lifts, holds in the air a moment, then goes.)
-		"fly": 4.2,
+		# (Owner, 2026-12-08: up at its own speed, a pause at the top of the climb, then it turns and goes.)
+		"fly": 3.2,
 		"delay": 0.45,
 		"stall": true,
 		"doors": [["leave-beam", 0.9], ["leave-hatch", 0.45], ["leave-ramp", 0.35]]
@@ -42,6 +42,8 @@ const FLIGHTS := {
 }
 ## The drop-off's quick landing (style.css .landing.quick): the flight in 7.35 s, the doors at 70% of their times.
 const QUICK_FLY := 8.4
+## Where the leaving flight tops its climb (shuttle-leave at 0.6723: x 178, y 10), before it turns.
+const APEX := 0.6723
 const QUICK_DOORS := 0.7
 
 var trail := Node2D.new()
@@ -153,16 +155,15 @@ func _pose() -> void:
 	var f := clampf((_t - float(_flight["delay"])) / _fly_len, 0.0, 1.0)
 	var hover := 0.0
 	if _flight.get("stall", false):
-		# Up off the pier a little (the first fifth), holding there a moment with a small bob, then away.
-		if f < 0.2:
-			hover = 0.0
-			f = 0.1 * smoothstep(0.0, 1.0, f / 0.2)
-		elif f < 0.42:
-			hover = sin((f - 0.2) / 0.22 * TAU) * 1.0
-			f = 0.1
+		# The climb at its own speed up to the top (APEX of the keyframes, just before it turns), a pause there
+		# with a small bob, then the turn and away to the ship.
+		if f < 0.53:
+			f = APEX * f / 0.53
+		elif f < 0.75:
+			hover = sin((f - 0.53) / 0.22 * TAU) * 1.0
+			f = APEX
 		else:
-			var g := (f - 0.42) / 0.58
-			f = 0.1 + 0.9 * g * g
+			f = APEX + (1.0 - APEX) * (f - 0.75) / 0.25
 	var place: String = _flight["place"]
 	var pitch: String = _flight["pitch"]
 	position = Vector2(Keyframes.value(place, "x", f), Keyframes.value(place, "y", f) + hover)
