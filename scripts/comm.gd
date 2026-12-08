@@ -193,6 +193,9 @@ func _show_caller() -> void:
 	_photo.laugh = "shut"
 	_prop.text = p.get("prop", "")
 	_who.text = tr("(It's Odile)") if first else tr("(Calling Odile...)")
+	# Its box just round the words, centered under the photo.
+	_who.size = Vector2(_who.get_minimum_size().x + 2.0, _who.size.y)
+	_who.position.x = 15.0 - roundf(_who.size.x / 2.0)
 	_pose_photo(_photo, p["pose"])
 	create_tween().tween_property(_caller, "modulate:a", 1.0, 0.8)
 
@@ -766,7 +769,8 @@ func _build() -> void:
 	who.position = Vector2(15 - 40, 32)
 	who.theme_type_variation = "CommWho"
 	# Its words a pixel lower than the font sets them, so they sit in the middle of the box.
-	var box := who.get_theme_stylebox("normal").duplicate() as StyleBox
+	# (From the theme itself: the label isn't in the tree yet, where asking it gives an empty box.)
+	var box := UiTheme.make().get_stylebox("normal", "CommWho").duplicate() as StyleBox
 	box.content_margin_top += 1.0
 	who.add_theme_stylebox_override("normal", box)
 	_caller.add_child(who)
