@@ -63,6 +63,10 @@ var _door_k := 1.0
 var _specks: Array = []
 var _frame := 0
 var _last := Vector2.INF
+## Where the last flight left it, off this flight's first frame: eased away over CARRY seconds so a new flight
+## starts from there, no jump (a drop-off's leave from wherever the parked bob had it).
+var _carry := Vector2.ZERO
+const CARRY := 0.6
 
 
 func _init() -> void:
@@ -97,13 +101,19 @@ func place_in(main: Node2D) -> void:
 
 
 func fly(kind: String, quick := false) -> void:
+	var was := position if visible and not _flight.is_empty() else Vector2.INF
 	_flight = FLIGHTS[kind]
 	_t = 0.0
+	_carry = Vector2.ZERO
 	_fly_len = QUICK_FLY if quick else float(_flight["fly"])
 	_door_k = QUICK_DOORS if quick else 1.0
 	_last = Vector2.INF
 	visible = true
 	_pose()
+	# (Only a small step, as a bob leaves it: a skip mid-flight still puts it straight on its new path.)
+	if was != Vector2.INF and was.distance_to(position) < 4.0:
+		_carry = was - position
+		_pose()
 	# Leaving: the ramp drawn in, the doors shutting, the lift-off (owner, 2026-12-08: heard, skipped or not).
 	if kind == "leave":
 		for c: Array in [[0.0, "ramp"], [0.3, "hatch"], [0.5, "shuttleOut"]]:
@@ -179,9 +189,15 @@ func _pose() -> void:
 			f = APEX
 		else:
 			f = APEX + (1.0 - APEX) * (f - 0.75) / 0.25
+	# Waiting to go (the leave's delay, the doors shutting): it keeps its parked bob rather than freezing (owner,
+	# 2026-12-08), back level as the flight starts.
+	var delay := float(_flight["delay"])
+	if _t < delay:
+		hover = -0.7 * sin(PI * _t / delay)
 	var place: String = _flight["place"]
 	var pitch: String = _flight["pitch"]
 	position = Vector2(Keyframes.value(place, "x", f), Keyframes.value(place, "y", f) + hover)
+	position += _carry * smoothstep(1.0, 0.0, minf(_t / CARRY, 1.0))
 	scale = Vector2(Keyframes.value(place, "sx", f), Keyframes.value(place, "sy", f))
 	modulate.a = Keyframes.value(place, "opacity", f)
 	var flip := Keyframes.value(pitch, "sx", f)
