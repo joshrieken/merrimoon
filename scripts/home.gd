@@ -947,49 +947,32 @@ func _build_ui() -> void:
 	_title.size = Vector2(320, 80)
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.visible = false
-	var title_font := FontFile.new()
-	title_font = load("res://fonts/pirata-one-latin-400-normal.woff2")
+	# The name in pixel lettering (art/src/title.aseprite, white: each pass below tints it).
+	var title_tex: Texture2D = load("res://art/title/title.png")
 	var sub_font: Font = load("res://fonts/jersey-10-latin-400-normal.woff2")
 	_title.draw.connect(
 		func() -> void:
-			var word := "Merrimoon"
 			var size := 34
-			var w := title_font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-			var x := 160.0 - w / 2.0
+			var w := float(title_tex.get_width())
+			var x := roundf(160.0 - w / 2.0)
+			var top := 25.0
 			# Lettering with depth, as the prototype's: a faint ghost below, then a 3-pixel purple extrusion.
-			_title.draw_string(
-				title_font, Vector2(x, 56), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(Palette.TITLE_GLOW, 0.12)
-			)
+			_title.draw_texture(title_tex, Vector2(x, top + 4), Color(Palette.TITLE_GLOW, 0.12))
 			for dy: int in [3, 2, 1]:
-				_title.draw_string(
-					title_font,
-					Vector2(x, 52 + dy),
-					word,
-					HORIZONTAL_ALIGNMENT_LEFT,
-					-1,
-					size,
-					Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW
-				)
-			_title.draw_string(title_font, Vector2(x, 52), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.INK)
-			# The band of moonlight: each letter lit gold as it passes, left to right (style.css title-shimmer).
+				_title.draw_texture(title_tex, Vector2(x, top + dy), Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW)
+			_title.draw_texture(title_tex, Vector2(x, top), Palette.INK)
+			# The band of moonlight: the letters lit gold as it passes, left to right (style.css title-shimmer), in
+			# three steps out from its middle, two pixels at a time.
 			if _shine >= 0.0:
 				var band := x - 20.0 + (w + 40.0) * ease(_shine, -2.0)
 				var fade := 1.0 if _shine < 0.9 else (1.0 - _shine) / 0.1
-				for i in word.length():
-					var cx := x + title_font.get_string_size(word.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-					var cw := title_font.get_string_size(word[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-					var k := clampf(1.0 - absf(cx + cw / 2.0 - band) / 16.0, 0.0, 1.0)
+				for cx in range(0, int(w), 2):
+					var k := ceilf(clampf(1.0 - absf(x + cx + 1.0 - band) / 16.0, 0.0, 1.0) * 3.0) / 3.0
 					if k > 0.0:
-						# A soft gold glow round the lit letter, then the letter itself warmed (the prototype's drop-shadow).
-						for g: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-							_title.draw_char(
-								title_font, Vector2(cx, 52) + g, word[i], size, Color(Palette.GOLD, 0.3 * k * fade)
-							)
-						_title.draw_char(
-							title_font,
-							Vector2(cx, 52),
-							word[i],
-							size,
+						_title.draw_texture_rect_region(
+							title_tex,
+							Rect2(x + cx, top, 2, title_tex.get_height()),
+							Rect2(cx, 0, 2, title_tex.get_height()),
 							Color(Palette.GOLD.lerp(Palette.CREAM, k), 0.85 * k * fade)
 						)
 			# The sparkles: a little four-point star growing, turning and gone in a second (style.css title-twinkle).

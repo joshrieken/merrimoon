@@ -1,8 +1,9 @@
 class_name SpotFeatures
 extends Node2D
 ## What a Stillglass spot adds to the lake (the prototype's scene.ex features, shown by `area`): the Reedbed's
-## reeds on the far shore and close by, a stem every 2 px with uneven tops, cattail heads on the tall near
-## ones, every third stem swaying (style.css `sway`: skewX -4deg over 6 s from its foot); at home, seven
+## reeds on the far shore and close by, stems 2 or 3 px apart with uneven tops (thicker at the foot when tall),
+## a blade leaning off some, cattail heads on the tall ones (a spike above, lit on the moon's side), every third
+## stem swaying (style.css `sway`: skewX -4deg over 6 s from its foot); at home, seven
 ## will-o'-wisps drifting low over the water, fading in and out (style.css `wisp`). Other spots add theirs here
 ## as the game opens them.
 
@@ -18,6 +19,7 @@ const REED_CLUMPS := [
 ]
 const C_REED := Palette.DEEP_NIGHT
 const C_HEAD := Palette.REED_HEAD
+const C_HEAD_LIT := Palette.WOOD
 ## Wisps: x, y (scene.ex @wisps), each its own period and head start (style.css .wisp.w1-w7).
 const WISPS := [
 	[228, 87, 9.0, 0.0],
@@ -36,11 +38,17 @@ var _stems: Array = []
 
 
 func _ready() -> void:
+	# Each stem: x, top, height, a blade's side (0 for none).
 	for c: Array in REED_CLUMPS:
+		var x: int = c[0]
 		for i in int(c[1]):
 			var h: int = c[3]
-			var top: int = c[2] - h + (i * 7) % 5 * (h / 6)
-			_stems.append([int(c[0]) + i * 2, top, int(c[2]) - top])
+			var top: int = c[2] - h + (i * 7) % 5 * (h / 6) + (h / 4 if (i * 3) % 4 == 0 else 0)
+			var blade := 0
+			if h >= 12 and i % 3 == 1:
+				blade = 1 if i % 2 == 1 else -1
+			_stems.append([x, top, int(c[2]) - top, blade])
+			x += 3 if (i * 5) % 3 == 0 else 2
 
 
 func _process(delta: float) -> void:
@@ -62,16 +70,26 @@ func _draw() -> void:
 		var top: int = s[1]
 		var h: int = s[2]
 		var sways := (n + 1) % 3 == 0
-		if not sways:
-			draw_rect(Rect2(x, top, 1, h), C_REED)
-		else:
-			# Skewed from the foot: each row shifts left by its height over the foot times tan(4deg).
-			for r in h:
-				var dx := -roundf(float(h - r) * 0.07 * lean)
-				draw_rect(Rect2(x + dx, top + r, 1, 1), C_REED)
+		var k := 0.07 * lean if sways else 0.0
+		# Row by row, skewed from the foot when it sways: each row shifts left by its height over the foot times
+		# tan(4deg). The bottom third of a tall stem is 2 px wide.
+		for r in h:
+			var dx := -roundf(float(h - r) * k)
+			var w := 2 if h > 20 and r > h * 2 / 3 else 1
+			draw_rect(Rect2(x + dx, top + r, w, 1), C_REED)
+		# A blade off the stem: from near the foot up half its height, leaning out a pixel every three rows.
+		var blade: int = s[3]
+		if blade != 0:
+			var foot := top + h
+			for r in range(2, h / 2):
+				var y := foot - r
+				var dx := -roundf(float(r) * k) + blade * (1 + r / 3)
+				draw_rect(Rect2(x + dx, y, 1, 1), C_REED)
 		if h > 14 and x % 3 == 0:
-			var hx := x - (roundf(float(h) * 0.07 * lean) if sways else 0.0)
+			var hx := x - roundf(float(h) * k)
+			draw_rect(Rect2(hx, top - 5, 1, 2), C_REED)
 			draw_rect(Rect2(hx, top - 3, 2, 4), C_HEAD)
+			draw_rect(Rect2(hx + 1, top - 3, 1, 2), C_HEAD_LIT)
 
 
 ## Each wisp out 14 px right and 6 up and back over its period, eased; its glow at 0 at the ends, 0.9 at a fifth
