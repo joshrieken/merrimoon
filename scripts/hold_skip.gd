@@ -72,7 +72,7 @@ static func draw_hint(canvas: CanvasItem, font: Font, held: float, fade := 1.0) 
 	var mid := r.end.y - 9.0
 	var right := r.end.x - 4.0
 	var text_x := right - 4.0 - w
-	var c := Vector2(text_x - 6.0, mid + 1.0)
+	var c := Vector2(text_x - 6.0, mid + 0.5)
 	var base := roundf(mid + (font.get_ascent(10) - font.get_descent(10)) / 2.0)
 	var a := fade * (1.0 if held >= 0.0 else 0.85)
 	canvas.draw_rect(Rect2(c.x - 7.0, mid - 6.0, right - (c.x - 7.0), 12.0), Color(Palette.LABEL_SHADOW, 0.35 * a))
