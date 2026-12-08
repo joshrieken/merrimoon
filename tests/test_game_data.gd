@@ -25,7 +25,7 @@ func test_every_spot_has_eight_passages() -> void:
 
 
 func test_odile_has_her_calls() -> void:
-	assert_eq(GameData.odile["home"]["hello"].size(), 10)
+	assert_eq(GameData.odile["home"]["hello"].size(), 11)
 	assert_true(GameData.odile["chart"].has("chart"))
 
 

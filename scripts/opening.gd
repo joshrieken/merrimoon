@@ -159,6 +159,9 @@ func _ready() -> void:
 	add_child(_hum)
 	main.angler.visible = false
 	main._layer["bucket"].visible = false
+	# The tackle box comes off the shuttle with the bucket (Travel.disembark), hidden till then.
+	main.home.tackle_out = true
+	main.home.tackle_node().visible = false
 	main.camera.position.y = FROM
 	_ark_at(0.0, FROM, 0.0, Vector2.ZERO, 0.0)
 	_seam = Node2D.new()
@@ -567,6 +570,8 @@ func _end_landing(natural: bool) -> void:
 		angler.facing_left = false
 		main._layer["bucket"].visible = true
 		main._layer["bucket"].position = Vector2.ZERO
+		main.home.tackle_node().visible = true
+		main.home.tackle_node().position = Vector2.ZERO
 		finished.emit()
 		queue_free.call_deferred()
 		return

@@ -103,8 +103,7 @@ var opening: Opening
 var home: Home
 var comm: Comm
 var _card: PatchCard
-## Whether the arrow over the picked shimmer may show (PatchMarker.pointed: before the first trip).
-var _hint: Control
+var _hint: Control  # (whether the arrow over the picked shimmer may show: PatchMarker.pointed)
 var _passage_box: PassageBox
 ## The trip's skill buttons, in key order ([ ] \\, or Alt+1/2/3).
 ## WPM, accuracy and fish so far (the prototype's trip hud).
@@ -239,6 +238,8 @@ func _ready() -> void:
 		if Settings.motion_ok():
 			state = State.TRAVEL
 			_hint.visible = false
+			home.tackle_out = true  # (it rides down with the bucket)
+			home.tackle_node().visible = false
 			var land := Travel.new(self, int(spot["id"]))
 			land.landing_only = true
 			land.finished.connect(_after_opening)
@@ -321,9 +322,9 @@ func _after_call(kind: String) -> void:
 		"hello":
 			Save.data["notes_seen"].append("hello")
 			Save.write()
-			# She hangs up: the title comes in, the music starts, the tackle box comes out of the cloak.
+			# She hangs up: the title comes in, the music starts.
 			Music.begin()
-			home.show_tackle(true)
+			home.show_tackle()
 			state = State.LOOK
 			home.show_call_button(Save.data.get("practiced", false))
 		"main":
@@ -653,8 +654,7 @@ func _process(delta: float) -> void:
 	# (Row r of the ark's picture shows at 200 - r: mirrored about the horizon at y 100.)
 	var ark: Sprite2D = _layer["ark"]
 	_ark_refl.visible = ark.visible
-	# (Its material is its own copy, made before the spot's day art was set: keep that in step, or by day it
-	# drew the whole picture faintly white.)
+	# (Its own copy of the material: keep its day art in step, or by day it drew the picture faintly white.)
 	var rm := _ark_refl.material as ShaderMaterial
 	rm.set_shader_parameter("day_tex", (ark.material as ShaderMaterial).get_shader_parameter("day_tex"))
 	_ark_refl.region_enabled = ark.region_enabled

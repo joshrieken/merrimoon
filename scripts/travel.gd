@@ -102,7 +102,6 @@ func _process(delta: float) -> void:
 			if l >= 0.0:
 				var g := minf(l / Opening.LANDING, 1.0)
 				disembark(main, g, l > 3.94 and l < 5.45)
-				_carry_tackle("tackle-carry", g)
 
 
 ## Up from their spot to the bucket (a dip to pick it up), on along the pier and up into the hatch (style.css board,
@@ -140,6 +139,11 @@ static func disembark(main: Node2D, g: float, walking: bool) -> void:
 	var bucket: Sprite2D = main._layer["bucket"]
 	bucket.visible = Keyframes.value("bucket-carry", "opacity", g) > 0.0
 	bucket.position = Vector2(Keyframes.value("bucket-carry", "x", g), Keyframes.value("bucket-carry", "y", g))
+	# The tackle box carried off with the bucket and set down beside it (owner, 2026-12-08: every landing).
+	if main.home.tackle_out:
+		var box: Node2D = main.home.tackle_node()
+		box.position = Vector2(Keyframes.value("tackle-carry", "x", g), Keyframes.value("tackle-carry", "y", g))
+		box.visible = Keyframes.value("tackle-carry", "opacity", g) > 0.0
 	# Carried until it's set down (the middle of the crouch), the hand on its handle.
 	angler.carrying = bucket.visible and angler.visible and g < 0.635
 	if g < 0.667:

@@ -56,6 +56,11 @@ var _ark_flash := -1.0
 var _moon_flash := -1.0
 var _lamp_flash := -1.0
 var _word := ""
+## The word on show is the tackle box's code (typed out, it unlocks the box) rather than a practice cast.
+var _word_code := false
+## The code (Odile gives it on her hello call), and when the locked box was last rattled.
+const TACKLE_CODE := "penny"
+var _rattle := -10.0
 var _word_at := 0
 var _word_pos := Vector2.ZERO
 var _word_left := 0.0
@@ -345,7 +350,21 @@ func poke(p: Vector2) -> void:
 	var angler: Angler = main.angler
 	var fig := Rect2(angler.position + Vector2(59, 74), Vector2(16, 34))
 	if tackle_out and TACKLE.grow(2).has_point(p):
-		_open_tackle()
+		# Locked until it's been opened with Odile's code (owner, 2026-12-08): it rattles; once she's given the
+		# code, the code floats over it to type.
+		if Save.data.get("tackle_open", false):
+			_open_tackle()
+		elif "hello" in Save.data["notes_seen"]:
+			_drop_word()
+			_word = TACKLE_CODE
+			_word_code = true
+			_word_at = 0
+			_word_left = 20.0
+			_word_pos = TACKLE.position + Vector2(TACKLE.size.x / 2.0 - 2.0, -4.0)
+			Sfx.play("blip")
+		else:
+			_rattle = _t
+			Sfx.play("pokeWood")
 	elif BUCKET.grow(3).has_point(p):
 		Sfx.play("pokeKnock")
 		_bit("peek", Vector2(53, 103), 1.5)
@@ -683,6 +702,10 @@ func _close_tackle() -> void:
 
 func _draw_tackle() -> void:
 	var off := Vector2.ZERO
+	# Rattled while locked: a quick shake side to side.
+	var since := _t - _rattle
+	if since < 0.4:
+		off.x = 1.0 if int(since / 0.05) % 2 == 0 else -1.0
 	if _tackle_anim >= 0.0:
 		# Out of the cloak and down onto the pier (style.css tackle-out).
 		var k := _tackle_anim / 1.7
@@ -776,6 +799,7 @@ func _drop_word() -> void:
 	_bit("word_out", _word_pos, 0.7)
 	_bits[-1]["word"] = _word
 	_word = ""
+	_word_code = false
 
 
 ## A letter typed while a word is on the water; true if it was taken.
@@ -795,6 +819,15 @@ func type_char(ch: String) -> bool:
 	_word_at += 1
 	Sfx.play("blip")
 	if _word_at < _word.length():
+		return true
+	if _word_code:
+		# The box unlocked: the code goes, the lid comes up.
+		_word_code = false
+		_word = ""
+		Save.data["tackle_open"] = true
+		Save.write()
+		Sfx.play("coin")
+		_open_tackle()
 		return true
 	_practiced += 1
 	_cast_to = _word_pos
@@ -1070,7 +1103,7 @@ func _draw_fx() -> void:
 			)
 			_fx.draw_string(font, Vector2(x + shake, y), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
 			x += font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		if _practiced < 2:
+		if _practiced < 2 and not _word_code:
 			var hint := tr("type to practice casting")
 			var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 			_fx.draw_string(

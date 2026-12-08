@@ -5,7 +5,7 @@ extends Node
 ## read falls back to the newest backup that does. Older versions are brought up to date by `migrations`, in
 ## order, each taking the save from its index + 1 to the next.
 
-const VERSION := 2
+const VERSION := 3
 const BACKUPS := 3
 ## The pace before any tuning (the tuning comes with the demo; PORT.md).
 const START_PACE := 30
@@ -30,6 +30,8 @@ static func fresh() -> Dictionary:
 		"shuttles": [],
 		# The Earshell's apps installed (Device.APPS ids).
 		"apps": [],
+		# The tackle box opened with Odile's code (it's locked until then).
+		"tackle_open": false,
 		"inventory": {},
 		"permits": [0],
 		"collection": [],
@@ -83,7 +85,7 @@ static func migrate(got: Dictionary) -> Dictionary:
 
 
 ## migrations[0] takes version 1 to 2, and so on.
-static var migrations: Array[Callable] = [_v1_to_v2]
+static var migrations: Array[Callable] = [_v1_to_v2, _v2_to_v3]
 
 
 ## Version 1 saves from before the opening and Odile's calls were ported: anyone who has fished has been to the
@@ -155,3 +157,10 @@ static func apply_tuning(save: Dictionary, result: Dictionary, kind := "key") ->
 	var was: Dictionary = save["pace"].get(kind, {})
 	var pace := int(result["pace"])
 	save["pace"][kind] = {"wpm": pace, "tuned": pace, "best": maxi(int(was.get("best", 0)), pace), "samples": []}
+
+
+## Version 2 saves from before the tackle box had a lock: whoever has heard Odile's hello (which now gives the
+## code) never heard the code, so their box is already open.
+static func _v2_to_v3(s: Dictionary) -> void:
+	if not s.has("tackle_open"):
+		s["tackle_open"] = "hello" in s.get("notes_seen", []) or s.get("tutorial_done", false)
