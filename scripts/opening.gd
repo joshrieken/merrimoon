@@ -140,7 +140,8 @@ func _ready() -> void:
 	_seam = Node2D.new()
 	_seam.draw.connect(_draw_seam)
 	main.add_child(_seam)
-	main.move_child(_seam, main._layer["stars"].get_index())
+	# Over the lake's sky layer, under its galaxy, which runs on unbroken from the space glow's band above it.
+	main.move_child(_seam, main._layer["galaxy"].get_index())
 	var base: Image = _space["base"].texture.get_image()
 	_seam_color = base.get_pixel(base.get_width() / 2, base.get_height() - 1)
 	Screen.follow(self, _fit_space)
