@@ -56,6 +56,12 @@ var _flights: Array = []
 var _sky: Node2D
 var _stars_up: Sprite2D
 var _galaxy_up: Sprite2D
+## The clouds drifting (owner, 2026-12-08): each cloud cut from the clouds layer (left, top, width, height) and
+## how many seconds it takes to move a pixel right; they come round again past the screen's edge.
+const CLOUDS := [[35, 19, 50, 12, 2.6], [152, 10, 36, 9, 1.9], [240, 16, 44, 11, 3.3]]
+var _clouds: Node2D
+var _cloud_t := 0.0
+var _cloud_steps := []
 var _sky_color := Palette.SHADOW
 var _water_color := Palette.SHADOW
 ## Drops thrown up at the bobber: the drops as a fish leaves the water, the splash (style.css drop, splash).
@@ -122,6 +128,16 @@ func _ready() -> void:
 		s.centered = false
 		add_child(s)
 		_layer[name] = s
+	# The clouds layer stays as the art; what's drawn is _clouds, the same pieces drifting, lit where they cross
+	# the moon (shaders/clouds.gdshader).
+	_layer["clouds"].visible = false
+	_clouds = Node2D.new()
+	var cm := ShaderMaterial.new()
+	cm.shader = preload("res://shaders/clouds.gdshader")
+	_clouds.material = cm
+	_clouds.draw.connect(_draw_clouds)
+	add_child(_clouds)
+	move_child(_clouds, _layer["clouds"].get_index() + 1)
 	_sky = Node2D.new()
 	_sky.draw.connect(_draw_sky)
 	add_child(_sky)
@@ -424,6 +440,31 @@ func _fit_screen() -> void:
 	_galaxy_up.region_rect = Rect2(r.position.x, 180.0 - gu, r.size.x, gu)
 	_galaxy_up.position = Vector2(r.position.x, -gu)
 	_sky.queue_redraw()
+	_clouds.queue_redraw()
+
+
+## The clouds move a whole pixel at a time, each at its own pace; redrawn only when one has moved.
+func _drift_clouds(delta: float) -> void:
+	_cloud_t += delta
+	var steps := CLOUDS.map(func(c: Array) -> int: return floori(_cloud_t / float(c[4])))
+	if steps != _cloud_steps:
+		_cloud_steps = steps
+		_clouds.queue_redraw()
+
+
+func _draw_clouds() -> void:
+	var tex: Texture2D = _layer["clouds"].texture
+	var r := Screen.rect()
+	for i in CLOUDS.size():
+		var c: Array = CLOUDS[i]
+		var w := float(c[2])
+		var step: int = _cloud_steps[i] if i < _cloud_steps.size() else 0
+		# Round the screen: off the right edge, back in from the left.
+		var left := r.position.x - w
+		var x := left + fposmod(float(c[0]) + step - left, r.size.x + w)
+		_clouds.draw_texture_rect_region(
+			tex, Rect2(x, float(c[1]), w, float(c[3])), Rect2(float(c[0]), float(c[1]), w, float(c[3]))
+		)
 
 
 ## The sky over the picture on a taller screen and the water under it (a phone held upright), the layers' edges
@@ -523,6 +564,7 @@ func open_tuning() -> void:
 
 
 func _process(delta: float) -> void:
+	_drift_clouds(delta)
 	_t += delta
 	_clock += delta * 1000.0
 	# A phone's keyboard up while the passage or the tuning takes typing.
