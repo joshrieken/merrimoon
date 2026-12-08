@@ -6,6 +6,12 @@ shader_type canvas_item;
 
 uniform float sun : hint_range(0.0, 1.0) = 1.0;
 uniform vec4 shade : source_color = vec4(0.07, 0.06, 0.16, 1.0);
+// The node's modulate (in fragment(), COLOR already holds the texture's pixel times it).
+varying vec4 tint;
+
+void vertex() {
+	tint = COLOR;
+}
 
 
 void fragment() {
@@ -24,5 +30,5 @@ void fragment() {
 	float lit = clamp((edge - across) / 0.12, 0.0, 1.0);
 	lit = floor(lit * 3.0 + 0.999) / 3.0;
 	vec3 dark = c.rgb * shade.rgb * 2.2;
-	COLOR = vec4(mix(dark, c.rgb, lit), c.a) * COLOR;
+	COLOR = vec4(mix(dark, c.rgb, lit), c.a) * tint;
 }
