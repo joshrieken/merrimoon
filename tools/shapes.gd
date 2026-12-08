@@ -2,7 +2,8 @@ extends SceneTree
 ## The screens that aren't on a trip, one frame each, for tools/shapes.sh: the lake, the shop, the bag, the
 ## log, the map, the menu and its Accessibility page, Odile's call, the Earshell, a busy trip report and the
 ## shuttle on its way to another spot. OUT=/dir/ is where the frames go; on its own save.
-## Run by tools/shapes.sh (with MERRIMOON_DEVICE and a --resolution), or by hand with the quiet flags.
+## SPEED=4 runs it four times faster (tools/shapes.sh does). Run by tools/shapes.sh (with MERRIMOON_DEVICE and
+## a --resolution), or by hand with the quiet flags.
 @warning_ignore_start("untyped_declaration", "inferred_declaration", "unsafe_method_access", "unsafe_property_access")
 
 var out_dir := OS.get_environment("OUT") if OS.has_environment("OUT") else "user://shapes/"
@@ -13,12 +14,25 @@ func shot(tag: String) -> void:
 	root.get_texture().get_image().save_png(out_dir + tag + ".png")
 
 
+## Game seconds: with SPEED=4 everything (tweens, timers, the waits here) runs four times faster.
 func wait(s: float) -> void:
-	await create_timer(s, true, false, true).timeout
+	await create_timer(s, true, false, false).timeout
+
+
+## Until the report has finished (its buttons come on last; its count-up runs in real time, whatever SPEED says).
+func report_done(main) -> void:
+	var end := Time.get_ticks_msec() + 10000
+	while Time.get_ticks_msec() < end:
+		var btns: Array = main._report.find_children("*", "Button", true, false)
+		if not btns.is_empty() and btns.all(func(b) -> bool: return not b.disabled):
+			break
+		await create_timer(0.1, true, false, true).timeout
+	await wait(0.6)
 
 
 func _initialize() -> void:
 	create_timer(120, true, false, true).timeout.connect(quit)
+	Engine.time_scale = float(OS.get_environment("SPEED")) if OS.has_environment("SPEED") else 1.0
 	await process_frame
 	# Its own settings file: a run never changes the owner's (volumes, keys, colors).
 	root.get_node("Settings").path = "user://tool_settings.cfg"
@@ -110,7 +124,7 @@ func _initialize() -> void:
 	}
 	main.state = 11
 	main._report.show_score(score)
-	await wait(5.0)
+	await report_done(main)
 	await shot("f_report")
 	# The fullest report: two notes from Odile, the demo's end, a bucket of six.
 	score["odile"] = [
@@ -123,7 +137,7 @@ func _initialize() -> void:
 	for f in score["haul"]:
 		score["catch_list"].append({"name": f, "lb": 0.4, "rarity": "common"})
 	main._report.show_score(score)
-	await wait(5.0)
+	await report_done(main)
 	await shot("f_report_full")
 	main._close_report()
 	await wait(0.5)

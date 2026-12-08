@@ -3,6 +3,8 @@
 # tuning, the card, Odile's note, typing with the phone keyboard up, the report) and tools/shapes.gd (the lake,
 # the pages, the map, the menu, the call, a busy report). Quiet windows, off the screen. Takes a few minutes.
 #   tools/shapes.sh [out dir] [device keys...]     default out: /tmp/merrimoon-shapes, every device
+#   PARTS=shapes (or playthrough) runs only that half. Test what the change can break: a text or one-screen
+#   change wants one or two devices and one part, not the whole sweep.
 # Needs Python 3 with Pillow for the sheets.
 set -e
 cd "$(dirname "$0")/.."
@@ -19,10 +21,14 @@ QUIET=(--path . --audio-driver Dummy --position 9000,9000 --disable-vsync)
 	fi
 	echo "== $key (${w}x${h})"
 	mkdir -p "$OUT/$key"
-	MERRIMOON_DEVICE=$key OUT="$OUT/$key/" SPEED=4 "$GODOT" "${QUIET[@]}" --resolution "${w}x${h}" \
-		-s tools/playthrough.gd >"$OUT/$key/playthrough.log" 2>&1 || echo "   playthrough failed: $OUT/$key/playthrough.log"
-	MERRIMOON_DEVICE=$key OUT="$OUT/$key/" "$GODOT" "${QUIET[@]}" --resolution "${w}x${h}" \
-		-s tools/shapes.gd >"$OUT/$key/shapes.log" 2>&1 || echo "   shapes failed: $OUT/$key/shapes.log"
+	if [ "${PARTS:-all}" != shapes ]; then
+		MERRIMOON_DEVICE=$key OUT="$OUT/$key/" SPEED=4 "$GODOT" "${QUIET[@]}" --resolution "${w}x${h}" \
+			-s tools/playthrough.gd >"$OUT/$key/playthrough.log" 2>&1 || echo "   playthrough failed: $OUT/$key/playthrough.log"
+	fi
+	if [ "${PARTS:-all}" != playthrough ]; then
+		MERRIMOON_DEVICE=$key OUT="$OUT/$key/" SPEED=4 "$GODOT" "${QUIET[@]}" --resolution "${w}x${h}" \
+			-s tools/shapes.gd >"$OUT/$key/shapes.log" 2>&1 || echo "   shapes failed: $OUT/$key/shapes.log"
+	fi
 	grep -h "SCRIPT ERROR" -A1 "$OUT/$key/"*.log | head -4 || true
 done
 python3 -I tools/shapes_sheet.py "$OUT"

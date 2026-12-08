@@ -16,8 +16,9 @@ Rules for this repo:
   Never assume the view is 320x180, and fit before scrolling. To see other devices: in a debug build F3 cycles the window
   through `DeviceSim`'s phones, tablets and the Steam Deck (notch, corners, home bar drawn, safe area applied), F4
   keeps a pretend phone keyboard up (it comes up by itself while typing); `tools/shapes.sh [out] [keys]` shoots every
-  screen at every device into contact sheets (`<out>/sheets`, a few minutes, quiet windows). Run it after any
-  layout change. Pixel art
+  screen at every device into contact sheets (`<out>/sheets`, a few minutes, quiet windows). Test only what a
+  change can break: name the devices that show the risk (`desktop` is the shortest, `iphone` portrait) and
+  `PARTS=shapes` or `PARTS=playthrough` for one half; the whole sweep after a layout-wide change. Pixel art
   only, on a 16 px grid (8 px for UI; PROCESS.md "The pixel grid"), the palette and moon energy in STORY.md. Text is VT323 throughout (`UiTheme.font()`, ligatures off; the owner picked it over
   Pixelify Sans, unreadable at 320x180), at 10 or 11. Fonts are in `fonts/` (OFL, licenses beside them).
 - **How it's built** (PORT.md "how the game is built", 2026-12-07): one scene per screen, the `Palette` names
