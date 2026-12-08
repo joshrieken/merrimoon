@@ -14,7 +14,8 @@ uniform bool wrap = false;
 uniform bool mirror = false;
 // Or, left of its edge, a stretch of it repeated (art pixels tile_from to tile_to): the pier running on to the shore.
 uniform vec2 tile = vec2(0.0);
-// The day's light (DayNight.LIGHTS): the day art's colors times `grade`, plus `grade_add`.
+// The day's light (DayNight.LIGHTS): the day art's colors times `grade`, plus `grade_add` (only as much as a color
+// has light: the darks stay dark, owner 2026-12-08: the morning lifted space's black to plum).
 uniform vec3 grade = vec3(1.0);
 uniform vec3 grade_add = vec3(0.0);
 uniform bool twinkle = false;
@@ -51,7 +52,7 @@ void fragment() {
 		float low = clamp((floor(world.y) + 20.0) / 200.0, 0.0, 1.0);
 		float w = day >= 1.0 ? 1.0 : smoothstep(0.0, 1.0, clamp((day - (1.0 - low) * 0.5) / 0.5, 0.0, 1.0));
 		vec4 d = texture(day_tex, wrap ? fract(uv) : uv);
-		d.rgb = clamp(d.rgb * grade + grade_add, 0.0, 1.0);
+		d.rgb = clamp(d.rgb * grade + grade_add * clamp(dot(d.rgb, vec3(0.299, 0.587, 0.114)) * 4.0, 0.0, 1.0), 0.0, 1.0);
 		// (Weighted by each side's alpha, so an empty pixel on one side doesn't darken the other as it fades.)
 		float a = mix(c.a, d.a, w);
 		vec3 rgb = (c.rgb * c.a * (1.0 - w) + d.rgb * d.a * w) / max(a, 0.0001);

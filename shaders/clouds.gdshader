@@ -32,7 +32,7 @@ void fragment() {
 	vec4 c = lit_day ? texture(day_tex, UV) : texture(TEXTURE, UV);
 	bool ring = c.a > 0.0 && (lit_day ? abs(c.r * 255.0 - 250.0) < 0.5 : abs(c.b * 255.0 - 70.0) < 0.5);
 	if (lit_day) {
-		c.rgb = clamp(c.rgb * grade + grade_add, 0.0, 1.0);
+		c.rgb = clamp(c.rgb * grade + grade_add * clamp(dot(c.rgb, vec3(0.299, 0.587, 0.114)) * 4.0, 0.0, 1.0), 0.0, 1.0);
 	}
 	if (distance(px + 0.5, moon) < moon_r + 0.5) {
 		if (ring) {

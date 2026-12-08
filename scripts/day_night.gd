@@ -160,10 +160,12 @@ func _process(delta: float) -> void:
 
 ## A day color in the day's light now (as the shaders grade the day art).
 func graded(c: Color) -> Color:
+	# (The lift only as much as the color has light, as the shaders: the darks stay dark.)
+	var lit := clampf(c.get_luminance() * 4.0, 0.0, 1.0)
 	return Color(
-		clampf(c.r * grade.x + add.x, 0.0, 1.0),
-		clampf(c.g * grade.y + add.y, 0.0, 1.0),
-		clampf(c.b * grade.z + add.z, 0.0, 1.0),
+		clampf(c.r * grade.x + add.x * lit, 0.0, 1.0),
+		clampf(c.g * grade.y + add.y * lit, 0.0, 1.0),
+		clampf(c.b * grade.z + add.z * lit, 0.0, 1.0),
 		c.a
 	)
 
