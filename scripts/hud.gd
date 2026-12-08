@@ -104,6 +104,9 @@ var here := "home":
 var _ui: Control
 var _purse: Control
 var _dock: HBoxContainer
+## The menu without a key (owner, 2026-12-08: "a way to access the menu other than Esc"): a small button in the top
+## right corner; pressing it is pressing Esc (the pause action), so it does what Esc does wherever you are.
+var _menu_button := Button.new()
 var _tiles := {}
 var _shown_gold := 0.0
 var _gold_from := 0
@@ -159,6 +162,19 @@ func _ready() -> void:
 		b.draw.connect(_draw_tile.bind(b, id))
 		_dock.add_child(b)
 		_tiles[id] = b
+	_menu_button.custom_minimum_size = Vector2(16, 15)
+	_menu_button.size = Vector2(16, 15)
+	_menu_button.focus_mode = Control.FOCUS_NONE
+	_menu_button.tooltip_text = tr("Menu")
+	_menu_button.pressed.connect(
+		func() -> void:
+			var esc := InputEventAction.new()
+			esc.action = "pause"
+			esc.pressed = true
+			Input.parse_input_event(esc)
+	)
+	_menu_button.draw.connect(_draw_menu_button)
+	_ui.add_child(_menu_button)
 	_shown_gold = int(Save.data["gold"])
 	_gold_to = int(_shown_gold)
 	_shown_xp = int(Save.data["xp"])
@@ -198,6 +214,7 @@ func _place_dock() -> void:
 	# (Clear of a phone's notch and home bar: the safe area.)
 	_purse.position = Screen.safe.position + Vector2(4, 3)
 	_dock.position = Vector2(round(Screen.safe.get_center().x - _dock.size.x / 2.0), Screen.safe.end.y - 25)
+	_menu_button.position = Vector2(Screen.safe.end.x - 20, Screen.safe.position.y + 3)
 
 
 func _tile_open(id: String) -> bool:
@@ -306,6 +323,14 @@ func _count_xp(delta: float) -> void:
 		if k >= 1.0:
 			_xp_t = -1.0
 			_shown_xp = _xp_to
+
+
+## Three short lines on the button's face, centered on it (rows 1 to h-4), sunk a pixel while pressed.
+func _draw_menu_button() -> void:
+	var b := _menu_button
+	var mid := roundf((1.0 + b.size.y - 4.0) / 2.0) + (1.0 if b.button_pressed or b.is_pressed() else 0.0)
+	for dy: float in [-2.0, 0.0, 2.0]:
+		b.draw_rect(Rect2(roundf(b.size.x / 2.0) - 4.0, mid + dy, 8, 1), GOLD if b.is_hovered() else DIM)
 
 
 func _draw_tile(b: Button, id: String) -> void:
