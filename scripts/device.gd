@@ -64,10 +64,21 @@ func _init() -> void:
 	var top := HBoxContainer.new()
 	top.alignment = BoxContainer.ALIGNMENT_END
 	var close_btn := Button.new()
-	close_btn.text = "x"
 	close_btn.tooltip_text = tr("Put away")
-	close_btn.add_theme_font_size_override("font_size", 10)
+	close_btn.custom_minimum_size = Vector2(15, 15)
 	close_btn.pressed.connect(self.close)
+	# A drawn X (a lowercase letter sat low, set by the capitals' height): 5 by 5, centered on the button's whole
+	# inside (rows 1 to h-2, as Hud's menu button: an icon reads centered there), sunk a pixel while pressed.
+	close_btn.draw.connect(
+		func() -> void:
+			var sink := 1.0 if close_btn.is_pressed() else 0.0
+			var c := Vector2(
+				roundf(close_btn.size.x / 2.0) - 3.0, roundf((1.0 + close_btn.size.y - 2.0) / 2.0) - 2.0 + sink
+			)
+			for i in 5:
+				close_btn.draw_rect(Rect2(c + Vector2(i, i), Vector2.ONE), INK)
+				close_btn.draw_rect(Rect2(c + Vector2(4 - i, i), Vector2.ONE), INK)
+	)
 	top.add_child(close_btn)
 	v.add_child(top)
 	var screen := PanelContainer.new()
