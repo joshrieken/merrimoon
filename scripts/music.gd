@@ -43,6 +43,9 @@ var _fading := false
 var _wanted := false
 var _now_id := "the-ark"
 var _t := 0.0
+## While the time of day turns (DayNight), the song runs a little fast with the lake's time-lapse (owner,
+## 2026-12-08: a gentle lift, 1.25 was too much).
+const HURRY := 1.12
 var _pitch_to := 1.0
 
 
@@ -61,6 +64,8 @@ func _ready() -> void:
 	_rest.one_shot = true
 	_rest.timeout.connect(_next)
 	add_child(_rest)
+	DayNight.turning.connect(func(_d: bool) -> void: _pitch_to = HURRY)
+	DayNight.turned.connect(func(_d: bool) -> void: _pitch_to = 1.0)
 
 
 ## What the trip adds: 0 nothing, 1 a fish on, 2 the line tight too.

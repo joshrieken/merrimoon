@@ -4,9 +4,9 @@ extends Node
 ## minute). An autoload.
 ##
 ## `k` is what's shown: 0 night, 1 day. It moves over TURN seconds when the time changes while playing (time
-## sped up: the light sweeps up from the horizon, the night or day sounds pause and come back as the other, the
-## lake runs LAPSE times as fast), and jumps when the game starts. Each material that `follow`s it gets it as its
-## shader parameter `day` (shaders/day_night.gdshader), paused or not. (A global shader parameter never reached
+## sped up: the light sweeps up from the horizon, the night or day sounds pause and come back as the other,
+## the lake runs LAPSE times as fast, the music a little fast), and jumps when the game starts. Each material
+## that `follow`s it gets it as its shader parameter `day` (shaders/day_night.gdshader), paused or not. (A global shader parameter never reached
 ## the shaders on the Compatibility renderer.) The opening comes down into whichever it is (owner,
 ## 2026-12-08: no turn there, and no changing it until the view has come down: `locked`). The clock's own
 ## changes (Auto) wait for a calm moment: not during a trip, the tuning, a call or the opening (`calm`, set by
