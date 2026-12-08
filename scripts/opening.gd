@@ -36,6 +36,7 @@ const ARK_LIGHT := Vector2(88, 54)
 # The shuttle's frame: art at twice size with its origin at (18, 38); the ship turns about its middle.
 const C_TEXT := Palette.INK
 const ARK_SHADER := preload("res://shaders/ark.gdshader")
+const DAY_NIGHT := preload("res://shaders/day_night.gdshader")
 ## Coming out of the dark: from black to a silhouette over SILHOUETTE s after the stars, then the sunlight
 ## sweeping across it over SUNRISE s.
 const SILHOUETTE := 4.0
@@ -62,7 +63,8 @@ var _begin: Button
 var _far_up: Sprite2D
 ## Over the lake sky's top rows while the view comes down: the space's own dark fading into it, so no edge shows.
 var _seam: Node2D
-var _seam_color := Color.BLACK
+## The bottom of space by night and by day, which the seam blends into the lake's sky.
+var _seam_colors: Array[Color] = [Color.BLACK, Color.BLACK]
 var _launch: Button
 var _cone: Node2D
 var _cone_k := 0.0
@@ -81,16 +83,27 @@ func _init(main_node: Node2D) -> void:
 
 func _ready() -> void:
 	_big = minf(ARK_PX, floorf(minf(0.8 * 320.0 / ARK_BB.size.x, 0.4 * 180.0 / ARK_BB.size.y)))
-	# Space, above the lake: the dark, the far stars, the galaxy's glow (the lake's own stars are main's layer).
-	for n: String in ["base", "far", "glow"]:
+	# Space, above the lake: the dark, the far stars, the galaxy's glow (the lake's own stars are main's layer),
+	# and by day the dusk overhead (the prototype's light theme): the dark deepening into the day sky all the way
+	# down, with high wisps of cloud lit pink and the evening star.
+	for n: String in ["base", "far", "glow", "dusk"]:
 		var s := Sprite2D.new()
-		s.texture = load("res://art/opening/space_%s.png" % n)
+		s.texture = load("res://art/opening/space_%s.png" % ("dusk_day" if n == "dusk" else n))
 		s.centered = false
 		s.position = Vector2(0, FROM)
-		if n != "base":
+		if n == "base":
+			var m := ShaderMaterial.new()
+			m.shader = DAY_NIGHT
+			m.set_shader_parameter("day_tex", load("res://art/opening/space_base_day.png"))
+			DayNight.follow(m)
+			s.material = m
+		elif n != "dusk":
 			s.modulate.a = 0.0
 		add_child(s)
 		_space[n] = s
+	DayNight.shown.connect(_on_day_shown)
+	DayNight.locked = true
+	_on_day_shown(DayNight.k)
 	main.move_child(self, 0)
 	# The big ark, drawn over the space and the lake's sky: its space look fading into the night's.
 	_trail = Node2D.new()
@@ -142,8 +155,19 @@ func _ready() -> void:
 	main.add_child(_seam)
 	# Over the lake's sky layer, under its galaxy, which runs on unbroken from the space glow's band above it.
 	main.move_child(_seam, main._layer["galaxy"].get_index())
-	var base: Image = _space["base"].texture.get_image()
-	_seam_color = base.get_pixel(base.get_width() / 2, base.get_height() - 1)
+	for look: int in 2:
+		var base: Image = (
+			(
+				(
+					(_space["base"].material as ShaderMaterial).get_shader_parameter("day_tex") as Texture2D
+					if look
+					else _space["base"].texture
+				)
+				as Texture2D
+			)
+			. get_image()
+		)
+		_seam_colors[look] = base.get_pixel(base.get_width() / 2, base.get_height() - 1)
 	Screen.follow(self, _fit_space)
 	main._sky.modulate.a = 0.0
 	# Start fresh: a moment of the dark first, then it fades in slowly (owner, 2026-12-08). It takes no press or
@@ -165,12 +189,30 @@ func _begin_ready() -> void:
 
 ## Space past the picture (a wide or tall screen): the dark's edge colors carried on sideways and up, the far
 ## stars repeated, the glow's clear edges carried on (as main's lake layers until the art is drawn wider).
+## The dusk overhead shows as much as it's day, and the Milky Way is fainter in the lit sky (as the lake's own).
+func _on_day_shown(k: float) -> void:
+	_space["dusk"].modulate.a = k
+	_space["glow"].self_modulate.a = 1.0 - 0.45 * k
+	if is_instance_valid(_seam):
+		_seam.queue_redraw()
+
+
+func _exit_tree() -> void:
+	DayNight.locked = false
+
+
 func _fit_space() -> void:
 	var r := Screen.rect()
 	var top := minf(0.0, r.position.y)
 	for n: String in _space:
 		var s: Sprite2D = _space[n]
 		s.region_enabled = true
+		if n == "dusk":
+			# The wisps repeat sideways (one runs off each edge), never up into the dark.
+			s.region_rect = Rect2(r.position.x, 0, r.size.x, -FROM)
+			s.position = Vector2(r.position.x, FROM)
+			s.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+			continue
 		if n == "far":
 			# The far stars repeat sideways and, over a taller screen, mirror upward (a child, so it fades with them).
 			s.region_rect = Rect2(r.position.x, 0, r.size.x, -FROM)
@@ -351,14 +393,13 @@ func _look(k: float) -> void:
 
 func _draw_seam() -> void:
 	var r := Screen.rect()
-	var clear := Color(_seam_color, 0.0)
-	# Further down into a pale day sky, which has more to blend.
-	var depth := 90.0 if DayNight.day else 40.0
+	var color := _seam_colors[0].lerp(_seam_colors[1], DayNight.k)
+	var clear := Color(color, 0.0)
 	_seam.draw_polygon(
 		PackedVector2Array(
-			[Vector2(r.position.x, 0), Vector2(r.end.x, 0), Vector2(r.end.x, depth), Vector2(r.position.x, depth)]
+			[Vector2(r.position.x, 0), Vector2(r.end.x, 0), Vector2(r.end.x, 40), Vector2(r.position.x, 40)]
 		),
-		PackedColorArray([_seam_color, _seam_color, clear, clear])
+		PackedColorArray([color, color, clear, clear])
 	)
 
 
@@ -370,6 +411,7 @@ func _end_space(skipped: bool) -> void:
 		_space[n].modulate.a = 1.0
 	main._layer["stars"].modulate.a = 1.0
 	main._sky.modulate.a = 1.0
+	DayNight.locked = false
 	# The blend of space into the lake's sky stays all the way down, then clears once the view has settled.
 	var seam := _seam
 	if skipped:

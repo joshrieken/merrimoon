@@ -8,9 +8,9 @@ extends Node
 ## music runs a little fast), and jumps when the game starts. Each material that `follow`s it gets it as its
 ## shader parameter `day` (shaders/day_night.gdshader), paused or not. (A global shader parameter never reached
 ## the shaders on the Compatibility renderer.) The opening comes down into whichever it is (owner,
-## 2026-12-08: no turn there). The clock's own changes (Auto) wait for a calm moment: not
-## during a trip, the tuning, a call or the opening (`calm`, set by main); a change chosen in the menu happens
-## at once.
+## 2026-12-08: no turn there, and no changing it until the view has come down: `locked`). The clock's own
+## changes (Auto) wait for a calm moment: not during a trip, the tuning, a call or the opening (`calm`, set by
+## main); a change chosen in the menu happens at once.
 
 signal turning(to_day: bool)
 signal turned(day: bool)
@@ -25,6 +25,9 @@ var _check := 0.0
 ## Whether now is a good moment for the clock to turn the time (main sets it); until it is, it checks every few
 ## seconds.
 var calm: Callable = func() -> bool: return true
+## Set while the opening comes down from space (owner, 2026-12-08): the menu's Time of day is dimmed until the
+## view has settled on the lake.
+var locked := false
 var _waiting := false
 var _materials: Array[WeakRef] = []
 

@@ -558,6 +558,9 @@ func _label_full() -> void:
 	_time.text = (
 		tr("Time of day     %s") % {"auto": tr("Auto"), "day": tr("Day"), "night": tr("Night")}[Settings.time_of_day]
 	)
+	# Dimmed while the opening comes down from space (DayNight.locked), like Next song with the music off.
+	_time.disabled = DayNight.locked
+	_time.focus_mode = Control.FOCUS_NONE if DayNight.locked else Control.FOCUS_ALL
 	_label_pointer()
 
 
