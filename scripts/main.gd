@@ -542,9 +542,8 @@ func _fade(x0: float, x1: float, from: float, to: float, col: Color) -> void:
 	)
 
 
-## The median color of a row of a back (Rec. 601 brightness).
-## The back with its two edge columns smoothed (each row's median of the 8 columns beside it): on a screen wider
-## than the picture those columns are carried on sideways, and a speck in one would stretch into a line.
+## Edge columns smoothed (a row's median of the 8 solid pixels beside it, empty if most are clear: carried on sideways
+## on a wide screen, a speck, or a rope's hidden color under clear pixels, would stretch into a line).
 static func _edge_safe(tex: Texture2D) -> Texture2D:
 	var img := tex.get_image()
 	if img.is_compressed():
@@ -554,9 +553,10 @@ static func _edge_safe(tex: Texture2D) -> Texture2D:
 		for side: int in [0, w - 8]:
 			var cols: Array[Color] = []
 			for x in range(side, side + 8):
-				cols.append(img.get_pixel(x, y))
+				if img.get_pixel(x, y).a > 0.5:
+					cols.append(img.get_pixel(x, y))
 			cols.sort_custom(func(a: Color, b: Color) -> bool: return a.get_luminance() < b.get_luminance())
-			img.set_pixel(0 if side == 0 else w - 1, y, cols[4])
+			img.set_pixel(0 if side == 0 else w - 1, y, cols[cols.size() / 2] if cols.size() > 4 else Color(0, 0, 0, 0))
 	return ImageTexture.create_from_image(img)
 
 
