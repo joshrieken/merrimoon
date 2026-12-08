@@ -30,7 +30,7 @@ var landing_only := false
 ## How long the ark takes to glide in, and the landing's pace against the opening's: quick between spots, the
 ## opening's own (and a slower glide) when the game starts (owner, 2026-12-08).
 var _ark_in := ARK_MOVE
-var _hint := Control.new()
+var _hint := HoldSkip.new()
 ## When the shuttle drops (after the alarm, starting the game), and the ark's bay light while it warns.
 const ALARM := 2.0
 var _land_at := 0.0
@@ -57,9 +57,8 @@ func _ready() -> void:
 				_shuttle.queue_free()
 				queue_free()
 	)
-	# Faint in the corner as the opening's (owner, 2026-12-08: it can be skipped): Space, Enter or a click.
-	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.draw.connect(_draw_hint)
+	# Held to skip, as the opening (owner, 2026-12-08): the pickup on to the arrival, the arrival to its end.
+	_hint.skipped.connect(_skip)
 	main._ui.add_child(_hint)
 	_light.draw.connect(_draw_light)
 	main.add_child(_light)
@@ -223,38 +222,19 @@ func _finish() -> void:
 	finished.emit()
 
 
-func _input(event: InputEvent) -> void:
+func _skip() -> void:
 	if phase == "done":
 		return
-	var press := false
-	if event is InputEventKey:
-		press = Settings.is_skip_key(event)
-	elif event is InputEventMouseButton or event is InputEventJoypadButton:
-		press = event.pressed
-	if not press:
-		return
-	get_viewport().set_input_as_handled()
 	Sfx.cut()
 	if phase == "pickup":
 		_arrive()
+		# (Held again to skip the arrival too.)
+		_hint.queue_free()
+		_hint = HoldSkip.new()
+		_hint.skipped.connect(_skip)
+		main._ui.add_child(_hint)
 	else:
 		_finish()
-
-
-func _draw_hint() -> void:
-	var font: Font = main._theme.default_font
-	var label := tr("Space to skip")
-	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-	var r := Screen.rect()
-	_hint.draw_string(
-		font,
-		Vector2(r.end.x - 3.0 - w, r.end.y - 3.0),
-		label,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		8,
-		Color(Palette.FRAME_DIM, 0.45)
-	)
 
 
 ## The alarm's shudder (side to side, from 0.9 s into it) and the jolt as the shuttle lets go (Opening._ark_step).
