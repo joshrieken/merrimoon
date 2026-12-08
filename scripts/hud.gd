@@ -217,7 +217,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	for id: String in _fresh:
 		_tiles[id].queue_redraw()
-	for id: String in _fresh.keys():
+	for id: String in _fresh.keys() if not _fresh.is_empty() else []:
 		if _t - _fresh[id] > 0.6 + 2.4 * 4:
 			_fresh.erase(id)
 			_tiles[id].queue_redraw()

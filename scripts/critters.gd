@@ -12,6 +12,9 @@ const HUES := {
 }
 const LANTERN := Vector2(91, 99)
 
+## A fly's glow: the four pixels round it.
+const AROUND: Array[Vector2] = [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]
+
 var _flies: Array = []
 var _moths: Array = []
 var _t := 0.0
@@ -87,7 +90,7 @@ func _draw() -> void:
 		var c: Array = HUES[f["hue"]]
 		var glow: Color = c[1]
 		glow.a *= a
-		for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+		for d: Vector2 in AROUND:
 			draw_rect(Rect2(p + d, Vector2.ONE), glow)
 		draw_rect(Rect2(p, Vector2.ONE), Color(c[0], a))
 	for m: Dictionary in _moths:

@@ -71,6 +71,8 @@ var slip_ms := -1
 var tick_left := 0.0
 
 var _layer := {}
+## The lake layers with their edges smoothed (`_edge_safe`), by file.
+static var _safe_cache := {}
 var _t := 0.0
 var _theme: Theme
 var _ui: Control
@@ -365,8 +367,14 @@ func _dress_spot() -> void:
 	for name: String in LAYERS:
 		var path := "res://art/stillglass/%s.png" % name
 		var own := "res://art/stillglass/%s_%d.png" % [name, id]
-		var tex: Texture2D = load(own if ResourceLoader.exists(own) else path)
-		_layer[name].texture = tex if name in AS_DRAWN or name == "stars" else _edge_safe(tex)
+		var file := own if ResourceLoader.exists(own) else path
+		if name in AS_DRAWN or name == "stars":
+			_layer[name].texture = load(file)
+			continue
+		# Smoothing the edges reads every row of the image: once a file, kept for the next spot or trip.
+		if not _safe_cache.has(file):
+			_safe_cache[file] = _edge_safe(load(file))
+		_layer[name].texture = _safe_cache[file]
 	_sky_color = _row_color(_layer["sky"].texture, 0)
 	_water_color = _row_color(_layer["water"].texture, 179)
 	_sky.queue_redraw()
