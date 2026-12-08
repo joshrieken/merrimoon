@@ -266,11 +266,18 @@ func _show(page: VBoxContainer) -> void:
 func open() -> void:
 	_leave.visible = in_trip
 	_tune.visible = can_tune
-	# Once there's something to lose (the prototype's brand_new?), and not mid-trip.
+	# Once there's something to lose or replay (the prototype's brand_new?; the opening counts, owner 2026-12-08),
+	# and not mid-trip.
 	var d: Dictionary = Save.data
 	_over.visible = (
 		not in_trip
-		and (Hud.stage() > 0 or d["tutorial_done"] or not d["pace"].is_empty() or not d["notes_seen"].is_empty())
+		and (
+			d.get("opened", false)
+			or Hud.stage() > 0
+			or d["tutorial_done"]
+			or not d["pace"].is_empty()
+			or not d["notes_seen"].is_empty()
+		)
 	)
 	_label_full()
 	_label_music()
