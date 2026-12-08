@@ -552,8 +552,11 @@ func _end_landing(natural: bool) -> void:
 	angler.carrying = false
 	angler.crouch = 0.0
 	if not natural:
-		# Skipped: the shuttle goes now, the angler and the bucket are in their places, the music starts.
-		_shuttle.stop()
+		# Skipped: the angler and the bucket are in their places, the music starts, and the shuttle draws its ramp in,
+		# shuts its doors and flies back up (owner, 2026-12-08), gone once it's away.
+		_shuttle.fly("leave")
+		var ship := _shuttle
+		_shuttle.flown.connect(ship.queue_free)
 		_light_mode = ""
 		main._layer["ark"].offset = Vector2.ZERO
 		_cues.clear()

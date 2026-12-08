@@ -197,7 +197,9 @@ func _arrive() -> void:
 
 
 ## Set down: the shuttle flies back up on its own while the angler goes on to their spot.
-func _finish() -> void:
+## (`skipped`: the angler is already standing at their spot, not walking off the shuttle; owner, 2026-12-08. Either
+## way the shuttle draws its ramp in, shuts its doors and flies back up.)
+func _finish(skipped := false) -> void:
 	phase = "done"
 	_hint.queue_free()
 	_light.queue_free()
@@ -211,7 +213,11 @@ func _finish() -> void:
 	angler.carrying = false
 	angler.crouch = 0.0
 	angler.position.y = 0.0
-	if not angler.walking:
+	if skipped:
+		angler.walking = false
+		angler.position.x = Angler.HOME_X
+		angler.facing_left = false
+	elif not angler.walking:
 		angler.walk_to(Angler.HOME_X)
 	main._layer["bucket"].visible = true
 	main._layer["bucket"].position = Vector2.ZERO
@@ -234,7 +240,7 @@ func _skip() -> void:
 		_hint.skipped.connect(_skip)
 		main._ui.add_child(_hint)
 	else:
-		_finish()
+		_finish(true)
 
 
 ## The alarm's shudder (side to side, from 0.9 s into it) and the jolt as the shuttle lets go (Opening._ark_step).
