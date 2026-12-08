@@ -98,6 +98,10 @@ func fly(kind: String, quick := false) -> void:
 	_last = Vector2.INF
 	visible = true
 	_pose()
+	# Leaving: the ramp drawn in, the doors shutting, the lift-off (owner, 2026-12-08: heard, skipped or not).
+	if kind == "leave":
+		for c: Array in [[0.0, "ramp"], [0.3, "hatch"], [0.5, "shuttleOut"]]:
+			get_tree().create_timer(c[0]).timeout.connect(Sfx.play.bind(c[1]))
 
 
 func _notification(what: int) -> void:
