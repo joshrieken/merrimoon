@@ -171,14 +171,15 @@ func _arrive() -> void:
 	var hum := AudioStreamPlayer.new()
 	hum.stream = load("res://audio/sfx/spaceHum.ogg")
 	hum.stream.loop = true
-	hum.bus = "Ambience"
-	hum.volume_db = -40.0
+	# (On Sfx at full: under the lake's sounds and the music, the Ambience bus at half went unheard.)
+	hum.bus = "Sfx"
+	hum.volume_db = -30.0
 	add_child(hum)
 	hum.play()
 	var tw := create_tween()
-	tw.tween_property(hum, "volume_db", linear_to_db(0.5), _ark_in * 0.6)
-	tw.tween_interval(_ark_in * 0.4)
-	tw.tween_property(hum, "volume_db", -40.0, 1.6)
+	tw.tween_property(hum, "volume_db", 0.0, _ark_in * 0.5)
+	tw.tween_interval(_ark_in * 0.5 + 1.2)
+	tw.tween_property(hum, "volume_db", -40.0, 2.0)
 	tw.tween_callback(hum.queue_free)
 	if landing_only:
 		_land_at = _ark_in + ALARM
