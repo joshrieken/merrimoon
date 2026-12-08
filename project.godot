@@ -29,6 +29,7 @@ Announce="*res://scripts/announce.gd"
 Screen="*res://scripts/screen.gd"
 Ink="*res://scripts/ink.gd"
 Cursors="*res://scripts/cursors.gd"
+Crt="*res://scripts/crt.gd"
 
 [display]
 

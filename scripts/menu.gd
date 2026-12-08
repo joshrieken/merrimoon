@@ -25,6 +25,7 @@ var _motion: Button
 var _pull: Button
 var _colors: Button
 var _pointer: Button
+var _crt: Button
 var _access: VBoxContainer
 var _access_btn: Button
 var _key_rows := {}
@@ -107,6 +108,12 @@ func build(base: Theme) -> void:
 		"",
 		func() -> void:
 			Settings.set_fullscreen(not Settings.fullscreen)
+			_label_full()
+	)
+	_crt = _button(
+		"",
+		func() -> void:
+			Settings.next_crt()
 			_label_full()
 	)
 	_music = _button(
@@ -464,6 +471,7 @@ func _label_music() -> void:
 
 func _label_full() -> void:
 	_full.text = tr("Fullscreen      %s") % (tr("On") if Settings.fullscreen else tr("Off"))
+	_crt.text = tr("CRT filter      %s") % {"off": tr("Off"), "soft": tr("Soft"), "strong": tr("Strong")}[Settings.crt]
 
 
 func _button(text: String, on_press: Callable, box: VBoxContainer = null) -> Button:
