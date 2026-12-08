@@ -71,3 +71,18 @@ static func sort_fish(names: Array) -> Array:
 			return false
 	)
 	return out
+
+
+## Buys a shuttle look (`id`): "" if bought, else why not ("unknown", "owned", "poor").
+static func buy_shuttle(save: Dictionary, id: String) -> String:
+	var looks := GameData.shuttles.filter(func(l: Dictionary) -> bool: return l["id"] == id)
+	if looks.is_empty() or not looks[0]["unlock"].has("cost"):
+		return "unknown"
+	if id in save["shuttles"]:
+		return "owned"
+	var cost := int(looks[0]["unlock"]["cost"])
+	if cost > int(save["gold"]):
+		return "poor"
+	save["gold"] = int(save["gold"]) - cost
+	save["shuttles"].append(id)
+	return ""

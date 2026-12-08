@@ -557,3 +557,14 @@ static func demo_mastered(stars: Dictionary) -> bool:
 ## How many spots there are to fish in this build (Choose location waits for a second, owner 2026-12-08).
 static func open_spots(save: Dictionary) -> int:
 	return GameData.spots.filter(func(sp: Dictionary) -> bool: return in_build(sp) and is_open(save, sp)).size()
+
+
+## Whether a shuttle look can be flown: the first from the start, some once a level is reached, the rest once
+## bought (save's shuttles).
+static func shuttle_open(save: Dictionary, look: Dictionary) -> bool:
+	var u: Dictionary = look["unlock"]
+	if u.has("start"):
+		return true
+	if u.has("level"):
+		return int(save["level"]) >= int(u["level"])
+	return look["id"] in save.get("shuttles", [])

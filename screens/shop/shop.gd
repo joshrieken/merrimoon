@@ -31,6 +31,11 @@ func build() -> void:
 	)
 	for u: Dictionary in GameData.upgrades.filter(func(x: Dictionary) -> bool: return x["kind"] == "skill"):
 		body.add_child(_slot(u))
+	rule()
+	# The shuttle's looks (owner, 2026-12-08): some come with levels, some are bought; fly any that's open.
+	heading(tr("Shuttle"))
+	for look: Dictionary in GameData.shuttles:
+		body.add_child(_look_row(look))
 	# Every row's Buy (or Maxed) the same width, so the descriptions wrap the same whatever the prices.
 	even_widths(_right)
 	_right.clear()
@@ -89,6 +94,70 @@ func _slot(u: Dictionary) -> Control:
 		row.add_child(owned)
 		_right.append(owned)
 	if u["id"] == _bought:
+		_bought = ""
+		bump.call_deferred(row)
+	return row
+
+
+## A shuttle look: its picture, its name and a line about it, then Flying, Fly, Buy with its price, or the level
+## it comes with.
+func _look_row(look: Dictionary) -> Control:
+	var id: String = look["id"]
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	var pic := TextureRect.new()
+	var path := "res://art/shuttle/shuttle_thumb_%s.png" % id
+	if ResourceLoader.exists(path):
+		pic.texture = load(path)
+	pic.custom_minimum_size = Vector2(24, 16)
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(pic)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(label(look["name"], 11, INK))
+	col.add_child(label(look["desc"], 10, DIM))
+	row.add_child(col)
+	var right: Control
+	var flying: bool = Save.data.get("shuttle", "patchwork") == id
+	var unlock: Dictionary = look["unlock"]
+	if flying:
+		right = label(tr("Flying"), 10, GOOD)
+	elif Rules.shuttle_open(Save.data, look):
+		var fly := Button.new()
+		fly.text = tr("Fly")
+		fly.pressed.connect(
+			func() -> void:
+				Sfx.play("click")
+				Save.data["shuttle"] = id
+				Save.write()
+				refresh()
+		)
+		right = fly
+	elif unlock.has("cost"):
+		var cost := int(unlock["cost"])
+		var buy := Button.new()
+		buy.text = "Buy · " + Fmt.coins(cost)
+		buy.disabled = int(Save.data["gold"]) < cost
+		buy.add_theme_color_override("font_color", GOLD)
+		buy.pressed.connect(
+			func() -> void:
+				if Purse.buy_shuttle(Save.data, id) == "":
+					Save.data["shuttle"] = id
+					Save.write()
+					_bought = id
+					refresh()
+		)
+		right = buy
+	else:
+		right = label(tr("Level %d") % int(unlock["level"]), 10, DIM)
+	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if right is Label:
+		(right as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	row.add_child(right)
+	_right.append(right)
+	if id == _bought:
 		_bought = ""
 		bump.call_deferred(row)
 	return row

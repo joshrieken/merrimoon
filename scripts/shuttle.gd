@@ -120,7 +120,10 @@ func stop() -> void:
 
 func _layer(name: String, parent: Node2D, at: Vector2) -> Sprite2D:
 	var s := Sprite2D.new()
-	s.texture = load("res://art/opening/shuttle_%s.png" % name)
+	# The look flown (Save's shuttle), where it has its own art for this part; else the shuttle's own.
+	var look: String = Save.data.get("shuttle", "patchwork")
+	var own := "res://art/opening/shuttle_%s_%s.png" % [name, look]
+	s.texture = load(own if ResourceLoader.exists(own) else "res://art/opening/shuttle_%s.png" % name)
 	s.centered = false
 	s.offset = Vector2(-9, -19)
 	s.position = at

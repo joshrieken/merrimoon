@@ -5,6 +5,8 @@ extends Node
 var fish: Dictionary = {}
 var spots: Array = []
 var upgrades: Array = []
+## The shuttle's looks (owner, 2026-12-08): [{id, name, desc, unlock: {start | level | cost}}].
+var shuttles: Array = []
 var constants: Dictionary = {}
 var odile: Dictionary = {}
 var home: Dictionary = {}
@@ -17,6 +19,7 @@ func _init() -> void:
 	fish = Icons.swap_all(_load("fish"))
 	spots = Icons.swap_all(_load("spots"))
 	upgrades = Icons.swap_all(_load("upgrades"))
+	shuttles = _load("shuttles")
 	constants = _load("constants")
 	odile = Icons.swap_all(_load("odile"))
 	home = Icons.swap_all(_load("home"))

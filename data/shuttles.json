@@ -1,0 +1,50 @@
+[
+ {
+  "id": "patchwork",
+  "name": "Patchwork",
+  "desc": "The ark's own shuttle, patched more than once.",
+  "unlock": {
+   "start": true
+  }
+ },
+ {
+  "id": "dawn",
+  "name": "Dawn Skiff",
+  "desc": "Cream and peach, with a warm glow in the portholes.",
+  "unlock": {
+   "level": 3
+  }
+ },
+ {
+  "id": "reef",
+  "name": "Reef Runner",
+  "desc": "Teal and coral, striped along the fin.",
+  "unlock": {
+   "level": 6
+  }
+ },
+ {
+  "id": "heron",
+  "name": "Night Heron",
+  "desc": "Dark navy picked out in thin gold.",
+  "unlock": {
+   "cost": 400
+  }
+ },
+ {
+  "id": "lantern",
+  "name": "Brass Lantern",
+  "desc": "Brass plates and an amber glow.",
+  "unlock": {
+   "cost": 750
+  }
+ },
+ {
+  "id": "minnow",
+  "name": "Minnow",
+  "desc": "A smaller, rounder hull, with a tail fin.",
+  "unlock": {
+   "cost": 1200
+  }
+ }
+]

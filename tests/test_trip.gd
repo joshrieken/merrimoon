@@ -256,3 +256,20 @@ func test_the_first_star_at_the_demos_last_spot_says_the_demo_ends_there() -> vo
 	var score := t.finish(save, report)
 	assert_eq(score["opened"], "", "nothing opens past the demo")
 	assert_true(score["demo_end"])
+
+
+func test_shuttle_looks_open_at_the_start_with_levels_or_bought() -> void:
+	var save := Save.fresh()
+	var look := func(id: String) -> Dictionary:
+		return GameData.shuttles.filter(func(l: Dictionary) -> bool: return l["id"] == id)[0]
+	assert_true(Rules.shuttle_open(save, look.call("patchwork")))
+	assert_false(Rules.shuttle_open(save, look.call("dawn")))
+	save["level"] = 3
+	assert_true(Rules.shuttle_open(save, look.call("dawn")))
+	assert_false(Rules.shuttle_open(save, look.call("heron")))
+	assert_eq(Purse.buy_shuttle(save, "heron"), "poor")
+	save["gold"] = 500
+	assert_eq(Purse.buy_shuttle(save, "heron"), "")
+	assert_eq(int(save["gold"]), 100)
+	assert_true(Rules.shuttle_open(save, look.call("heron")))
+	assert_eq(Purse.buy_shuttle(save, "heron"), "owned")

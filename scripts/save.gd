@@ -25,6 +25,9 @@ static func fresh() -> Dictionary:
 		"level": 1,
 		"xp": 0,
 		"upgrades": {},
+		# The shuttle look flown, and the looks bought (those that come with a level are open once it's reached).
+		"shuttle": "patchwork",
+		"shuttles": [],
 		"inventory": {},
 		"permits": [0],
 		"collection": [],
