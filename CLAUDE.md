@@ -51,7 +51,9 @@ Rules for this repo:
   trip by itself and saves a frame at each stage (`OUT=/dir/`, `SPEED=4` to run it four times faster, `SPOT=7` at another spot, `SKILLS=1` owning skills and using one), on its own save.
 - **Exports**: `export_presets.cfg` has Windows, macOS (universal, ad-hoc signed) and Web (no threads):
   `Godot --headless --path . --export-release macOS` (or Windows, Web) into `build/` (ignored by git and by
-  Godot via `build/.gdignore`). Templates for 4.7.2 are installed on the Mac.
+  Godot via `build/.gdignore`). Templates for 4.7.2 are installed on the Mac. A playtest build: `tools/build.sh` (macOS and Windows zips named by `application/config/version` in
+  `project.godot`; bump it first). Playtesters send what the pause menu's "Copy a bug report" copies (`BugReport`:
+  version, device, screen, save and settings summary, the log's end, the home folder as ~).
 - **The screen** (for now one scene, `scripts/main.gd`): on a first launch the opening (`Opening`: space, Begin,
   the ark leading the view down, Launch shuttle, the landing; hold any key to skip; its keyframes are the
   prototype's, in `data/opening.json` via `Keyframes`; the save's `opened` says it has played), Odile's hello call (`Comm`: the ring, the answer, her big hello, the panel of lines; her face is `OdileFace`), home between trips (`Home`: the title, the tackle box, pokes, practice casts, Call Odile, the Earshell `Device`), the frame (`Hud`: the purse and the dock, unlocked over the first trips), the pages over the lake (`ScreenWindow` in `screens/`: `Shop`, `Bag`, `Logbook`; money moves through `Purse`), Go fishing (`SpotMap` in `screens/map/`: the spots one at a time, Cast here; the save's `spot` is where you fish; `Rules.in_build` keeps the demo to the first two path spots), going to another spot (`Travel`: the shuttle picks the angler up, the ark glides off and back, the quick drop-off; the ship and its trail are `Shuttle`, shared with the opening), the lake layers (each spot's own water as `back_<id>`, its features in `SpotFeatures`, fireflies and moths in `Critters`), the tuning (`Tuning`, before the first trip: half a

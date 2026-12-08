@@ -61,12 +61,31 @@ func build(base: Theme) -> void:
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 0)
 	_panel.add_child(_box)
+	# The title row: Paused, then the version and a bug report to copy (in the row, so the menu is no taller).
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 6)
+	_box.add_child(top)
 	var title := Label.new()
 	title.text = "Paused"
 	title.add_theme_color_override("font_color", UiTheme.GOLD)
 	title.add_theme_font_size_override("font_size", 11)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_box.add_child(title)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+	var ver := UiBits.label("v" + BugReport.version(), 10, Palette.DIM)
+	top.add_child(ver)
+	var report := Button.new()
+	report.text = tr("Copy a bug report")
+	report.theme_type_variation = "MenuItem"
+	report.add_theme_color_override("font_color", Palette.DIM)
+	report.focus_entered.connect(func() -> void: Sfx.play("blip"))
+	report.pressed.connect(
+		func() -> void:
+			Sfx.play("click")
+			DisplayServer.clipboard_set(BugReport.text())
+			report.text = tr("Copied")
+			get_tree().create_timer(2.0, true).timeout.connect(func() -> void: report.text = tr("Copy a bug report"))
+	)
+	top.add_child(report)
 	_button(tr("Resume"), close)
 	_leave = _button(
 		tr("Leave this trip"),

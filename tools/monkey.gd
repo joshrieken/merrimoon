@@ -3,7 +3,9 @@ extends SceneTree
 ## and clicks anywhere, for SECS real seconds (default 60) at three times speed, then a summary of the states
 ## reached and the longest stay in each. FRESH=1 starts from a new save (the opening, the call, the tuning);
 ## otherwise a few trips in. SEED=n repeats a run; OUT=/dir/ saves the last frame. Quiet window flags as
-## tools/playthrough.gd; Quit and Start over are switched off, and settings go to their own file.
+## tools/playthrough.gd; Quit and Start over are switched off, and settings go to their own file. MENUS=1 leans on
+## Esc, arrows and Enter (the menu, its pages, the map, the dock) more than typing. Every 30 s it prints the
+## objects and nodes alive and the memory in use, so a leak shows as a number that keeps climbing.
 @warning_ignore_start("untyped_declaration", "inferred_declaration", "unsafe_method_access", "unsafe_property_access")
 
 var main
@@ -12,12 +14,15 @@ var stays := {}
 var reached := {}
 var _state := -1
 var _since := 0.0
+var _menus := false
+var _next_count := 0
 
 
 func _initialize() -> void:
 	var secs := float(OS.get_environment("SECS")) if OS.has_environment("SECS") else 60.0
 	rng.seed = int(OS.get_environment("SEED")) if OS.has_environment("SEED") else randi()
 	print("MONKEY seed ", rng.seed)
+	_menus = OS.get_environment("MENUS") == "1"
 	await process_frame
 	# Its own settings file: a run never changes the owner's (volumes, keys, colors).
 	root.get_node("Settings").path = "user://tool_settings.cfg"
@@ -46,6 +51,18 @@ func _initialize() -> void:
 	while Time.get_ticks_msec() < end:
 		_poke()
 		_watch()
+		if Time.get_ticks_msec() >= _next_count:
+			_next_count = Time.get_ticks_msec() + 30000
+			print(
+				(
+					"MONKEY alive objects %d nodes %d memory %.1f MB"
+					% [
+						Performance.get_monitor(Performance.OBJECT_COUNT),
+						Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+						Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+					]
+				)
+			)
 		await create_timer(rng.randf_range(0.03, 0.12), true, false, true).timeout
 	Engine.time_scale = 1.0
 	_watch()
@@ -83,6 +100,9 @@ func _key(code: Key, uni := 0) -> void:
 
 func _poke() -> void:
 	var r := rng.randf()
+	if _menus:
+		# Fewer letters; the rest spread over Enter, Esc, arrows and clicks.
+		r = 0.55 + r * 0.45 if r > 0.15 else r
 	if r < 0.55:
 		# Mostly the letter wanted next, sometimes a wrong one.
 		var want := ""
@@ -97,9 +117,9 @@ func _poke() -> void:
 		_key(KEY_A, want.unicode_at(0))
 	elif r < 0.65:
 		_key(KEY_ENTER)
-	elif r < 0.69:
+	elif r < (0.72 if _menus else 0.69):
 		_key(KEY_ESCAPE)
-	elif r < 0.76:
+	elif r < (0.86 if _menus else 0.76):
 		_key([KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN][rng.randi_range(0, 3)])
 	else:
 		var win := Vector2(root.size)
