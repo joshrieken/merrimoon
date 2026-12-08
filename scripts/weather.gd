@@ -24,7 +24,11 @@ var _check := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# The game starts in whatever the weather is (no easing in at launch); tools always start clear.
-	if not Settings.scripted:
+	if Settings.weather != "auto":
+		kind = Settings.weather
+		_next = kind
+		k = 1.0 if kind != "clear" else 0.0
+	elif not Settings.scripted:
 		kind = _roll()
 		_next = kind
 		k = 1.0 if kind != "clear" else 0.0
@@ -54,7 +58,10 @@ func set_weather(to: String, at_once := false) -> void:
 
 func _process(delta: float) -> void:
 	_wait -= delta
-	if _wait <= 0.0:
+	# A kind chosen in the menu stays; Auto turns on its own.
+	if Settings.weather != "auto":
+		_next = Settings.weather
+	elif _wait <= 0.0:
 		_check += delta
 		if _check >= 3.0:
 			_check = 0.0

@@ -32,6 +32,8 @@ var _crt: Button
 var _time: Button
 ## The Time of day page's choices, by setting.
 var _time_btns := {}
+var _weather: Button
+var _weather_btns := {}
 var _access: VBoxContainer
 var _access_btn: Button
 ## The pages after the first, and the first page's row that opens each (focused again on the way back).
@@ -115,6 +117,19 @@ func build(base: Theme) -> void:
 			times
 		)
 	_back(times)
+	# Weather, the same way (owner, 2026-12-08): Auto or one kind kept.
+	var skies := _page(tr("Weather"))
+	_weather = _button("", func() -> void: _show(skies), _box)
+	_opener[skies] = _weather
+	for w: String in Settings.WEATHERS:
+		_weather_btns[w] = _button(
+			"",
+			func() -> void:
+				Settings.weather = w
+				_show(_box),
+			skies
+		)
+	_back(skies)
 	var sound := _page(tr("Sound"))
 	var display := _page(tr("Display"))
 	_access = _page(tr("Accessibility"))
@@ -566,10 +581,24 @@ func _label_full() -> void:
 	for t: String in _time_btns:
 		(_time_btns[t] as Button).text = ("> " if t == Settings.time_of_day else "  ") + _time_name(t)
 	_time.text = tr("Time of day     %s") % _time_name(Settings.time_of_day)
+	for w: String in _weather_btns:
+		(_weather_btns[w] as Button).text = ("> " if w == Settings.weather else "  ") + _weather_name(w)
+	_weather.text = tr("Weather         %s") % _weather_name(Settings.weather)
 	# Dimmed while the opening comes down from space (DayNight.locked), like Next song with the music off.
 	_time.disabled = DayNight.locked
 	_time.focus_mode = Control.FOCUS_NONE if DayNight.locked else Control.FOCUS_ALL
 	_label_pointer()
+
+
+func _weather_name(w: String) -> String:
+	return {
+		"auto": tr("Auto"),
+		"clear": tr("Clear"),
+		"rain": tr("Rain"),
+		"fog": tr("Fog"),
+		"storm": tr("Storm"),
+		"snow": tr("Snow")
+	}[w]
 
 
 func _time_name(t: String) -> String:

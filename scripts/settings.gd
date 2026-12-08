@@ -35,6 +35,9 @@ var crt := "soft"
 ## Day or night (docs/PORT.md; owner, 2026-12-08): "auto" follows the local clock (DayNight), or one chosen.
 const TIMES := ["auto", "morning", "day", "evening", "night"]
 var time_of_day := "auto"
+## The weather (owner, 2026-12-08: a choice): "auto" (Weather's own changes) or one kind to keep.
+const WEATHERS := ["auto", "clear", "rain", "fog", "storm", "snow"]
+var weather := "auto"
 ## Motion: "auto" follows the device's reduce-motion setting, "full" or "reduced" choose (the prototype's
 ## prefers-reduced-motion). Reduced keeps fades but drops big movement: the opening and the shuttle trips, the
 ## report's count, the fish riding the line, idle moves, leaps, shakes, pops.
@@ -125,6 +128,9 @@ func _ready() -> void:
 		time_of_day = str(cfg.get_value("display", "time_of_day", "auto"))
 		if not time_of_day in TIMES:
 			time_of_day = "auto"
+		weather = str(cfg.get_value("display", "weather", "auto"))
+		if not weather in WEATHERS:
+			weather = "auto"
 	for a: String in KEYS:
 		_bind(a)
 	for bus: String in BUSES:
@@ -163,6 +169,7 @@ func reset_all() -> void:
 	pointer_size = "medium"
 	crt = "soft"
 	time_of_day = "auto"
+	weather = "auto"
 	motion = "auto"
 	pull = 100
 	safe_colors = false
@@ -330,6 +337,7 @@ func _write() -> void:
 	cfg.set_value("display", "pointer_size", pointer_size)
 	cfg.set_value("display", "crt", crt)
 	cfg.set_value("display", "time_of_day", time_of_day)
+	cfg.set_value("display", "weather", weather)
 	cfg.set_value("play", "pull", pull)
 	cfg.set_value("display", "safe_colors", safe_colors)
 	for a: String in KEYS:
