@@ -23,7 +23,8 @@ const SPEEDS := {
 	"fast": [1, 0.008, 0.1, 0.045],
 	"fastest": [2, 0.008, 0.055, 0.022],
 }
-const PANEL_X := 72
+## Right of the angler on the pier, so their reactions to her show (owner, 2026-12-08).
+const PANEL_X := 112
 const PANEL_W := 176
 const TEXT_X := 36
 ## The lines' rows sit a pixel closer than VT323's own spacing, as the prototype's panel.
