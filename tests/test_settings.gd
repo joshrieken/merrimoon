@@ -141,10 +141,9 @@ func test_all_settings_to_default() -> void:
 
 
 func test_short_key_names() -> void:
-	var s: Script = load("res://scripts/settings.gd")
-	assert_eq(s.call("short_key_name", "Kp Multiply"), "Num *")
-	assert_eq(s.call("short_key_name", "Kp 7"), "Num 7")
-	assert_eq(s.call("short_key_name", "LaunchMail"), "Mail")
-	assert_eq(s.call("short_key_name", "VolumeDown"), "Vol -")
-	assert_eq(s.call("short_key_name", "Escape"), "Esc")
-	assert_eq(s.call("short_key_name", "F5"), "F5")
+	assert_eq(Settings.short_key_name("Kp Multiply"), "Num *")
+	assert_eq(Settings.short_key_name("Kp 7"), "Num 7")
+	assert_eq(Settings.short_key_name("LaunchMail"), "Mail")
+	assert_eq(Settings.short_key_name("VolumeDown"), "Vol -")
+	assert_eq(Settings.short_key_name("Escape"), "Esc")
+	assert_eq(Settings.short_key_name("F5"), "F5")
