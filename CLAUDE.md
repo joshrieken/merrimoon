@@ -8,7 +8,7 @@ The web prototype and the future online server live in `../typecast` (Phoenix; i
 `DEVELOPING.md` hold what the prototype taught). Port from it; don't add features there.
 
 Rules for this repo:
-- **The look**: 320x180 viewport, integer scaling, nearest filtering, pixel snapping (`project.godot`). Any screen
+- **The look**: 320x180 viewport, integer scaling, nearest filtering (`project.godot`). Sprites and drawing are not snapped to whole art pixels (2026-12-07), so motion glides a screen pixel at a time; controls are (`gui_snap_controls_to_pixels`), so anything that floats or slides slowly sits in a Node2D holder that moves (the opening's buttons, Odile's emote, the catch label); never `round()` a bob or drift. Any screen
   shape, no black bars (stretch aspect expand; PORT.md "Every screen shape"): `Screen.frame` is where the 320x180
   picture sits; a layer laid out at 320x180 calls `Screen.attach(layer)`, a veil `Screen.cover(control)`, anything
   pinned to the real edges uses `Screen.size`/`Screen.rect()`/`Screen.safe` and `Screen.follow()`. On a portrait
@@ -72,8 +72,8 @@ Rules for this repo:
   show it pixel for pixel; never a linear filter, never 2x art at scale 0.5, never a static sprite at a fractional
   scale (a thing that shrinks in flight may, with nearest filtering). Nothing baked into a background that is its
   own thing (moon, clouds, a ship): its own layer, in the prototype's stacking order. Soft glows from the
-  prototype's blur filters are still soft (the owner hasn't decided on stepped glows). Pixel snapping
-  (`project.godot`) makes a slow camera move step unevenly: the opening turns it off while the view moves.
+  prototype's blur filters are still soft (the owner hasn't decided on stepped glows).' Whole-pixel steps
+  read as choppy (the owner noticed Begin's bob at once): place static things on whole pixels, let moving ones glide.
 - **Nothing moves when values change** (the menus, pages, report): give a control whose text changes the width of its
   longest text (`ScreenWindow.even_widths`, a measured `custom_minimum_size`), `clip_text` free text, dim rather
   than hide a row, keep a removed row's space while the page is open, and make a panel's pages one size.

@@ -187,10 +187,12 @@ func _process(delta: float) -> void:
 			_landing_step()
 		"landed":
 			_ark_step()
+	# A gentle float, smooth (a control snaps to whole pixels, its holder doesn't: see _gate_button).
+	var float_y := sin(t * 2.4) * 1.0
 	if _begin.visible:
-		_begin.position.y = 120 + round(sin(t * 2.4) * 1.0)
+		_begin.get_parent().position.y = float_y
 	if _launch.visible:
-		_launch.position.y = 72 + round(sin(t * 2.4) * 1.0)
+		_launch.get_parent().position.y = float_y
 	_specks_step(delta)
 	_hint_step(delta)
 	_light.queue_redraw()
@@ -212,7 +214,6 @@ func _on_begin() -> void:
 	phase = "space"
 	t = 0.0
 	_begin.visible = false
-	_snap(false)
 	_hum.play()
 	create_tween().tween_property(_hum, "volume_db", linear_to_db(0.5), 6.0)
 	_fade(_space["far"], 0.4, 5.0)
@@ -315,18 +316,6 @@ func _look(k: float) -> void:
 	_ark_space.modulate.a = k
 
 
-## Whole-pixel snapping (the project's setting) off while the view drifts and pans down: a slow move in whole art
-## pixels steps two or three screen pixels at a time, unevenly, and looks choppy; between, art pixels land on screen
-## pixels (integer scaling), so it stays crisp.
-func _exit_tree() -> void:
-	_snap(true)
-
-
-func _snap(on: bool) -> void:
-	get_viewport().snap_2d_transforms_to_pixel = on
-	get_viewport().snap_2d_vertices_to_pixel = on
-
-
 func _draw_seam() -> void:
 	var r := Screen.rect()
 	var clear := Color(_seam_color, 0.0)
@@ -347,7 +336,6 @@ func _end_space(skipped: bool) -> void:
 	main._layer["stars"].modulate.a = 1.0
 	main._sky.modulate.a = 1.0
 	_seam.queue_free()
-	_snap(true)
 	_ark.visible = false
 	main._layer["ark"].visible = true
 	create_tween().tween_property(_hum, "volume_db", -60.0, 0.6 if skipped else 2.0)
@@ -596,7 +584,11 @@ func _gate_button(text: String, on_press: Callable) -> Button:
 	b.text = text
 	b.theme_type_variation = "GateButton"
 	b.pressed.connect(on_press)
-	_ui.add_child(b)
+	# In a Node2D that floats it: a control's own position is rounded to whole pixels (stepping two or three screen
+	# pixels at a time); its holder's isn't.
+	var holder := Node2D.new()
+	_ui.add_child(holder)
+	holder.add_child(b)
 	b.size = b.get_combined_minimum_size()
 	return b
 

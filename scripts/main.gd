@@ -524,7 +524,7 @@ func _process(delta: float) -> void:
 	if Settings.motion_ok():
 		_layer["stars"].modulate.a = 0.75 + 0.25 * sin(_t * 1.3)
 		_layer["shimmer"].modulate.a = 0.7 + 0.3 * sin(_t * 2.1)
-		_layer["ark"].position.y = round(sin(_t * 0.5) * 1.0)
+		_layer["ark"].position.y = sin(_t * 0.5) * 1.0
 	for m in _patches_root.get_children():
 		m.queue_redraw()
 	if fight and fight.active:
@@ -573,11 +573,11 @@ func _draw_lilies() -> void:
 		var l: Array = LILIES[i]
 		# A pixel up and down on a slow swell, each pad out of step; a little sideways drift with it.
 		var phase := (_t if Settings.motion_ok() else 0.0) * 0.9 + i * 2.1
-		var dy := 1.0 if sin(phase) > 0.35 else 0.0
+		var dy := 0.5 + 0.5 * sin(phase)
 		var pk := (_t - lily_poked) / 0.8
 		if lily_poked >= 0.0 and pk > 0.1 and pk < 0.45:
 			dy += 1.0
-		var dx := roundf(sin((_t if Settings.motion_ok() else 0.0) * 0.23 + i * 1.7) * 1.0)
+		var dx := sin((_t if Settings.motion_ok() else 0.0) * 0.23 + i * 1.7) * 1.0
 		var at := Vector2(l[0] + dx, l[1] + dy)
 		var w: int = l[2]
 		_lilies.draw_rect(Rect2(at + Vector2(2, 0), Vector2(w - 5, 1)), C_LILY)
@@ -1229,13 +1229,16 @@ func _float_text(text: String, color: Color, fish_name := "") -> void:
 	if fish_name != "":
 		l.add_child(UiBits.fish_icon(fish_name))
 	l.add_child(UiBits.label(text, 10, color))
-	_ui.add_child(l)
+	# It rises slowly: in a Node2D holder, so it glides (a control's own position steps in whole pixels).
+	var holder := Node2D.new()
+	_ui.add_child(holder)
+	holder.add_child(l)
 	l.reset_size()
 	l.position = Vector2(clampf(bob.x - l.size.x / 2.0, 2, 318 - l.size.x), bob.y - 22)
-	var tw := create_tween()
-	tw.tween_property(l, "position:y", l.position.y - 14, 1.6)
+	var tw := holder.create_tween()
+	tw.tween_property(holder, "position:y", -14.0, 1.6)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.6).set_delay(0.6)
-	tw.tween_callback(l.queue_free)
+	tw.tween_callback(holder.queue_free)
 
 
 # --- painting the trip --------------------------------------------------------------------------------

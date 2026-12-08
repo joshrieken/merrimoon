@@ -116,7 +116,7 @@ func _process(delta: float) -> void:
 	if _emote.text != "":
 		var pop := 1.0 + 0.3 * sin(_emote_k * PI)
 		_emote.scale = Vector2(pop, pop) * _emote_k
-		_emote.position.y = 34 + round(sin(_t * 2.2) * 1.0)
+		_emote.get_parent().position.y = sin(_t * 2.2) * 1.0
 	if _hi_t >= 0.0:
 		_hi_t += delta
 		_hi.queue_redraw()
@@ -699,7 +699,10 @@ func _build() -> void:
 	_emote.pivot_offset = Vector2(13, 8)
 	_emote.position = Vector2(5, 34)
 	_emote.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.add_child(_emote)
+	# Floats in a Node2D holder (a control's own position snaps to whole pixels).
+	var holder := Node2D.new()
+	_panel.add_child(holder)
+	holder.add_child(_emote)
 	_text = RichTextLabel.new()
 	_text.bbcode_enabled = true
 	_text.scroll_active = false

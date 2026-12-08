@@ -850,7 +850,7 @@ func _draw_fx() -> void:
 		var shake := 1.0 if _word_miss >= 0.0 and _t - _word_miss < 0.2 else 0.0
 		for i in _word.length():
 			var c := _word[i]
-			var y: float = _word_pos.y - 6 + round(sin(_t * 2.2 - i * 0.6) * 1.0)
+			var y: float = round(_word_pos.y - 6) + sin(_t * 2.2 - i * 0.6) * 1.0
 			var col := C_GOLD if i < _word_at else Color(Palette.WORD_PALE, 0.85)
 			_fx.draw_string(
 				font, Vector2(x + shake, y + 1), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(Palette.LABEL_SHADOW, 0.6)

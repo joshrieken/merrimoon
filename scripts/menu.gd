@@ -404,7 +404,7 @@ func _draw_cursor() -> void:
 	if not visible or f == null or not _panel.is_ancestor_of(f):
 		return
 	var r := f.get_global_rect()
-	var at := Vector2(r.position.x + 2, round(r.position.y + r.size.y / 2.0 - 2 + sin(_t * 4.0) * 0.6))
+	var at := Vector2(r.position.x + 2, round(r.position.y + r.size.y / 2.0 - 2) + sin(_t * 4.0) * 0.6)
 	_cursor.draw_rect(Rect2(at, Vector2(3, 2)), Palette.PINK)
 	_cursor.draw_rect(Rect2(at + Vector2(0, 2), Vector2(3, 2)), Palette.INK)
 	_cursor.draw_rect(Rect2(at + Vector2(1, -2), Vector2(1, 2)), Palette.FRAME)
