@@ -98,10 +98,12 @@ func _ready() -> void:
 			DayNight.follow(m)
 			s.material = m
 		if n == "far":
-			# The far stars twinkle as the lake's do (the same art by day).
+			# The far stars twinkle as the lake's do; by day only where the dusk is still dark (none in the lit sky,
+			# like the lake's).
 			var fm := ShaderMaterial.new()
 			fm.shader = DAY_NIGHT
-			fm.set_shader_parameter("day_tex", s.texture)
+			fm.set_shader_parameter("day_tex", load("res://art/opening/space_far_day.png"))
+			DayNight.follow(fm)
 			fm.set_shader_parameter("wrap", true)
 			fm.set_shader_parameter("twinkle", Settings.motion_ok())
 			s.material = fm
