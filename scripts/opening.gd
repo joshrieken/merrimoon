@@ -583,7 +583,7 @@ func _build_ui() -> void:
 		l.modulate.a = 0.0
 		_ui.add_child(l)
 		_lines.append(l)
-	_begin = _gate_button(tr("Begin"), _on_begin)
+	_begin = _gate_button(tr("Start fresh"), _on_begin)
 	_begin.position = Vector2(160 - _begin.size.x / 2.0, 120)
 	_launch = _gate_button(tr("Launch shuttle"), _on_launch)
 	_launch.position = Vector2(ARK_LIGHT.x - _launch.size.x / 2.0, 72)
