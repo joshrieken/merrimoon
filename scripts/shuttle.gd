@@ -62,9 +62,9 @@ func _init() -> void:
 	_ship.position = MID
 	add_child(_ship)
 	_beam = _layer("beam", _ship, -MID)
-	# A soft glow round it, as the prototype's drop-shadow(0 0 2px var(--ark-glow)).
-	for i in 8:
-		var halo := _layer("body", _ship, -MID + Vector2.from_angle(i * TAU / 8.0) * 0.8)
+	# A faint glow round it (the prototype's drop-shadow(0 0 2px var(--ark-glow))): a one-pixel outline.
+	for step: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var halo := _layer("body", _ship, -MID + step)
 		halo.modulate = Color(Palette.HALO, 0.22)
 	_layer("body", _ship, -MID)
 	_hatch = _layer("hatch", _ship, -MID)
@@ -110,11 +110,8 @@ func _layer(name: String, parent: Node2D, at: Vector2) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.texture = load("res://art/opening/shuttle_%s.png" % name)
 	s.centered = false
-	s.offset = Vector2(-18, -38)
-	s.scale = Vector2(0.5, 0.5)
+	s.offset = Vector2(-9, -19)
 	s.position = at
-	# It shrinks and grows by fractions of a pixel in flight: smooth, as the prototype does.
-	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	parent.add_child(s)
 	return s
 

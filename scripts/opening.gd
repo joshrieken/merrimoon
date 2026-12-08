@@ -26,6 +26,8 @@ const FLIGHT := 11.0
 # The ark: its art's bounds (scene units), its parked place, and how big it is out in space.
 const ARK_BB := Rect2(0, -4.125, 34.125, 14.375)
 const ARK_PARKED := Vector2(80, 50)
+## The big ark's art: pixels to a scene unit (art/src/opening_ark.aseprite).
+const ARK_PX := 5.0
 const ARK_SCALE := 0.5
 const ARK_LIGHT := Vector2(88, 54)
 # The shuttle's frame: art at twice size with its origin at (18, 38); the ship turns about its middle.
@@ -49,6 +51,10 @@ var _light_t := 0.0
 var _ui: Control
 var _lines: Array = []
 var _begin: Button
+var _far_up: Sprite2D
+## Over the lake sky's top rows while the view comes down: the space's own dark fading into it, so no edge shows.
+var _seam: Node2D
+var _seam_color := Color.BLACK
 var _launch: Button
 var _cone: Node2D
 var _cone_k := 0.0
@@ -66,7 +72,7 @@ func _init(main_node: Node2D) -> void:
 
 
 func _ready() -> void:
-	_big = minf(0.8 * 320.0 / ARK_BB.size.x, 0.4 * 180.0 / ARK_BB.size.y)
+	_big = minf(ARK_PX, floorf(minf(0.8 * 320.0 / ARK_BB.size.x, 0.4 * 180.0 / ARK_BB.size.y)))
 	# Space, above the lake: the dark, the far stars, the galaxy's glow (the lake's own stars are main's layer).
 	for n: String in ["base", "far", "glow"]:
 		var s := Sprite2D.new()
@@ -88,8 +94,9 @@ func _ready() -> void:
 		var s := Sprite2D.new()
 		s.texture = load("res://art/opening/ark_big_%s.png" % look)
 		s.centered = false
-		s.offset = Vector2(-8, -40)
-		s.scale = Vector2(0.125, 0.125)
+		# Drawn at ARK_PX pixels to a unit, so at its biggest (_big) it's shown pixel for pixel.
+		s.offset = Vector2(-5, -25)
+		s.scale = Vector2.ONE / ARK_PX
 		s.position = -(ARK_BB.position + ARK_BB.size / 2.0)
 		_ark.add_child(s)
 		if look == "space":
@@ -118,7 +125,14 @@ func _ready() -> void:
 	main._layer["bucket"].visible = false
 	main.camera.position.y = FROM
 	_ark_at(0.0, FROM, 0.0, Vector2.ZERO, 0.0)
+	_seam = Node2D.new()
+	_seam.draw.connect(_draw_seam)
+	main.add_child(_seam)
+	main.move_child(_seam, main._layer["stars"].get_index())
+	var base: Image = _space["base"].texture.get_image()
+	_seam_color = base.get_pixel(base.get_width() / 2, base.get_height() - 1)
 	Screen.follow(self, _fit_space)
+	main._sky.modulate.a = 0.0
 	_begin.grab_focus.call_deferred()
 
 
@@ -130,9 +144,26 @@ func _fit_space() -> void:
 	for n: String in _space:
 		var s: Sprite2D = _space[n]
 		s.region_enabled = true
+		if n == "far":
+			# The far stars repeat sideways and, over a taller screen, mirror upward (a child, so it fades with them).
+			s.region_rect = Rect2(r.position.x, 0, r.size.x, -FROM)
+			s.position = Vector2(r.position.x, FROM)
+			s.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+			if _far_up == null:
+				_far_up = Sprite2D.new()
+				_far_up.texture = s.texture
+				_far_up.centered = false
+				_far_up.flip_v = true
+				_far_up.region_enabled = true
+				_far_up.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+				s.add_child(_far_up)
+			_far_up.visible = top < 0.0
+			_far_up.region_rect = Rect2(r.position.x, 0, r.size.x, -top)
+			_far_up.position = Vector2(0, top)
+			continue
 		s.region_rect = Rect2(r.position.x, top, r.size.x, -FROM - top)
 		s.position = Vector2(r.position.x, FROM + top)
-		s.texture_repeat = (CanvasItem.TEXTURE_REPEAT_ENABLED if n == "far" else CanvasItem.TEXTURE_REPEAT_DISABLED)
+		s.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 
 
 # --- the clock and its cues ---------------------------------------------------------------------------
@@ -181,6 +212,7 @@ func _on_begin() -> void:
 	phase = "space"
 	t = 0.0
 	_begin.visible = false
+	_snap(false)
 	_hum.play()
 	create_tween().tween_property(_hum, "volume_db", linear_to_db(0.5), 6.0)
 	_fade(_space["far"], 0.4, 5.0)
@@ -232,6 +264,10 @@ func _space_step() -> void:
 	var k := clampf((t - PAN_AT) / PAN, 0.0, 1.0)
 	var y := FROM * (1.0 - _ease(k))
 	main.camera.position.y = y
+	# The lake's sky fill (over a taller screen, above the picture) would cover the space coming down: it comes in
+	# only as the view settles.
+	main._sky.modulate.a = clampf((k - 0.8) / 0.2, 0.0, 1.0)
+	_seam.modulate.a = 1.0 - clampf((k - 0.75) / 0.25, 0.0, 1.0)
 	# The ark leads the way down, a little ahead of the view, on a wide arc out and back, banked into it.
 	var e := _ease(minf(1.0, k * 1.08)) * 0.85 + _ease(k) * 0.15
 	var settle := 1.0 - _ease(k)
@@ -258,7 +294,8 @@ func _space_step() -> void:
 ## drifted (d), with the view at view_y; `off` nudges it, `tilt` banks it. Returns (x, y, scale) as a Vector3.
 func _ark_at(e: float, view_y: float, d: float, off: Vector2, tilt: float) -> Vector3:
 	var sx := 160.0 - (ARK_BB.position.x + ARK_BB.size.x / 2.0) * _big + (1.0 - d) * 320.0 * 0.9
-	var sy := 18.0 - ARK_BB.position.y * _big + (1.0 - d) * 180.0 * 0.06
+	# Its top 6 px under the screen's top: its thrusters' glow clears the line under it (y 92).
+	var sy := 6.0 - ARK_BB.position.y * _big + (1.0 - d) * 180.0 * 0.06
 	var k := _big + (ARK_SCALE - _big) * e
 	var x := sx + (ARK_PARKED.x - sx) * e + off.x
 	var y := sy + (ARK_PARKED.y - sy) * e + view_y + off.y
@@ -278,6 +315,29 @@ func _look(k: float) -> void:
 	_ark_space.modulate.a = k
 
 
+## Whole-pixel snapping (the project's setting) off while the view drifts and pans down: a slow move in whole art
+## pixels steps two or three screen pixels at a time, unevenly, and looks choppy; between, art pixels land on screen
+## pixels (integer scaling), so it stays crisp.
+func _exit_tree() -> void:
+	_snap(true)
+
+
+func _snap(on: bool) -> void:
+	get_viewport().snap_2d_transforms_to_pixel = on
+	get_viewport().snap_2d_vertices_to_pixel = on
+
+
+func _draw_seam() -> void:
+	var r := Screen.rect()
+	var clear := Color(_seam_color, 0.0)
+	_seam.draw_polygon(
+		PackedVector2Array(
+			[Vector2(r.position.x, 0), Vector2(r.end.x, 0), Vector2(r.end.x, 40), Vector2(r.position.x, 40)]
+		),
+		PackedColorArray([_seam_color, _seam_color, clear, clear])
+	)
+
+
 func _end_space(skipped: bool) -> void:
 	if phase != "space":
 		return
@@ -285,6 +345,9 @@ func _end_space(skipped: bool) -> void:
 	for n: String in ["far", "glow"]:
 		_space[n].modulate.a = 1.0
 	main._layer["stars"].modulate.a = 1.0
+	main._sky.modulate.a = 1.0
+	_seam.queue_free()
+	_snap(true)
 	_ark.visible = false
 	main._layer["ark"].visible = true
 	create_tween().tween_property(_hum, "volume_db", -60.0, 0.6 if skipped else 2.0)
