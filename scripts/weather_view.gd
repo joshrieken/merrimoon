@@ -21,16 +21,24 @@ var _flash := -1.0
 var _thunder_in := -1.0
 var _next_bolt := 6.0
 
-## The fog banks: a rectangle over the screen drawn by shaders/fog.gdshader.
+## The fog banks and the cloud deck: rectangles over the screen drawn by shaders/fog.gdshader (the deck high in
+## the sky, wide billows, more solid).
 var _fog := ColorRect.new()
+var _deck := ColorRect.new()
 
 
 func _ready() -> void:
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/fog.gdshader")
-	_fog.material = m
-	_fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_fog)
+	for r: ColorRect in [_deck, _fog]:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/fog.gdshader")
+		r.material = m
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(r)
+	var dm := _deck.material as ShaderMaterial
+	dm.set_shader_parameter("band_y", 14.0)
+	dm.set_shader_parameter("band_h", 30.0)
+	dm.set_shader_parameter("billow", Vector2(70.0, 12.0))
+	dm.set_shader_parameter("solid", 0.82)
 	for i in STORM:
 		_drops.append(_new_drop(true))
 	for i in SNOW:
@@ -95,6 +103,18 @@ func _process(delta: float) -> void:
 		_thunder_in -= delta
 		if _thunder_in < 0.0:
 			Sfx.play("thunder%d" % randi_range(1, 3))
+	# The cloud deck: as cloudy as the weather (Weather.overcast), darker for a storm, gray by day.
+	var cover := Weather.overcast()
+	_deck.visible = cover > 0.0
+	if _deck.visible:
+		_deck.position = r.position
+		_deck.size = r.size
+		var dm := _deck.material as ShaderMaterial
+		dm.set_shader_parameter("amount", cover * 1.4)
+		dm.set_shader_parameter("drift", _t * (5.0 + 10.0 * Weather.amount("storm")) if moving else 0.0)
+		var night_c := Palette.CLOUD_DECK.lerp(Palette.STORM_DECK, Weather.amount("storm"))
+		var day_c := Palette.CLOUD_DECK_DAY.lerp(Palette.STORM_DECK_DAY, Weather.amount("storm"))
+		dm.set_shader_parameter("tint", night_c.lerp(day_c, DayNight.k))
 	var fog := Weather.amount("fog")
 	_fog.visible = fog > 0.0
 	if _fog.visible:
@@ -126,21 +146,23 @@ func _draw() -> void:
 		draw_rect(r, Color(Palette.FOG.lerp(Palette.FOG_DAY, day), 0.16 * fog))
 	if wet > 0.0:
 		var col := Palette.RAIN_STREAK.lerp(Palette.WHITE, day)
-		var n := int(RAIN + (STORM - RAIN) * storm)
+		# More drops as it comes in, fewer as it goes (not all of them fading at once).
+		var n := int((RAIN + (STORM - RAIN) * storm) * minf(1.0, wet * 1.2))
 		var len := 4.0 + 2.0 * storm
 		var dir := Vector2(28.0 + 40.0 * storm, 170.0 + 60.0 * storm).normalized()
 		for i in mini(n, _drops.size()):
 			var p: Vector2 = _drops[i]["p"]
-			draw_line(p, p - dir * len, Color(col, 0.35 * wet), 1.0)
+			draw_line(p, p - dir * len, Color(col, 0.35), 1.0)
 		for ring: Array in _rings:
 			var k: float = ring[1] / 0.5
 			var w := 1.0 + 3.0 * k
 			draw_rect(Rect2(ring[0] - Vector2(w, 0), Vector2(w * 2.0, 1)), Color(col, 0.35 * (1.0 - k) * wet))
 	if snow > 0.0:
 		var flake := Palette.WHITE
-		for f: Vector3 in _flakes:
+		for i in int(_flakes.size() * snow):
+			var f: Vector3 = _flakes[i]
 			var s := 2.0 if f.z > 0.85 else 1.0
-			draw_rect(Rect2(Vector2(f.x, f.y), Vector2(s, s)), Color(flake, 0.8 * snow))
+			draw_rect(Rect2(Vector2(f.x, f.y), Vector2(s, s)), Color(flake, 0.8))
 	if _flash >= 0.0:
 		# Twice, softly: a bright moment, a gap, a smaller one.
 		var fa := 0.0

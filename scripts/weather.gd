@@ -4,7 +4,7 @@ extends Node
 ## DayNight's clock does: `DayNight.calm`) and eases in or out over TURN seconds. Looks and sounds only for now (no
 ## change to the fishing). An autoload: `WeatherView` (in the lake scene) draws it, `Ambience` plays it.
 
-## Each frame `k` moves, and when the kind changes.
+## When the kind it is turning to changes.
 signal changed(kind: String)
 
 const KINDS := ["clear", "rain", "fog", "storm", "snow"]
@@ -12,10 +12,10 @@ const KINDS := ["clear", "rain", "fog", "storm", "snow"]
 const ODDS := {"clear": 55.0, "rain": 15.0, "fog": 14.0, "storm": 7.0, "snow": 9.0}
 const TURN := 8.0
 
-## What's falling or hanging now, and how far it has come in (0 none, 1 full). Going from one to another, the old
-## eases out to clear first, then the new comes in.
+## What the weather is turning to (or is), and how much of each kind is showing (0..1): each eases toward 1 for
+## `kind` and 0 for the rest together, so rain can thicken into a storm, or fog lift as snow comes, smoothly.
 var kind := "clear"
-var k := 0.0
+var _amounts := {}
 var _next := "clear"
 var _wait := 0.0
 var _check := 0.0
@@ -24,14 +24,14 @@ var _check := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# The game starts in whatever the weather is (no easing in at launch); tools always start clear.
+	for w: String in KINDS:
+		_amounts[w] = 0.0
 	if Settings.weather != "auto":
 		kind = Settings.weather
-		_next = kind
-		k = 1.0 if kind != "clear" else 0.0
 	elif not Settings.scripted:
 		kind = _roll()
-		_next = kind
-		k = 1.0 if kind != "clear" else 0.0
+	_next = kind
+	_amounts[kind] = 1.0
 	_wait = randf_range(20.0, 40.0) * 60.0
 
 
@@ -52,7 +52,8 @@ func set_weather(to: String, at_once := false) -> void:
 	_next = to
 	if at_once:
 		kind = to
-		k = 1.0 if to != "clear" else 0.0
+		for w: String in KINDS:
+			_amounts[w] = 1.0 if w == to else 0.0
 		changed.emit(kind)
 
 
@@ -68,17 +69,19 @@ func _process(delta: float) -> void:
 			if DayNight.calm.call():
 				_wait = randf_range(20.0, 40.0) * 60.0
 				_next = _roll()
-	var step := delta / TURN
 	if _next != kind:
-		# Out to clear, then in as the next.
-		k = maxf(0.0, k - step)
-		if k == 0.0:
-			kind = _next
-			changed.emit(kind)
-	elif kind != "clear" and k < 1.0:
-		k = minf(1.0, k + step)
+		kind = _next
+		changed.emit(kind)
+	var step := delta / TURN
+	for w: String in KINDS:
+		_amounts[w] = move_toward(float(_amounts[w]), 1.0 if w == kind else 0.0, step)
 
 
 ## How much of `which` is showing now (0..1).
 func amount(which: String) -> float:
-	return k if kind == which else 0.0
+	return float(_amounts.get(which, 0.0))
+
+
+## How cloudy it is (0 clear .. 1 a storm's sky): the cloud deck, the fading of the stars and moon.
+func overcast() -> float:
+	return minf(1.0, 0.85 * amount("rain") + amount("storm") + 0.45 * amount("fog") + 0.75 * amount("snow"))

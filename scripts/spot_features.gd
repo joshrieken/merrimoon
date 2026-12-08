@@ -64,6 +64,8 @@ func _draw() -> void:
 		return
 	# The sway: 0 at rest, 1 at its lean (half way through the 6 s), eased in and out.
 	var lean := (1.0 - cos(_t / 6.0 * TAU)) / 2.0
+	# Bent further, and quicker, in a storm's wind.
+	lean *= 1.0 + 1.5 * Weather.amount("storm") + 0.5 * Weather.amount("rain")
 	for n in _stems.size():
 		var s: Array = _stems[n]
 		var x: int = s[0]

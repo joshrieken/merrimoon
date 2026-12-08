@@ -627,17 +627,14 @@ func _process(delta: float) -> void:
 	# (all still with reduced motion, as the prototype's style.css stops every animation).
 	for n: String in ["stars", "star_glints"]:
 		(_layer[n].material as ShaderMaterial).set_shader_parameter("twinkle", Settings.motion_ok())
+	# Rougher water in rain and much rougher in a storm.
+	var rough := 1.5 + 0.8 * Weather.amount("rain") + 2.0 * Weather.amount("storm")
 	for n: String in ["reflection", "glitter"]:
-		(_layer[n].material as ShaderMaterial).set_shader_parameter("ripple", 1.5 if Settings.motion_ok() else 0.0)
+		(_layer[n].material as ShaderMaterial).set_shader_parameter("ripple", rough if Settings.motion_ok() else 0.0)
 	(_layer["glitter"].material as ShaderMaterial).set_shader_parameter("sparkle", Settings.motion_ok())
 	# Under cloud (rain, a storm, fog, snow) the stars, the galaxy and the moon or sun fade, and their light on the
 	# water with them.
-	var overcast := (
-		0.85 * Weather.amount("rain")
-		+ Weather.amount("storm")
-		+ 0.7 * Weather.amount("fog")
-		+ 0.6 * Weather.amount("snow")
-	)
+	var overcast := Weather.overcast()
 	for n: String in ["stars", "galaxy", "moon", "star_glints", "glitter"]:
 		_layer[n].self_modulate.a = 1.0 - 0.85 * overcast
 	# The sun lower in the morning and evening (DayNight.sun), the clouds' silver lining following it.

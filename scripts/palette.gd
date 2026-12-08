@@ -213,3 +213,8 @@ const SNOW_VEIL := Color("c8ccec")
 
 ## The rod's lit top edge, moonlight or daylight along it, so it shows against the night (owner, 2026-12-08).
 const ROD_LIT := Color("9a92c8")
+## The weather's cloud deck: gray cloud by night and by day, a storm's heavier.
+const CLOUD_DECK := Color("2a2a44")
+const CLOUD_DECK_DAY := Color("b9b8cc")
+const STORM_DECK := Color("16162a")
+const STORM_DECK_DAY := Color("70708a")

@@ -60,14 +60,18 @@ func _process(delta: float) -> void:
 	if _tick >= 1.0:
 		_tick -= 1.0
 		# (None drifting about with reduced motion.)
-		if _flies.size() < 5 and randf() < 0.35 and Settings.motion_ok() and not DayNight.day:
+		# (None out in the rain or a storm.)
+		var wet := Weather.amount("rain") + Weather.amount("storm")
+		if _flies.size() < 5 and randf() < 0.35 and Settings.motion_ok() and not DayNight.day and wet < 0.3:
 			_flies.append(_new_fly())
 	if DayNight.day and Settings.motion_ok():
 		_next_flock -= delta
 		_next_duck -= delta
 		if _next_flock <= 0.0:
 			_next_flock = randf_range(12.0, 28.0)
-			_flocks.append(_new_flock())
+			# Birds stay in out of bad weather.
+			if Weather.overcast() < 0.4:
+				_flocks.append(_new_flock())
 		if _next_duck <= 0.0:
 			_next_duck = randf_range(40.0, 90.0)
 			var ltr := randf() < 0.5
