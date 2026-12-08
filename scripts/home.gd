@@ -702,21 +702,37 @@ func _draw_tackle() -> void:
 	var lid := Vector2(0, -3) if _tackle_open else Vector2.ZERO
 	var r := func(x: float, y: float, w: float, h: float, c: Color) -> void:
 		_tackle.draw_rect(Rect2(Vector2(x, y) + off, Vector2(w, h)), c)
+	# A worn metal tackle box (owner, 2026-12-08: realistic-ish, nothing samey): lit on the left, shaded on the
+	# right, a pressed ridge, rivets, the gold latch, rust spots, little feet; the lid's lip shading the body.
+	var lit := Palette.LEAF.lerp(Palette.WHITE, 0.22)
+	var shade := Palette.LEAF.lerp(Palette.MOSS_DARK, 0.55)
 	if _tackle_open:
 		r.call(38, 106, 10, 2, Palette.MOSS_DARK)
 		r.call(40, 106, 1, 1, Palette.PINK)
 		r.call(43, 106, 2, 1, Palette.STONE)
 		r.call(46, 107, 1, 1, Palette.CREAM)
 	r.call(38, 108, 10, 5, Palette.LEAF)
-	r.call(38, 112, 10, 1, Palette.MOSS_DARK)
+	r.call(38, 108, 1, 5, lit)
+	r.call(47, 108, 1, 5, shade)
+	r.call(38, 108, 10, 1, shade)
+	r.call(39, 110, 8, 1, shade)
+	r.call(39, 109, 1, 1, lit)
+	r.call(46, 109, 1, 1, Palette.STONE)
 	r.call(39, 111, 1, 1, Palette.WOOD)
-	r.call(46, 110, 1, 2, Palette.WOOD)
-	r.call(44, 110, 2, 1, Palette.MOSS_DARK)
+	r.call(45, 111, 2, 1, Palette.WOOD)
+	r.call(38, 112, 10, 1, Palette.MOSS_DARK)
+	r.call(38, 113, 1, 1, Palette.MOSS_DARK)
+	r.call(47, 113, 1, 1, Palette.MOSS_DARK)
 	off += lid
 	r.call(37, 106, 12, 2, Palette.LEAF)
-	r.call(37, 106, 12, 1, Palette.LEAF)
-	r.call(41, 105, 4, 1, Palette.MOSS_DARK)
+	r.call(37, 106, 12, 1, lit)
+	r.call(48, 106, 1, 2, shade)
+	r.call(40, 107, 1, 1, Palette.WOOD)
+	r.call(41, 104, 1, 2, Palette.MOSS_DARK)
+	r.call(44, 104, 1, 2, Palette.MOSS_DARK)
+	r.call(42, 103, 2, 1, Palette.MOSS_DARK)
 	r.call(42, 107, 2, 2, Palette.LOCK)
+	r.call(42, 107, 1, 1, Palette.CREAM)
 
 
 # --- the practice cast ---------------------------------------------------------------------------------
