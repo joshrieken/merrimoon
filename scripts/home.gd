@@ -781,22 +781,38 @@ func _offer_word() -> void:
 	_word = w
 	_word_at = 0
 	_word_left = 14.0
-	# Never on a shimmer (a patch on the water, 18 by 7 round its middle; owner, 2026-12-08): the word sits clear
-	# of each, with room for its letters.
-	for tries in 16:
+	# Never on a shimmer (owner, 2026-12-08: the words and the ripples kept apart): the word's whole box, its letters
+	# and the hint under it while that shows, clear of each shown shimmer's (its rings, 18 either side, and its
+	# arrow above) by a few pixels; failing that, the clearest place tried.
+	var font: Font = main._theme.default_font
+	var wide := font.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	if _practiced < 2:
+		wide = maxf(wide, font.get_string_size(tr("type to practice casting"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x)
+	var best := -INF
+	var best_pos := Vector2.ZERO
+	for tries in 40:
 		# Only out past the end of the pier (x 94), the whole word clear of it (owner, 2026-12-08); wider over the
 		# water after a few tries.
-		var half := w.length() * 3.0 + 4.0
+		var half := wide / 2.0 + 2.0
 		var lo := 100.0 + half
-		var hi := minf(190.0 if tries < 8 else 300.0, _reach()) - half
-		_word_pos = Vector2(lo + randf() * maxf(0.0, hi - lo), 124 + randf() * 10).round()
-		var clear := true
+		var hi := minf(190.0 if tries < 10 else 300.0, _reach()) - half
+		# (Anywhere down the water from just under the far shore, so there's room between the shimmers' rows.)
+		var at := Vector2(lo + randf() * maxf(0.0, hi - lo), 122 + randf() * 46).round()
+		var box := Rect2(at.x - half, at.y - 15, half * 2.0, 26 if _practiced < 2 else 17)
+		var gap := INF
 		for m: Node2D in main._patches_root.get_children():
-			var d: Vector2 = _word_pos - m.position
-			if absf(d.x) < 18.0 + 4.0 * w.length() and absf(d.y) < 12.0:
-				clear = false
-		if clear:
+			if not m.visible:
+				continue
+			var mark := Rect2(m.position + Vector2(-18, -21), Vector2(36, 28))
+			var dx := maxf(mark.position.x - box.end.x, box.position.x - mark.end.x)
+			var dy := maxf(mark.position.y - box.end.y, box.position.y - mark.end.y)
+			gap = minf(gap, maxf(dx, dy))
+		if gap > best:
+			best = gap
+			best_pos = at
+		if gap >= 3.0:
 			break
+	_word_pos = best_pos
 	Sfx.play("blip")
 
 
