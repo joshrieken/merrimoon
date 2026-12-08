@@ -176,9 +176,38 @@ func _stem(path: String, layer: String) -> String:
 ## Starts the music (once; later calls do nothing while it plays or rests).
 func begin() -> void:
 	_wanted = true
+	if not _loaded:
+		_await_loaded()
+		return
 	if not Settings.music_on or _player.playing or not _rest.is_stopped():
 		return
 	_next()
+
+
+## Not until the game's fully loaded (owner, 2026-12-08): its first frame drawn and then twenty frames in a
+## row running smooth (the first draws compile shaders and stutter; a window going fullscreen), at most 4 s, and a
+## breath after; then whatever asked starts.
+var _loaded := false
+var _loading := false
+
+
+func _await_loaded() -> void:
+	if _loading:
+		return
+	_loading = true
+	await RenderingServer.frame_post_draw
+	var smooth := 0
+	var since := Time.get_ticks_msec()
+	var last := since
+	while smooth < 20 and Time.get_ticks_msec() - since < 4000:
+		await get_tree().process_frame
+		var now := Time.get_ticks_msec()
+		smooth = smooth + 1 if now - last < 34 else 0
+		last = now
+	await get_tree().create_timer(0.4, true, false, true).timeout
+	_loaded = true
+	if _wanted:
+		begin()
 
 
 func _next(fade := FADE_IN) -> void:
