@@ -103,7 +103,7 @@ func _process(delta: float) -> void:
 	for w: String in _weather:
 		var p: AudioStreamPlayer = _weather[w]
 		# (Rain and a storm well under the lake's own sounds: owner, 2026-12-08, the rain was too loud.)
-		var loud: float = {"rain": 0.3, "storm": 0.45, "snow": 0.6}[w]
+		var loud: float = {"rain": 0.3, "storm": 0.45, "snow": 0.2}[w]
 		p.volume_db = linear_to_db(maxf(_level * _under * Weather.amount(w) * loud, 0.00001))
 	g *= 1.0 - 0.5 * (Weather.amount("rain") + Weather.amount("storm")) - 0.6 * Weather.amount("snow")
 	var night := 1.0 - _day
