@@ -195,6 +195,30 @@ func _build_access() -> void:
 			_label_keys(),
 		_access
 	)
+	# Everything, volumes and fullscreen too: a second press within 3 s does it.
+	var reset_all: Button
+	reset_all = _button(
+		tr("All settings to default"),
+		func() -> void:
+			if reset_all.text == tr("All settings to default"):
+				reset_all.text = tr("Press again to reset all")
+				get_tree().create_timer(3.0, true).timeout.connect(
+					func() -> void: reset_all.text = tr("All settings to default")
+				)
+				return
+			reset_all.text = tr("All settings to default")
+			Settings.reset_all()
+			Music.set_on(true)
+			_refused.clear()
+			_label_keys()
+			_label_speed()
+			_label_music()
+			_label_full()
+			for bus: String in _volume_pips:
+				_volume_pips[bus].value = int(Settings.volume[bus] / 10)
+				_volume_pips[bus].queue_redraw(),
+		_access
+	)
 	_button(tr("Back"), func() -> void: _show(_box), _access)
 
 
