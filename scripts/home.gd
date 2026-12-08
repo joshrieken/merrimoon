@@ -287,6 +287,10 @@ func _process(delta: float) -> void:
 	_t += delta
 	var nudge := 1.5 * (1.0 - cos(_t * 3.0)) if Settings.motion_ok() else 0.0
 	_call_tip.position = _shell_btn.position + Vector2(_shell_btn.size.x + 3.0 + nudge, _shell_btn.size.y / 2.0)
+	# Grayed and dead while the Earshell is coming out, open, or going back (owner, 2026-12-08).
+	var busy := _shell_busy or (_device != null and _device.visible)
+	_shell_btn.disabled = busy
+	_shell_btn.modulate.a = 0.45 if busy else 1.0
 	_call_tip.visible = (
 		_tip_ready
 		and _call_wanted
