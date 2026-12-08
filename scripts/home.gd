@@ -754,9 +754,12 @@ func _offer_word() -> void:
 	# Never on a shimmer (a patch on the water, 18 by 7 round its middle; owner, 2026-12-08): the word sits clear
 	# of each, with room for its letters.
 	for tries in 16:
-		# (Wider over the water after a few tries.)
-		var span := 50.0 if tries < 8 else 170.0
-		_word_pos = Vector2(145 - span / 2.0 + randf() * span, 124 + randf() * 10).round()
+		# Only out past the end of the pier (x 94), the whole word clear of it (owner, 2026-12-08); wider over the
+		# water after a few tries.
+		var half := w.length() * 3.0 + 4.0
+		var lo := 100.0 + half
+		var hi := (190.0 if tries < 8 else 300.0) - half
+		_word_pos = Vector2(lo + randf() * maxf(0.0, hi - lo), 124 + randf() * 10).round()
 		var clear := true
 		for m: Node2D in main._patches_root.get_children():
 			var d: Vector2 = _word_pos - m.position
