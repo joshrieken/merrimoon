@@ -71,8 +71,9 @@ Rules for this repo:
 - **Crisp art** (owner, 2026-12-07: "none of the art blurry or otherwise off"): draw art at the size it's shown and
   show it pixel for pixel; never a linear filter, never 2x art at scale 0.5, never a static sprite at a fractional
   scale (a thing that shrinks in flight may, with nearest filtering). Nothing baked into a background that is its
-  own thing (moon, clouds, a ship): its own layer, in the prototype's stacking order. Soft glows from the
-  prototype's blur filters are still soft (the owner hasn't decided on stepped glows). Whole-pixel steps
+  own thing (moon, clouds, a ship): its own layer, in the prototype's stacking order. No soft glows (owner,
+  2026-12-08): `tools/step_glow.lua` steps a layer's blur in its source: `rings` for a halo (the moon, the lantern
+  on the pier), `dither` for a haze (the galaxy, space, the ark's thrusters, the lantern's reflection). Whole-pixel steps
   read as choppy (the owner noticed Begin's bob at once): place static things on whole pixels, let moving ones glide.
 - **Icons, not emoji** (owner, 2026-12-08: the same on every platform, pixel art like the rest): every emoji the
   game writes draws as its pixel icon. Add one as a layer `<hex>-<word>` (hex: the emoji's code, no FE0F; 9 rows,
