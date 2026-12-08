@@ -59,8 +59,12 @@ change their mind.
   room under the picture ends at its top. Its keys arrive as ordinary key events. The project follows how the
   device is held (`handheld/orientation` sensor). Landscape with a phone keyboard up leaves ~190 points: the
   passage box stays at the top and the guide tip moves under it, but portrait is the better way to type on a
-  phone. Not yet: the prototype's phone rules (punctuation fills in, capitals ignored; PORT "Mobile"), Android and
-  iOS export presets, and a try on a real phone (the keyboard can't be shown on the Mac). Until then `DeviceSim` (debug builds, F3/F4) and
+  phone. **Phones are parked** (owner, 2026-12-07: "we won't go there yet"): the screen-shape, safe-area and
+  keyboard groundwork stays (every layout keeps fitting phones, `tools/shapes.sh` keeps checking them), and the
+  Android export preset is in `export_presets.cfg` with the back button as Esc. Waiting until phones are picked
+  up again: the phone typing rules (punctuation fills in? capitals ignored? autocorrect and swipe? phone trips on
+  their own boards?), installing a JDK 17 and the Android SDK, a release keystore, an Apple developer account
+  for iOS, and a try on a real phone (the keyboard can't be shown on the Mac). Until then `DeviceSim` (debug builds, F3/F4) and
   `tools/shapes.sh` stand in for devices: their sizes, notches, safe areas and keyboard heights.
 - **Godot owns `data/`** from now on: edited here, no more `mix typecast.export`.
 - **Passages are plain ASCII**: curly quotes and dashes normalized on load, no accented letters (any keyboard
@@ -130,7 +134,7 @@ extra), Defold (console access by application). If consoles needed to ship befor
 
 1. **PC on Steam** (with Steam Deck). A keyboard is a given; this is where a typing game belongs first.
 2. **A browser demo**, from the same project, replacing the web game when it catches up.
-3. **Mobile**, if wanted: today's phone rules (punctuation fills in, capitals ignored) carry over.
+3. **Mobile**, if wanted (parked 2026-12-07; what's waiting is under "Every screen shape").
 4. **Consoles**, once the Foundation's ports are out and the controller question below is answered.
 
 ## Controllers
