@@ -7,6 +7,9 @@ const WIN_2 := Palette.WINDOW
 const FRAME := Palette.FRAME
 const GOLD := Palette.GOLD
 const ON_WIN := Palette.INK
+## VT323's capital height at size 10, in screen (art) pixels: what to center on when lining words up with a box,
+## a ring or an icon (owner, 2026-12-08: text and icons vertically centered, everywhere). Measured from a render.
+const CAP_10 := 5.5
 
 
 ## The game's one theme (ui/theme.tres; the panels, buttons and every named variation: CommPanel, Device,

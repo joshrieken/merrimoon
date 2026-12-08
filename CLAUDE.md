@@ -101,6 +101,11 @@ Rules for this repo:
   (stars just above the galaxy, behind the moon, ark and clouds). Check scene.ex before adding or moving a layer.
 - **Star fields**: thickened by hand need a lumpy density and mixed brightness (mostly faint, some middling, few
   bright, a few blue or rose); an even spread at one brightness reads as a grid.
+- **Centered vertically, everywhere** (owner, 2026-12-08: "consistency"): words, icons and rings sit on the middle of
+  what holds them. Center a line of text by its capitals (`UiTheme.CAP_10`, 5.5 px at size 10), not the font box.
+  A button's middle is its face's (rows 1 to h-4 of the art: under the outline and lit row, above the two shade
+  rows); its style's content margins are top 0, bottom 2 (the gate's top 1, bottom 3), which puts every button's
+  words within a quarter pixel of it (`tools/button_centers.gd` measures). Measure from a render, never guess.
 - **Theme lookups before the tree**: a control not yet in the tree gets an empty stylebox from
   `get_theme_stylebox()`; take it from `UiTheme.make().get_stylebox(name, variation)` instead (the caller card's
   name lost its box that way).
