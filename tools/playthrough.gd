@@ -82,7 +82,7 @@ func _initialize() -> void:
 	tune._go.pressed.emit()
 	await wait(0.6)
 	await shot("1_pick")
-	main.pick_patch(1)
+	main.pick_patch(0)
 	await wait(0.3)
 	await shot("2_card")
 	main._cast()

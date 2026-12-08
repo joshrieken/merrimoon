@@ -45,13 +45,13 @@ var pause_on_blur := true
 var spot: Dictionary
 var patch_list: Array = []
 var selected := 0
+var _chosen := false  # (a shimmer picked yet, this time at the lake)
 var trip: Trip
 var fight: Fight
 var bob := Vector2(150, 132)
 var bob_dip := 0.0
 var line_out := false
-## Fish coming up on the line out of the water and over into the bucket (hooks.js reelIn): each {t, dur, w, col,
-## from}; the newest has the line.
+## Fish coming up out of the water into the bucket (hooks.js reelIn): each {t, dur, w, col, from}; newest on line.
 var _flights: Array = []
 var _sky: Node2D
 var _stars_up: Sprite2D
@@ -108,8 +108,7 @@ var _hint: Control
 var _passage_box: PassageBox
 ## The trip's skill buttons, in key order ([ ] \\, or Alt+1/2/3).
 ## WPM, accuracy and fish so far (the prototype's trip hud).
-## Odile's briefing note before the countdown (hooks.js briefing): her face, an emote, her lines for a first
-## visit; Space, Enter or a click starts.
+## Odile's note before the countdown (hooks.js briefing), a first visit's; Space, Enter or a click starts.
 var _brief: TripBrief
 var _brief_at := 0
 var _cast_target := Vector2.ZERO
@@ -672,7 +671,7 @@ func _process(delta: float) -> void:
 		lake and Save.data.get("tutorial_done", false) and not Hud.is_open("fish") and Rules.open_spots(Save.data) >= 2
 	)
 	for m: PatchMarker in _patches_root.get_children():
-		m.pointed = _hint.visible and m.selected and int(Save.data["trips"]) == 0
+		m.pointed = _hint.visible and m.n == selected and not _chosen and int(Save.data["trips"]) == 0
 	# (Owner, 2026-12-08: once a word on the water has been caught.)
 	home.show_earshell(state in [State.LOOK, State.PICK] and Save.data.get("practiced", false))
 
@@ -838,17 +837,17 @@ func _show_patches() -> void:
 	for c in _patches_root.get_children():
 		c.queue_free()
 	patch_list = Rules.patches(spot)
-	var lo := 108.0
-	var hi := 250.0
 	for i in patch_list.size():
 		var m := PatchMarker.new()
-		var x := lo + (hi - lo) * ((i + 0.5) / patch_list.size())
-		m.position = Vector2(round(x), PATCH_Y + i * 5)
+		m.position = PatchMarker.place(
+			patch_list[i]["layer"], i >= patch_list.size() / 2, patch_list.size() / 2, PATCH_Y
+		)
 		m.n = i
 		m.locked = not Rules.patch_open(patch_list[i], Save.data["upgrades"])
 		m.main = self
 		_patches_root.add_child(m)
 	selected = clampi(selected, 0, patch_list.size() - 1)
+	_chosen = false
 	_mark_selected()
 	_hint.visible = true
 	_card.visible = false
@@ -856,13 +855,14 @@ func _show_patches() -> void:
 
 func _mark_selected() -> void:
 	for m in _patches_root.get_children():
-		m.selected = m.n == selected
+		m.selected = m.n == selected and _chosen  # (none ringed till one is picked: let them find it)
 
 
 func pick_patch(i: int) -> void:
 	if state != State.PICK and state != State.CARD:
 		return
 	selected = i
+	_chosen = true
 	state = State.CARD
 	Sfx.play("click")
 	_hint.visible = false
@@ -1031,7 +1031,7 @@ func _show_guide() -> void:
 			tr("[center]Type the [color=#%s]glowing letter[/color] to reel. Keep going, word by word.[/center]")
 			% C_GOLD.to_html(false)
 		)
-		UiBits.type_in(_tip_text)
+		UiBits.type_in(_tip_text, null, false)
 		UiBits.fade_in(_tip)
 
 

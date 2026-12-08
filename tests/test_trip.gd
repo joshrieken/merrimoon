@@ -23,10 +23,19 @@ func clean_words(n: int) -> Array:
 
 func test_patches_share_the_fish_out_near_to_far() -> void:
 	var lake := Rules.patches(GameData.spot(0))
-	assert_eq(lake.size(), 2)
-	assert_true(lake[0]["short"])
+	# Two layers, two shimmers each: only the first open from the start, the near one's twin a short cast.
+	assert_eq(lake.size(), 4)
+	assert_false(lake[0]["short"])
 	assert_eq(lake[0]["pool"].keys(), ["Minnow"])
 	assert_eq(lake[1]["pool"].keys(), ["Sardine"])
+	assert_eq(lake[2]["id"], "p0_b")
+	assert_true(lake[2]["short"])
+	assert_eq(lake[2]["pool"].keys(), ["Minnow"])
+	for i in lake.size():
+		assert_eq(Rules.patch_open(lake[i], {}), i == 0, "only the first is open at first")
+	assert_eq(lake[2]["needs"], ["reel", 1])
+	assert_eq(lake[1]["needs"], ["luck", 1])
+	assert_eq(lake[3]["needs"], ["luck", 2])
 	var far := Rules.patches(GameData.spot(10))
 	assert_eq(far[-1]["trophy"], "Stillfin")
 	assert_eq(far[0]["trophy"], null)
@@ -45,6 +54,7 @@ func test_a_short_cast_is_whole_sentences_up_to_about_half() -> void:
 
 func test_a_trip_reads_the_next_passage_and_moves_on_when_cleared() -> void:
 	var save := Save.fresh()
+	save["upgrades"] = {"luck": 1}
 	var t := Trip.begin(save, 0, "p1", 30, first(), zero_int(), half())
 	assert_eq(t.passage, GameData.passages(0)[0])
 	var words := t.passage.split(" ")
@@ -72,7 +82,8 @@ func test_a_trip_reads_the_next_passage_and_moves_on_when_cleared() -> void:
 
 func test_a_short_cast_keeps_the_story_where_it_is() -> void:
 	var save := Save.fresh()
-	var t := Trip.begin(save, 0, "p0", 30, first(), zero_int(), half())
+	save["upgrades"] = {"reel": 1}
+	var t := Trip.begin(save, 0, "p0_b", 30, first(), zero_int(), half())
 	assert_eq(t.passage, Rules.short_passage(GameData.passages(0)[0]))
 	t.finish(save, {"cleared": true, "snaps": 0, "keys": 10, "errors": 0, "ms": 9000, "flow": 0, "words": []})
 	assert_false(save["read"].has("0"))
@@ -90,12 +101,11 @@ func test_a_locked_spot_or_patch_has_no_trip() -> void:
 
 func test_the_trophy_bites_last_in_the_furthest_patch_only() -> void:
 	var spot := GameData.spot(10)
-	var ps := Rules.patches(spot)
 	var save := Save.fresh()
 	save["upgrades"] = {"line": 1}
 	for s: Dictionary in GameData.path():
 		save["stars"][str(int(s["id"]))] = [0]
-	var t := Trip.begin(save, 10, ps[-1]["id"], 30, first(), zero_int(), half())
+	var t := Trip.begin(save, 10, "p2", 30, first(), zero_int(), half())
 	var last := t.bites.size() - 1
 	assert_eq(t.land(last, clean_words(int(t.bites[last]["len"])))["name"], "Stillfin")
 	var near := Trip.begin(save, 10, "p0", 30, first(), zero_int(), half())
@@ -141,7 +151,7 @@ func test_the_tuning_sets_the_pace_a_little_under_the_speed_typed() -> void:
 func test_trips_move_the_pace_from_the_tuning() -> void:
 	var save := Save.fresh()
 	Save.apply_tuning(save, {"pace": 40})
-	var t := Trip.begin(save, 0, "p1", 40, first(), zero_int(), half())
+	var t := Trip.begin(save, 0, "p0", 40, first(), zero_int(), half())
 	var words := []
 	for w in t.passage.split(" "):
 		words.append({"chars": 6, "errors": 0, "ms": 1200, "rush": false, "net": false})
@@ -162,7 +172,7 @@ func test_an_old_save_without_a_tuning_tunes_again_and_trips_still_finish() -> v
 	Save.data = save
 	assert_false(Save.tuned())
 	Save.data = was
-	var t := Trip.begin(save, 0, "p1", 30, first(), zero_int(), half())
+	var t := Trip.begin(save, 0, "p0", 30, first(), zero_int(), half())
 	t.finish(
 		save, {"cleared": true, "snaps": 0, "keys": 100, "errors": 0, "ms": 30000, "flow": 0, "words": clean_words(3)}
 	)
@@ -206,7 +216,7 @@ func test_the_demo_keeps_to_two_spots_and_ends_when_their_stars_are_won() -> voi
 	var save := Save.fresh()
 	save["stars"] = {"0": [0, 1, 2], "7": [1, 2]}
 	assert_false(Rules.demo_mastered(save["stars"]))
-	var t := Trip.begin(save, 7, "p1", 30, first(), zero_int(), half())
+	var t := Trip.begin(save, 7, "p0", 30, first(), zero_int(), half())
 	var words := t.passage.split(" ")
 	var report := {
 		"cleared": true,
@@ -224,7 +234,7 @@ func test_the_demo_keeps_to_two_spots_and_ends_when_their_stars_are_won() -> voi
 	assert_true(score["demo_done"], "the last star at the demo's spots ends it")
 	assert_false(score["demo_end"], "Lantern Shallows had already been reached by its first star")
 	assert_true(Rules.demo_mastered(save["stars"]))
-	var again := Trip.begin(save, 7, "p1", 30, first(), zero_int(), half())
+	var again := Trip.begin(save, 7, "p0", 30, first(), zero_int(), half())
 	for b in again.bites.size():
 		again.land(b, clean_words(int(again.bites[b]["len"])))
 	assert_false(again.finish(save, report)["demo_done"], "only once")
@@ -233,7 +243,7 @@ func test_the_demo_keeps_to_two_spots_and_ends_when_their_stars_are_won() -> voi
 func test_the_first_star_at_the_demos_last_spot_says_the_demo_ends_there() -> void:
 	var save := Save.fresh()
 	save["stars"] = {"0": [0]}
-	var t := Trip.begin(save, 7, "p1", 30, first(), zero_int(), half())
+	var t := Trip.begin(save, 7, "p0", 30, first(), zero_int(), half())
 	var report := {
 		"cleared": true,
 		"snaps": 0,

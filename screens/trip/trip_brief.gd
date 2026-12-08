@@ -15,13 +15,15 @@ func _init() -> void:
 	bh.add_theme_constant_override("separation", 4)
 	add_child(bh)
 	var fbox := Control.new()
-	fbox.custom_minimum_size = Vector2(OdileFace.SIZE, OdileFace.SIZE)
+	# (Room under the face for the emote.)
+	fbox.custom_minimum_size = Vector2(OdileFace.SIZE, OdileFace.SIZE + 12)
 	fbox.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	bh.add_child(fbox)
 	_face = OdileFace.new()
 	fbox.add_child(_face)
 	_emote = UiBits.label("", 10, Palette.INK)
-	_emote.position = Vector2(OdileFace.SIZE - 8, OdileFace.SIZE - 8)
+	# Under her face, not over it (owner, 2026-12-08: it covered her chin).
+	_emote.position = Vector2(OdileFace.SIZE / 2.0 - 5.0, OdileFace.SIZE + 1.0)
 	fbox.add_child(_emote)
 	_text = RichTextLabel.new()
 	_text.bbcode_enabled = true
@@ -55,7 +57,7 @@ func show_lines(lines: Array, at: Vector2) -> void:
 	Announce.say(
 		tr("Odile: %s Press Space to start.") % " ".join(lines.map(func(l: String) -> String: return Odile.plain(l)))
 	)
-	UiBits.type_in(_text)
+	UiBits.type_in(_text, _face)
 	position = at
 	modulate.a = 0.0
 	size = Vector2.ZERO

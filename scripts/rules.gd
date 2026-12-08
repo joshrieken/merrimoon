@@ -354,6 +354,9 @@ static func score_trip(spot: Dictionary, report: Dictionary, landed: Array) -> D
 # with its own fish from the spot's pool, rarer further out (the trophy in the furthest). By the pier is a
 # short cast: the start of a passage (the story doesn't move on). The furthest of three needs a better line.
 # Patches stay; mastering a spot means landing all its fish and meeting all its goals.
+# (Owner, 2026-12-08: two shimmers to a layer, the same fish in both, at different places; only one open at
+# first. The near layer's second needs a Reel; the middle needs a Lure (its second, Lure 2); the far a Line (its
+# second, Line 2). The near layer's second is the short cast; the first is a whole passage, so the story moves.)
 
 const PATCH_NAMES := ["By the pier", "Out in the open", "The far water"]
 
@@ -389,14 +392,25 @@ static func patches(spot: Dictionary) -> Array:
 				{
 					"id": "p%d" % i,
 					"n": i,
+					"layer": i,
 					"name": PATCH_NAMES[i],
-					"short": i == 0 and k > 1,
+					"short": false,
 					"pool": p_pool,
 					"trophy": spot.get("trophy") if i == k - 1 else null,
-					"needs": ["line", 1] if i == 2 else null,
+					"needs": [null, ["luck", 1], ["line", 1]][i],
 				}
 			)
 		)
+	# Each layer's second shimmer: the same fish, the next level of the same gear (the near one a Reel, a short
+	# cast).
+	for i in k:
+		var second: Dictionary = out[i].duplicate()
+		second["id"] = "p%d_b" % i
+		second["n"] = k + i
+		second["short"] = i == 0
+		var needs: Variant = out[i]["needs"]
+		second["needs"] = ["reel", 1] if needs == null else [needs[0], int(needs[1]) + 1]
+		out.append(second)
 	return out
 
 

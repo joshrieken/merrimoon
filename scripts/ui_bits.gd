@@ -65,12 +65,33 @@ const TYPE_SECS := {"slow": 0.04, "normal": 0.025, "fast": 0.014, "fastest": 0.0
 
 ## Odile's words coming in a letter at a time (owner, 2026-12-08: every dialogue does), laid out whole from the
 ## start so the box has room for all of it and nothing moves as it fills.
-static func type_in(text: RichTextLabel) -> Tween:
+## With her voice as on a call (comm.gd): a blip every fourth letter, and `face`'s mouth moving with it (`voiced`
+## false: words that aren't hers, silent).
+static func type_in(text: RichTextLabel, face: OdileFace = null, voiced := true) -> Tween:
 	text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
-	text.visible_ratio = 0.0
-	var secs: float = TYPE_SECS.get(Settings.text_speed, 0.025) * text.get_parsed_text().length()
+	text.visible_characters = 0
+	var plain := text.get_parsed_text()
+	var secs: float = TYPE_SECS.get(Settings.text_speed, 0.025) * plain.length()
+	var said := {"n": 0, "since": 0}
 	var tw := text.create_tween()
-	tw.tween_property(text, "visible_ratio", 1.0, secs)
+	tw.tween_method(
+		func(n: int) -> void:
+			while said["n"] < n:
+				var ch := plain[said["n"]]
+				said["n"] += 1
+				said["since"] += 1
+				if voiced and said["since"] >= 4 and (ch.to_lower() != ch.to_upper() or ch.is_valid_int()):
+					said["since"] = 0
+					Sfx.play("blip")
+					if face:
+						face.mouth = ["open", "small", "wide"].pick_random()
+			text.visible_characters = n,
+		0,
+		plain.length(),
+		secs
+	)
+	if face:
+		tw.tween_callback(func() -> void: face.mouth = "")
 	return tw
 
 

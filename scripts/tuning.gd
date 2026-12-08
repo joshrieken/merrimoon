@@ -31,6 +31,7 @@ var _buttons: HBoxContainer
 var _go: Button
 var _left: Label
 var _said: HBoxContainer
+var _face: OdileFace
 ## Seconds left in which keys still go nowhere after the notes end (owner, 2026-12-08: still typing, a key pressed
 ## Go fishing and dismissed what came next).
 var _cool := 0.0
@@ -51,9 +52,9 @@ func _init() -> void:
 	frame.custom_minimum_size = Vector2(26, 26)
 	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var face := OdileFace.new(1)
-	face.position = Vector2(1, 1)
-	frame.add_child(face)
+	_face = OdileFace.new(1)
+	_face.position = Vector2(1, 1)
+	frame.add_child(_face)
 	_said.add_child(frame)
 	_odile = RichTextLabel.new()
 	_odile.bbcode_enabled = true
@@ -153,7 +154,7 @@ func start(short := false) -> void:
 
 func _say(line: String) -> void:
 	_odile.text = tr("[color=#%s]Odile[/color]  %s") % [C_GOLD.to_html(false), line]
-	UiBits.type_in(_odile)
+	UiBits.type_in(_odile, _face)
 
 
 func _process(delta: float) -> void:

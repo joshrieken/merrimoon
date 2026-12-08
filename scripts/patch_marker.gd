@@ -60,3 +60,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if hovered():
 			get_viewport().set_input_as_handled()
 			main.pick_patch(n)
+
+
+## Where a shimmer sits on the water: a column for each of the `layers`, near to far; a layer's two shimmers set
+## apart up and down it (the second lower right), so none overlap.
+static func place(layer: int, second: bool, layers: int, y: float) -> Vector2:
+	var x := 108.0 + 142.0 * ((layer + 0.5) / layers) + (14.0 if second else -14.0)
+	return Vector2(roundf(x), y - 6.0 + layer * 4 + (13.0 if second else 0.0))
