@@ -215,12 +215,17 @@ It's done when the owner plays it and it feels at least as good as the web game'
 - The patches work in progress is on branch `patches-wip`, not on `main`.
 - The server's later job: the online API above, in this repo.
 
+## Decided 2026-12-07 (were open)
+
+- **One save** per device (Start over on the menu; slots can come later through a save migration).
+- **The angler is pointed**: pick a shimmer and the angler walks there, as the prototype; the keyboard stays for
+  typing.
+- **Audio stays placeholder** (the prototype's recorded music and synth sounds) through the demo and playtests;
+  who makes the real music and sounds, and the budget, is decided when the Steam page is close.
+
 ## Still open
 
-- One save slot or several.
-- How the angler moves round a spot: pointed (walks where you pick, as the prototype) or walked by hand.
-
-- Who makes the music and sounds (a composer, a sound library, or both), and the budget.
+- Nothing right now.
 
 ## Sources
 
