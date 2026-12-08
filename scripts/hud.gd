@@ -271,7 +271,9 @@ func _draw_purse() -> void:
 	x += 37
 	var xp := "%d/%d" % [int(_shown_xp), need]
 	shadow.call(xp, Vector2(x, 9), 10, DIM)
-	x += font.get_string_size(xp, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 7
+	# Each part's room is set by its widest value for now (the XP as high as this level goes, the gold it's
+	# counting toward), so nothing after it slides as the numbers count up.
+	x += font.get_string_size("%d/%d" % [need, need], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 7
 	# The money, after its gold coin.
 	_purse.draw_rect(Rect2(x, 3, 5, 5), GOLD)
 	_purse.draw_rect(Rect2(x + 3, 5, 2, 3), Palette.WARN)
@@ -279,7 +281,8 @@ func _draw_purse() -> void:
 	x += 7
 	var g := Fmt.coins(int(_shown_gold))
 	shadow.call(g, Vector2(x, 9), 11, GOLD)
-	x += font.get_string_size(g, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 5
+	var widest := Fmt.coins(maxi(int(_shown_gold), int(d["gold"])))
+	x += font.get_string_size(widest, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 5
 	if level > 1:
 		shadow.call("+%d%%" % Rules.level_bonus(level), Vector2(x, 9), 10, DIM)
 

@@ -48,6 +48,15 @@ func _initialize() -> void:
 	var skills := OS.get_environment("SKILLS") != ""
 	if skills:
 		save.data["upgrades"] = {"anchor": 1, "net": 1}
+	# STRESS=1 owns all three skills on long key names (Kp Multiply...), to catch a trip row that overflows.
+	if OS.get_environment("STRESS") == "1":
+		save.data["upgrades"] = {"anchor": 1, "net": 1, "chum": 1}
+		var settings: Node = root.get_node("Settings")
+		var long_keys := [KEY_KP_MULTIPLY, KEY_LAUNCHMAIL, KEY_VOLUMEDOWN]
+		for n in 3:
+			var e := InputEventKey.new()
+			e.physical_keycode = long_keys[n]
+			settings.set_key("skill_%d" % (n + 1), e)
 	main = load("res://scenes/main.tscn").instantiate()
 	main.set("pause_on_blur", false)
 	root.add_child(main)

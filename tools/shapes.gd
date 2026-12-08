@@ -175,6 +175,17 @@ func _initialize() -> void:
 		"Your first one's on the bucket! I've written it in your Log as Gerald. Hope that's all right.",
 		"The Reedbed's open now. Bring a longer line, the reeds like to grab."
 	]
+	if stress:
+		# The longest note of each kind a trip can bring (in no one spot together: a worst case).
+		var spots: Array = root.get_node("GameData").spots
+		score["odile"] = []
+		for kind in ["land", "snap", "streak"]:
+			var longest := ""
+			for sp in spots:
+				var n: String = sp.get("notes", {}).get(kind, "")
+				if n.length() > longest.length():
+					longest = n
+			score["odile"].append(longest)
 	score["demo_end"] = true
 	score["haul"] = ["Sardine", "Sardine", "Bass", "Minnow", "Minnow", "Sardine"]
 	score["catch_list"] = []

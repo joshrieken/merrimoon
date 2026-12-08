@@ -22,7 +22,12 @@ func build() -> void:
 	rule()
 	heading(tr("Skills"))
 	body.add_child(
-		wrapped(tr("Buttons on the trip screen, or the keys [ ] and \\ beside P. Each one rests a while after use."))
+		wrapped(
+			(
+				tr("Buttons on the trip screen, or the keys %s, %s and %s. Each one rests a while after use.")
+				% [Settings.key_label("skill_1"), Settings.key_label("skill_2"), Settings.key_label("skill_3")]
+			)
+		)
 	)
 	for u: Dictionary in GameData.upgrades.filter(func(x: Dictionary) -> bool: return x["kind"] == "skill"):
 		body.add_child(_slot(u))

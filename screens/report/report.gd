@@ -10,6 +10,7 @@ signal closed(then: String)
 const LEFT_ALONE := 290.0
 const LEFT_BESIDE := 178.0
 const NOTE_TEXT := 82.0
+var _note_w := NOTE_TEXT
 
 var _box: VBoxContainer
 
@@ -94,16 +95,8 @@ func show_score(score: Dictionary) -> void:
 	left.add_theme_constant_override("separation", 0)
 	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	middle.add_child(left)
-	var left_w := LEFT_ALONE if notes.is_empty() else LEFT_BESIDE
-	var add_line := func(text: String, col: Color) -> Label:
-		var l := UiBits.label(text, 10, col)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		# (Wrapped lines as close as the lines above them.)
-		l.add_theme_constant_override("line_spacing", 0)
-		l.custom_minimum_size = Vector2(left_w, 0)
-		left.add_child(l)
-		later.append(l)
-		return l
+	var lines: Array = []
+	var add_line := func(text: String, col: Color) -> void: lines.append([text, col])
 	for g: Dictionary in score["goals"]:
 		var mark := "[x]" if g["met"] else "[ ]"
 		var col := Palette.GOLD if g["new"] else (Palette.INK if g["met"] else Palette.FRAME_DIM)
@@ -118,6 +111,12 @@ func show_score(score: Dictionary) -> void:
 		add_line.call(tr("%s is open.") % score["opened"], Palette.GOLD)
 	if score.get("demo_end", false):
 		add_line.call(tr("That's the end of the demo. More of Stillglass is on the way!"), Palette.GOLD)
+	_note_w = _note_width(notes, lines)
+	var left_w := LEFT_ALONE if notes.is_empty() else LEFT_BESIDE - (_note_w - NOTE_TEXT)
+	for line: Array in lines:
+		var l := _line(line[0], line[1], left_w)
+		left.add_child(l)
+		later.append(l)
 	if not notes.is_empty():
 		var right := VBoxContainer.new()
 		right.add_theme_constant_override("separation", 2)
@@ -213,6 +212,45 @@ func show_score(score: Dictionary) -> void:
 	_rest(later, buttons, cleared, level_up, catches, score, still)
 
 
+## A line of the goals' column, wrapped at `w`.
+func _line(text: String, col: Color, w: float) -> Label:
+	var l := UiBits.label(text, 10, col)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# (Wrapped lines as close as the lines above them.)
+	l.add_theme_constant_override("line_spacing", 0)
+	l.custom_minimum_size = Vector2(w, 0)
+	return l
+
+
+## How wide Odile's notes are: NOTE_TEXT, or wider or narrower (in steps of 8, the goals' column giving or taking
+## the same) when that makes the taller of the two columns shorter, so the longest notes keep the report on screen.
+func _note_width(notes: Array, lines: Array) -> float:
+	if notes.is_empty():
+		return NOTE_TEXT
+	var measure := func(c: Control) -> float:
+		add_child(c)
+		var h := c.get_combined_minimum_size().y
+		remove_child(c)
+		c.free()
+		return h
+	var best := NOTE_TEXT
+	var best_h := INF
+	for w in range(int(NOTE_TEXT) - 16, int(NOTE_TEXT) + 65, 8):
+		var tallest := 0.0
+		for n: String in notes:
+			tallest = maxf(tallest, measure.call(Odile.note(n, w)))
+		var left := VBoxContainer.new()
+		left.add_theme_constant_override("separation", 0)
+		for line: Array in lines:
+			left.add_child(_line(line[0], line[1], LEFT_BESIDE - (w - NOTE_TEXT)))
+		var h := maxf(tallest, measure.call(left))
+		# (Ties go to the width nearest NOTE_TEXT, the usual look.)
+		if h < best_h or (h == best_h and absf(w - NOTE_TEXT) < absf(best - NOTE_TEXT)):
+			best = w
+			best_h = h
+	return best
+
+
 ## Odile's notes one at a time, in a box as tall as the longest (so nothing moves when they change); a tap or a
 ## click shows the next (or Enter, with the focus on them: Up from the buttons), and "1 of 2" under them says
 ## there's more.
@@ -223,7 +261,7 @@ func _notes(notes: Array, later: Array) -> Control:
 	col.add_child(stack)
 	var pages: Array[Control] = []
 	for n: String in notes:
-		var note := Odile.note(n, NOTE_TEXT)
+		var note := Odile.note(n, _note_w)
 		note.modulate.a = 1.0 if pages.is_empty() else 0.0
 		stack.add_child(note)
 		pages.append(note)

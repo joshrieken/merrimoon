@@ -11,6 +11,12 @@ const C_REST := Palette.FRAME
 const C_DONE := Palette.FRAME_DIM
 
 ## The fight it shows, and the trip clock (ms) the skills' rests are measured on.
+## The line's meter, and the least it shrinks to when the row is full.
+const LINE_W := 72.0
+const LINE_MIN_W := 32.0
+var _compact := false
+var _fitted := false
+
 var fight: Fight
 var clock: Callable
 var count_box: ColorRect
@@ -44,7 +50,7 @@ func _init() -> void:
 	row.custom_minimum_size = Vector2(0, 23)  # tall enough for the skill buttons, so the box never changes size
 	_line = ProgressBar.new()
 	_line.show_percentage = false
-	_line.custom_minimum_size = Vector2(72, 4)
+	_line.custom_minimum_size = Vector2(LINE_W, 4)
 	_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_line.theme_type_variation = "TensionBar"
 	row.add_child(UiBits.label(tr("Line"), 10, Palette.DIM))
@@ -112,6 +118,7 @@ func paint_text(slip: bool) -> void:
 ## A button per skill owned: its icon and key, greyed with the seconds left while it rests.
 func build_skills(list: Array) -> void:
 	for c: Node in _skills.get_children():
+		_skills.remove_child(c)
 		c.queue_free()
 	for i: int in list.size():
 		var b := Button.new()
@@ -131,7 +138,43 @@ func build_skills(list: Array) -> void:
 					b.draw_rect(Rect2(0, b.size.y - h, b.size.x, h), Color(Palette.SHADOW, 0.75))
 		)
 		_skills.add_child(b)
+	_compact = false
+	_fitted = false
+	_line.custom_minimum_size.x = LINE_W
+	_size_skills(list)
 	paint_skills(list)
+
+
+## Each skill button one width whether it shows its key or the seconds left, so the row never shifts.
+func _size_skills(list: Array) -> void:
+	for i: int in mini(list.size(), _skills.get_child_count()):
+		var b: Button = _skills.get_child(i)
+		b.custom_minimum_size.x = 0
+		var w := 0.0
+		for shown: String in ["99s" if not _compact else "", _key_shown(i)]:
+			b.text = ("%s %s" % [list[i]["icon"], shown]).strip_edges()
+			w = maxf(w, b.get_combined_minimum_size().x)
+		b.custom_minimum_size.x = w
+
+
+## The key on a skill's button: none when the row is too full for it (it's in the tooltip and the shop).
+func _key_shown(i: int) -> String:
+	return "" if _compact else Settings.key_label("skill_%d" % (i + 1))
+
+
+## Once the row's numbers have their room: if the buttons don't fit beside them (three skills and the spares, or
+## long key names), they show only their icons, and the line's meter gives up what's still missing.
+func _fit_row(list: Array) -> void:
+	_fitted = true
+	var room := _text.custom_minimum_size.x
+	var row: Control = _skills.get_parent()
+	if row.get_combined_minimum_size().x <= room:
+		return
+	_compact = true
+	_size_skills(list)
+	var over := row.get_combined_minimum_size().x - room
+	if over > 0:
+		_line.custom_minimum_size.x = maxf(LINE_MIN_W, LINE_W - over)
 
 
 func paint_skills(list: Array) -> void:
@@ -140,11 +183,11 @@ func paint_skills(list: Array) -> void:
 		var left := fight.rest_left(list[i]["id"], clock.call()) if fight else 0
 		b.queue_redraw()
 		b.text = (
-			"%s %s"
-			% [
-				list[i]["icon"],
-				("%ds" % ceili(left / 1000.0)) if left > 0 else Settings.key_label("skill_%d" % (i + 1))
-			]
+			(
+				"%s %s"
+				% [list[i]["icon"], ("%ds" % ceili(left / 1000.0)) if left > 0 and not _compact else _key_shown(i)]
+			)
+			. strip_edges()
 		)
 		b.disabled = left > 0
 
@@ -154,6 +197,12 @@ func paint_line(trip: Trip, hot: bool) -> void:
 	paint_skills(trip.params["skills"])
 	var st := fight.live_stats(clock.call())
 	_stats.text = tr(" %d wpm  %d%%  %d fish") % [st[0], st[1], trip.landed.size()]
+	if _stats.custom_minimum_size.x == 0.0:
+		# Room for the widest it gets, so nothing beside it moves as the numbers grow.
+		var now := _stats.text
+		_stats.text = tr(" %d wpm  %d%%  %d fish") % [999, 100, 99]
+		_stats.custom_minimum_size.x = _stats.get_combined_minimum_size().x
+		_stats.text = now
 	_line.value = fight.tension
 	_line.theme_type_variation = (
 		("TensionBarHotSafe" if Settings.safe_colors else "TensionBarHot") if hot else "TensionBar"
@@ -161,6 +210,10 @@ func paint_line(trip: Trip, hot: bool) -> void:
 	if trip.params["snap"] != false:
 		var left := maxi(0, int(trip.params["snaps"]) - fight.snaps)
 		spares.text = tr("Spares ") + "🧵".repeat(left)
+		# As wide as with every spare left (the most it shows): using one doesn't pull the row in.
+		spares.custom_minimum_size.x = maxf(spares.custom_minimum_size.x, spares.get_combined_minimum_size().x)
+	if not _fitted:
+		_fit_row(trip.params["skills"])
 
 
 ## A fish landed: the box flashes the rarity's color and gives a small punch (not with reduced motion).
