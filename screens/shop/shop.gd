@@ -26,6 +26,13 @@ func build() -> void:
 	)
 	for u: Dictionary in GameData.upgrades.filter(func(x: Dictionary) -> bool: return x["kind"] == "skill"):
 		body.add_child(_slot(u))
+	# Every row's Buy (or Maxed) the same width, so the descriptions wrap the same whatever the prices.
+	even_widths(_right)
+	_right.clear()
+
+
+## Each row's right-hand cell, evened out at the end of build().
+var _right: Array = []
 
 
 func _slot(u: Dictionary) -> Control:
@@ -69,10 +76,13 @@ func _slot(u: Dictionary) -> Control:
 					refresh()
 		)
 		row.add_child(buy)
+		_right.append(buy)
 	else:
 		var owned := label(tr("Maxed") if int(u["max"]) > 1 else tr("Owned"), 10, GOOD)
 		owned.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		owned.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		row.add_child(owned)
+		_right.append(owned)
 	if u["id"] == _bought:
 		_bought = ""
 		bump.call_deferred(row)

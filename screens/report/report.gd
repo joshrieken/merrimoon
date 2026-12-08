@@ -181,6 +181,14 @@ func show_score(score: Dictionary) -> void:
 	for c in later:
 		c.modulate.a = 0.0
 	visible = true
+	# Each number as wide as its final value from the start, so nothing beside it moves while it counts up.
+	for c: Array in counts:
+		var n: Label = c[0]
+		var start := n.text
+		n.text = "%s%d%s" % [c[2], c[1], c[3]]
+		n.custom_minimum_size.x = n.get_combined_minimum_size().x
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		n.text = start
 	await get_tree().process_frame
 	reset_size()
 	await get_tree().process_frame

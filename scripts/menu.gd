@@ -87,6 +87,8 @@ func build(base: Theme) -> void:
 			get_tree().create_timer(2.0, true).timeout.connect(func() -> void: report.text = tr("Copy a bug report"))
 	)
 	top.add_child(report)
+	# As wide as "Copy a bug report" while it says "Copied", so the row doesn't move.
+	report.custom_minimum_size.x = report.get_combined_minimum_size().x
 	_button(tr("Resume"), close)
 	_leave = _button(
 		tr("Leave this trip"),
@@ -112,7 +114,14 @@ func build(base: Theme) -> void:
 			Music.set_on(not Settings.music_on)
 			_label_music()
 	)
-	_song = _button("", func() -> void: Music.next())
+	_song = _button(
+		"",
+		func() -> void:
+			if Settings.music_on:
+				Music.next()
+	)
+	# A long song name is cut off rather than widening the menu.
+	_song.clip_text = true
 	for bus: String in Settings.BUSES:
 		_pips({"Master": tr("Volume"), "Sfx": tr("Sounds"), "Ambience": tr("Around the lake")}.get(bus, bus), bus)
 	_button(
@@ -187,6 +196,8 @@ func _build_access() -> void:
 				_label_keys(),
 			_access
 		)
+		# Why a key was turned down can run long: cut off, never widening the page.
+		_key_rows[action].clip_text = true
 	_button(
 		tr("Default keys"),
 		func() -> void:
@@ -230,7 +241,7 @@ func _show(page: VBoxContainer) -> void:
 	_access.visible = page == _access
 	_label_speed()
 	_label_keys()
-	_panel.reset_size()
+	_fit_pages()
 	if page == _box:
 		_access_btn.grab_focus()
 	else:
@@ -253,6 +264,22 @@ func open() -> void:
 	get_tree().paused = true
 	Sfx.play("click")
 	_box.get_child(1).grab_focus()
+
+
+## Both pages the size of the bigger, so the panel stays put switching between them.
+func _fit_pages() -> void:
+	var shown := _box.visible
+	_box.custom_minimum_size = Vector2.ZERO
+	_access.custom_minimum_size = Vector2(162, 0)
+	_box.visible = true
+	_access.visible = true
+	var w := maxf(_box.get_combined_minimum_size().x, _access.get_combined_minimum_size().x)
+	var h := maxf(_box.get_combined_minimum_size().y, _access.get_combined_minimum_size().y)
+	_box.visible = shown
+	_access.visible = not shown
+	_box.custom_minimum_size = Vector2(w, h)
+	_access.custom_minimum_size = Vector2(w, h)
+	_panel.reset_size()
 
 
 ## Start over? (layouts.ex start-over-dialog): what goes and what stays, Keep playing (focused) or Start over.
@@ -418,7 +445,9 @@ func _label_keys() -> void:
 func _label_music() -> void:
 	_music.text = tr("Play music      %s") % (tr("On") if Settings.music_on else tr("Off"))
 	_song.text = tr("Next song   %s") % Music.song_name()
-	_song.visible = Settings.music_on
+	# Dimmed, not hidden, with the music off: the rows under it stay where they are.
+	_song.disabled = not Settings.music_on
+	_song.focus_mode = Control.FOCUS_ALL if Settings.music_on else Control.FOCUS_NONE
 
 
 func _label_full() -> void:

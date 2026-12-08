@@ -91,6 +91,9 @@ func refresh() -> void:
 		body.remove_child(c)
 		c.queue_free()
 	build()
+	# At once (the scrollbar keeps its range until the list is laid out, so it isn't clamped) and again once laid
+	# out: never a frame at the top.
+	_scroll.scroll_vertical = at
 	await get_tree().process_frame
 	_scroll.scroll_vertical = at
 	buttons = _buttons()
@@ -100,6 +103,16 @@ func refresh() -> void:
 
 func _buttons() -> Array:
 	return body.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return not b.disabled)
+
+
+## Gives each control the width of the widest (a column of prices or counts lines up, and one whose text changes
+## doesn't push its row about). Call once they're in `body`.
+static func even_widths(nodes: Array) -> void:
+	var w := 0.0
+	for n: Control in nodes:
+		w = maxf(w, n.get_combined_minimum_size().x)
+	for n: Control in nodes:
+		n.custom_minimum_size.x = w
 
 
 ## The page's contents, added to `body`.
