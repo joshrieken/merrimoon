@@ -44,7 +44,10 @@ change their mind.
   390x180). The `Screen` autoload says where the picture sits (`Screen.frame`: centered across, on the bottom
   edge, so a taller screen shows more sky and the water and dock stay down); screens laid out at 320x180 sit on
   it (`Screen.attach`), veils cover the whole view (`Screen.cover`), the HUD, menu and pages use the whole view,
-  and lists scroll only when even that can't fit (the report and pages grow first). Until the art is drawn wider,
+  and only a page's long list may scroll (pages grow first). **Never scrolling** (owner, 2026-12-07): the trip report
+  and anything where Odile shows the way (her call, her notes, the trip brief) fit a 180-high screen at their
+  fullest: the report puts Odile's notes in a column beside the goals, one at a time ("1 of 2", tap or Enter for
+  the next), and the same fish together ("Sardine x3"); `tools/shapes.gd` shoots the fullest report. Until the art is drawn wider,
   the lake layers carry their edge pixels on (the sky above filled with the back's top color, the stars mirrored
   up). **Portrait** (a phone held upright, `Screen.portrait`): the picture at the top under the notch
   (`Screen.safe`), the lake's water carrying on below it, and the boxes that sit over the picture in landscape

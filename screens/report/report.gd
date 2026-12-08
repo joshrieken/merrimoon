@@ -6,6 +6,11 @@ extends PanelContainer
 
 signal closed(then: String)
 
+## The goals' column: alone, or beside Odile's notes (whose text is NOTE_TEXT wide, her face and the box around it).
+const LEFT_ALONE := 290.0
+const LEFT_BESIDE := 178.0
+const NOTE_TEXT := 82.0
+
 var _box: VBoxContainer
 
 
@@ -40,24 +45,16 @@ func show_score(score: Dictionary) -> void:
 	banner.add_theme_constant_override("shadow_offset_y", 2)
 	banner.modulate.a = 0.0
 	box.add_child(banner)
-	# The title, and a level gained beside it (there, the report keeps to the screen's height).
+	# The title, a level gained beside it, and the trip's numbers on the same line.
 	var head := HBoxContainer.new()
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.add_theme_constant_override("separation", 8)
 	head.add_child(UiBits.label(tr("Passage cleared") if cleared else tr("Every spare line broke"), 10, Palette.DIM))
 	box.add_child(head)
-	# What's between the head and the button scrolls only when the report would be taller than the screen (as the
-	# prototype's report-body); a taller screen gives it more room first.
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(scroll)
-	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 1)
-	scroll.add_child(body)
-	# WPM, accuracy, fish kept; then each XP line and the total, two to a row.
+	# The report never scrolls (the owner, 2026-12-07): it is laid out to fit the shortest screen, 180 high.
+	# WPM, accuracy, fish kept.
 	var stats := HBoxContainer.new()
-	stats.alignment = BoxContainer.ALIGNMENT_CENTER
-	stats.add_theme_constant_override("separation", 14)
+	stats.add_theme_constant_override("separation", 10)
 	for st: Array in [
 		[tr("WPM"), int(score["wpm"]), ""],
 		[tr("Accuracy"), int(score["accuracy"]), "%"],
@@ -70,9 +67,10 @@ func show_score(score: Dictionary) -> void:
 		cell.add_child(n)
 		counts.append([n, int(st[1]), "", st[2]])
 		stats.add_child(cell)
-	body.add_child(stats)
-	var ledger := GridContainer.new()
-	ledger.columns = 2
+	head.add_child(stats)
+	# Each XP line and the total in one row (wrapping only if there are many).
+	var ledger := HFlowContainer.new()
+	ledger.alignment = FlowContainer.ALIGNMENT_CENTER
 	ledger.add_theme_constant_override("h_separation", 12)
 	ledger.add_theme_constant_override("v_separation", 0)
 	var rows: Array = score["lines"].filter(func(l: Array) -> bool: return int(l[1]) > 0)
@@ -80,34 +78,52 @@ func show_score(score: Dictionary) -> void:
 	for l: Array in rows:
 		var total: bool = l == rows.back()
 		var row := HBoxContainer.new()
-		row.custom_minimum_size = Vector2(120, 0)
+		row.add_theme_constant_override("separation", 3)
 		row.add_child(UiBits.label(l[0], 10, Palette.GOLD if total else Palette.INK))
-		var gap := Control.new()
-		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(gap)
 		var n := UiBits.label("+0", 11 if total else 10, Palette.GOLD if total else Palette.GOOD)
 		row.add_child(n)
 		counts.append([n, int(l[1]), "+", ""])
 		ledger.add_child(row)
-	body.add_child(ledger)
+	box.add_child(ledger)
+	# The goals, the pace and what opened on the left; Odile's notes in a column beside them.
+	var notes: Array = score["odile"]
+	var middle := HBoxContainer.new()
+	middle.add_theme_constant_override("separation", 6)
+	box.add_child(middle)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 0)
+	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	middle.add_child(left)
+	var left_w := LEFT_ALONE if notes.is_empty() else LEFT_BESIDE
+	var add_line := func(text: String, col: Color) -> Label:
+		var l := UiBits.label(text, 10, col)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# (Wrapped lines as close as the lines above them.)
+		l.add_theme_constant_override("line_spacing", 0)
+		l.custom_minimum_size = Vector2(left_w, 0)
+		left.add_child(l)
+		later.append(l)
+		return l
 	for g: Dictionary in score["goals"]:
 		var mark := "[x]" if g["met"] else "[ ]"
 		var col := Palette.GOLD if g["new"] else (Palette.INK if g["met"] else Palette.FRAME_DIM)
-		later.append(UiBits.label("%s %s%s" % [mark, g["text"], tr("  new!") if g["new"] else ""], 10, col))
+		add_line.call("%s %s%s" % [mark, g["text"], tr(" new!") if g["new"] else ""], col)
 	var pace: Dictionary = score["pace"]
 	if int(pace["after"]) > 0:
 		var b := int(pace["before"])
 		var a := int(pace["after"])
 		var change := tr(" (up from %d).") % b if a > b and b > 0 else (tr(" (from %d).") % b if a < b else ".")
-		later.append(UiBits.label(tr("Your pace: %d words a minute%s") % [a, change], 10, Palette.DIM))
+		add_line.call(tr("Your pace: %d words a minute%s") % [a, change], Palette.DIM)
 	if score["opened"] != "":
-		later.append(UiBits.label(tr("%s is open.") % score["opened"], 10, Palette.GOLD))
+		add_line.call(tr("%s is open.") % score["opened"], Palette.GOLD)
 	if score.get("demo_end", false):
-		later.append(
-			UiBits.label(tr("That's the end of the demo. More of Stillglass is on the way!"), 10, Palette.GOLD)
-		)
-	for n: String in score["odile"]:
-		later.append(Odile.note(n))
+		add_line.call(tr("That's the end of the demo. More of Stillglass is on the way!"), Palette.GOLD)
+	if not notes.is_empty():
+		var right := VBoxContainer.new()
+		right.add_theme_constant_override("separation", 2)
+		right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		middle.add_child(right)
+		right.add_child(_notes(notes, later))
 	var level_up: Label = null
 	if score.get("level_up", false):
 		level_up = UiBits.label(tr(" Level %d! ") % int(Save.data["level"]), 11, Palette.SHADOW)
@@ -116,17 +132,27 @@ func show_score(score: Dictionary) -> void:
 		badge.add_child(level_up)
 		badge.modulate.a = 0.0
 		head.add_child(badge)
+		head.move_child(badge, 1)
 	# The catch side by side, wrapping when the bucket is full, so the report fits the screen.
 	var catches: Array = score["catch_list"]
 	var bucket := HFlowContainer.new()
+	bucket.alignment = FlowContainer.ALIGNMENT_CENTER
 	bucket.add_theme_constant_override("h_separation", 8)
 	if catches.is_empty():
 		bucket.add_child(UiBits.label(tr("Nothing this time."), 10, Palette.DIM))
+	# The same fish together ("Sardine x3"), so a full bucket keeps to one row; one of a kind shows its weight.
+	var kinds := {}
 	for c: Dictionary in catches:
+		kinds.get_or_add(c["name"], []).append(c)
+	for name: String in kinds:
+		var same: Array = kinds[name]
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 3)
-		line.add_child(UiBits.fish_icon(c["name"]))
-		line.add_child(UiBits.label("%s  %s" % [c["name"], Fmt.lb(float(c["lb"]))], 10, Palette.INK))
+		line.add_child(UiBits.fish_icon(name))
+		var what := (
+			"%s  x%d" % [name, same.size()] if same.size() > 1 else "%s  %s" % [name, Fmt.lb(float(same[0]["lb"]))]
+		)
+		line.add_child(UiBits.label(what, 10, Palette.INK))
 		bucket.add_child(line)
 	later.append(bucket)
 	# The foot (trip_live.ex report-foot): Cast again here, Sell the catch in the bag, Other spots on the map; the
@@ -147,27 +173,15 @@ func show_score(score: Dictionary) -> void:
 		btn.disabled = true
 		var then: String = b[1]
 		btn.pressed.connect(func() -> void: _close(then))
-		# Up and down scroll the body (the buttons keep the focus).
-		btn.gui_input.connect(
-			func(e: InputEvent) -> void:
-				for a: Array in [["ui_up", -12], ["ui_down", 12]]:
-					if e.is_action_pressed(a[0], true):
-						scroll.scroll_vertical += a[1]
-						btn.accept_event()
-		)
 		back.add_child(btn)
 		buttons.append(btn)
-	for c in later:
-		body.add_child(c)
+	box.add_child(bucket)
 	later.append(back)
 	box.add_child(back)
 	for c in later:
 		c.modulate.a = 0.0
 	visible = true
 	await get_tree().process_frame
-	var inner := body.get_combined_minimum_size()
-	var room := Screen.safe.size.y - 4.0 - (get_combined_minimum_size().y - scroll.get_combined_minimum_size().y)
-	scroll.custom_minimum_size = Vector2(inner.x, minf(inner.y, room))
 	reset_size()
 	await get_tree().process_frame
 	# Centered on the whole view (its layer sits on the picture's frame).
@@ -189,6 +203,53 @@ func show_score(score: Dictionary) -> void:
 	if not visible:
 		return
 	_rest(later, buttons, cleared, level_up, catches, score, still)
+
+
+## Odile's notes one at a time, in a box as tall as the longest (so nothing moves when they change); a tap or a
+## click shows the next (or Enter, with the focus on them: Up from the buttons), and "1 of 2" under them says
+## there's more.
+func _notes(notes: Array, later: Array) -> Control:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 1)
+	var stack := MarginContainer.new()
+	col.add_child(stack)
+	var pages: Array[Control] = []
+	for n: String in notes:
+		var note := Odile.note(n, NOTE_TEXT)
+		note.modulate.a = 1.0 if pages.is_empty() else 0.0
+		stack.add_child(note)
+		pages.append(note)
+	stack.set_meta("pop", pages[0].get_meta("pop"))
+	later.append(stack)
+	if pages.size() == 1:
+		return col
+	var count := UiBits.label(tr("%d of %d") % [1, pages.size()], 10, Palette.DIM)
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(count)
+	later.append(count)
+	for c in stack.find_children("*", "Control", true, false):
+		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.mouse_filter = Control.MOUSE_FILTER_STOP
+	stack.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	stack.focus_mode = Control.FOCUS_ALL
+	var at := [0]
+	stack.gui_input.connect(
+		func(e: InputEvent) -> void:
+			var mb := e as InputEventMouseButton
+			var click := mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+			if not click and not e.is_action_pressed("ui_accept"):
+				return
+			stack.accept_event()
+			var was: int = at[0]
+			at[0] = (was + 1) % pages.size()
+			Sfx.play("devTab")
+			pages[was].modulate.a = 0.0
+			pages[at[0]].modulate.a = 1.0
+			pages[at[0]].get_meta("pop").call()
+			count.text = tr("%d of %d") % [at[0] + 1, pages.size()]
+			Announce.say(Odile.plain(notes[at[0]]))
+	)
+	return col
 
 
 ## The report rising, its banner stamping down, its numbers counting up in turn.
@@ -289,6 +350,8 @@ func _demo_done() -> void:
 	]:
 		var l := UiBits.label(t, 10, Palette.INK)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# (Wrapped lines as close as the lines above them.)
+		l.add_theme_constant_override("line_spacing", 0)
 		l.custom_minimum_size = Vector2(210, 0)
 		v.add_child(l)
 	var keep := Button.new()

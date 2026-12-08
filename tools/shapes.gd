@@ -112,6 +112,19 @@ func _initialize() -> void:
 	main._report.show_score(score)
 	await wait(5.0)
 	await shot("f_report")
+	# The fullest report: two notes from Odile, the demo's end, a bucket of six.
+	score["odile"] = [
+		"Your first one's on the bucket! I've written it in your Log as Gerald. Hope that's all right.",
+		"The Reedbed's open now. Bring a longer line, the reeds like to grab."
+	]
+	score["demo_end"] = true
+	score["haul"] = ["Sardine", "Sardine", "Bass", "Minnow", "Minnow", "Sardine"]
+	score["catch_list"] = []
+	for f in score["haul"]:
+		score["catch_list"].append({"name": f, "lb": 0.4, "rarity": "common"})
+	main._report.show_score(score)
+	await wait(5.0)
+	await shot("f_report_full")
 	main._close_report()
 	await wait(0.5)
 	main._on_dock("fish")
