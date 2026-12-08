@@ -8,7 +8,7 @@ The web prototype and the future online server live in `../typecast` (Phoenix; i
 `DEVELOPING.md` hold what the prototype taught). Port from it; don't add features there.
 
 Rules for this repo:
-- **The look**: 320x180 viewport, integer scaling, nearest filtering (`project.godot`). Sprites and drawing are not snapped to whole art pixels (2026-12-07), so motion glides a screen pixel at a time; controls are (`gui_snap_controls_to_pixels`), so anything that floats or slides slowly sits in a Node2D holder that moves (the opening's buttons, Odile's emote, the catch label; a theme doesn't pass through a Node2D, so the control under it gets `theme` set itself); never `round()` a bob or drift. Any screen
+- **The look**: 320x180 viewport, integer scaling, nearest filtering (`project.godot`). Sprites and drawing are not snapped to whole art pixels (2026-12-07), so motion glides a screen pixel at a time; controls are (`gui_snap_controls_to_pixels`), so anything that floats or slides slowly sits in a Node2D holder that moves (the opening's buttons, Odile's emote, the catch label; a theme doesn't pass through a Node2D, so the control under it gets `theme` set itself); never `round()` a bob or drift, nor a slow mover's position in a `_draw()` (2026-12-08: birds, the duck, fireflies, moths, clouds, reeds all read as jerky stepping whole art pixels; only quick effects like sparks may round). Any screen
   shape, no black bars (stretch aspect expand; PORT.md "Every screen shape"): `Screen.frame` is where the 320x180
   picture sits; a layer laid out at 320x180 calls `Screen.attach(layer)`, a veil `Screen.cover(control)`, anything
   pinned to the real edges uses `Screen.size`/`Screen.rect()`/`Screen.safe` and `Screen.follow()`. On a portrait
@@ -89,8 +89,21 @@ Rules for this repo:
   longest text (`ScreenWindow.even_widths`, a measured `custom_minimum_size`), `clip_text` free text, dim rather
   than hide a row, keep a removed row's space while the page is open, and make a panel's pages one size.
 - **Day and night**: every lake layer has a `<layer>_day` layer in `art/src/stillglass.aseprite`; a layer's
-  `shaders/day_night.gdshader` shows one or the other by `DayNight.follow`'s `day` parameter (in a canvas
-  fragment(), COLOR already holds the texture pixel times modulate: multiply by the vertex COLOR, not it).
+  `shaders/day_night.gdshader` shows one or the other by `DayNight.follow`'s `day` parameter. In every canvas
+  shader's fragment(), COLOR already holds the texture pixel times modulate: multiply by the vertex COLOR (a
+  `tint` varying), never by COLOR again (it squared the clouds and the ark, faint pixels vanished). The same shader's
+  `twinkle` makes each star fade on its own (stars, star glints, the opening's far stars). No stars in the lit day
+  sky (their `_day` layers are empty). The opening comes straight down into whichever it is, no turn: by day
+  `space_base_day` (the prototype light theme's long dusk gradient), `space_dusk_day` (pink high wisps, the evening
+  star) and `space_far_day` (stars thinning as the dusk lightens); `DayNight.locked` dims the menu's Time of day
+  until the view has landed. Auto's own turns wait for `DayNight.calm` (home or the map, no call).
+- **Layer order follows the prototype's scene**: `Main.LAYERS` back to front as `TypecastWeb.Scene` draws them
+  (stars just above the galaxy, behind the moon, ark and clouds). Check scene.ex before adding or moving a layer.
+- **Star fields**: thickened by hand need a lumpy density and mixed brightness (mostly faint, some middling, few
+  bright, a few blue or rose); an even spread at one brightness reads as a grid.
+- **Theme lookups before the tree**: a control not yet in the tree gets an empty stylebox from
+  `get_theme_stylebox()`; take it from `UiTheme.make().get_stylebox(name, variation)` instead (the caller card's
+  name lost its box that way).
 - **Art from the prototype**: `tools/port/render_*.js` (Playwright against the typecast dev server on
   localhost:4999) render its scene a group per PNG; to split baked art into layers that still add up to the old
   picture, composite the rendered layers and solve the leftover per pixel into the right layer (the reflection
