@@ -104,23 +104,7 @@ func paint_text(slip: bool) -> void:
 			end += words[w].length() + 1
 		fight_from = start
 		fight_to = end - 1
-	var out := ""
-	for i: int in text.length():
-		var ch := text[i].replace("[", "[lb]")
-		var c := (C_DONE if i < fight.index else C_REST).to_html(false)
-		var piece := "[color=#%s]%s[/color]" % [c, ch]
-		if i == fight.index:
-			piece = (
-				"[bgcolor=#%s][color=#%s]%s[/color][/bgcolor]"
-				% [
-					(Palette.BAD if slip else Palette.GOLD).to_html(false),
-					(Palette.INK if slip else Palette.SHADOW).to_html(false),
-					ch if ch != " " else " "
-				]
-			)
-		if i >= fight_from and i < fight_to:
-			piece = "[u]%s[/u]" % piece
-		out += piece
+	var out := UiBits.typed_markup(text, fight.index, slip, C_DONE, C_REST, fight_from, fight_to)
 	_text.text = out
 	modulate = Palette.PASSAGE_TINT if fight.locked() else Color.WHITE
 

@@ -108,9 +108,14 @@ func build() -> void:
 
 
 func close() -> void:
+	if Ink.busy:
+		return
 	Sfx.play("devClose")
-	closed.emit()
-	queue_free()
+	Ink.through(
+		func() -> void:
+			closed.emit()
+			queue_free()
+	)
 
 
 # --- pieces for the pages -------------------------------------------------------------------------------

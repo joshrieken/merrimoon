@@ -86,6 +86,7 @@ var _clock := 0.0
 
 func _ready() -> void:
 	_fit_window()
+	UiTheme.warm_emoji()
 	spot = GameData.spot(int(Save.data.get("spot", 0)))
 	if spot.is_empty() or not Rules.in_build(spot) or not Rules.is_open(Save.data, spot):
 		spot = GameData.spot(0)
@@ -250,17 +251,20 @@ func _after_call(kind: String) -> void:
 
 ## The dock: Home back to the lake, Fish the map, the shop, the bag and the logbook as pages over it.
 func _on_dock(which: String) -> void:
-	if not state in [State.PICK, State.PAGE, State.MAP]:
+	if not state in [State.PICK, State.PAGE, State.MAP] or Ink.busy:
 		return
-	_close_overlays()
-	match which:
-		"home":
-			_show_patches()
-		"fish":
-			state = State.PICK
-			open_map()
-		_:
-			open_page(which)
+	Ink.through(
+		func() -> void:
+			_close_overlays()
+			match which:
+				"home":
+					_show_patches()
+				"fish":
+					state = State.PICK
+					open_map()
+				_:
+					open_page(which)
+	)
 
 
 ## Closes the page or the map that's open, without going back to the patches.
@@ -1236,9 +1240,9 @@ func _close_report(then := "") -> void:
 	angler.walk_to(Angler.HOME_X)
 	_show_patches()
 	if then == "bag":
-		open_page("bag")
+		Ink.through(open_page.bind("bag"))
 	elif then == "fish":
-		open_map()
+		Ink.through(open_map)
 
 
 # --- building the UI ----------------------------------------------------------------------------------

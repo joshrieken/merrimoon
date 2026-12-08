@@ -25,6 +25,7 @@ Music="*res://scripts/music.gd"
 Ambience="*res://scripts/ambience.gd"
 Announce="*res://scripts/announce.gd"
 Screen="*res://scripts/screen.gd"
+Ink="*res://scripts/ink.gd"
 
 [display]
 

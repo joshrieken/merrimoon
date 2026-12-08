@@ -174,16 +174,7 @@ func _finish() -> void:
 ## The notes with the typed part dimmed and the next letter lit, scrolled so its line is the second one showing.
 func _paint() -> void:
 	var slip := _slip_ms >= 0 and Time.get_ticks_msec() - _slip_ms < 400
-	var out := ""
-	for i in text.length():
-		var ch := text[i].replace("[", "[lb]")
-		if i == index:
-			out += (
-				"[bgcolor=#%s][color=#%s]%s[/color][/bgcolor]"
-				% [(C_BAD if slip else C_GOLD).to_html(false), (Palette.INK if slip else C_INK).to_html(false), ch]
-			)
-		else:
-			out += "[color=#%s]%s[/color]" % [(C_DONE if i < index else C_REST).to_html(false), ch]
+	var out := UiBits.typed_markup(text, index, slip, C_DONE, C_REST)
 	_water.text = out
 	_scroll.call_deferred()
 

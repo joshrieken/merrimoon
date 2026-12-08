@@ -21,3 +21,39 @@ static func fish_icon(name: String) -> Control:
 		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		return t
 	return label(GameData.fish[name]["icon"], 10, Palette.INK)
+
+
+## Text being typed, as BBCode: the typed part in `done`, the next letter lit (red after a slip), the rest in
+## `rest`, `[under_from, under_to)` underlined. Colored in runs, not letter by letter, so a long passage stays quick
+## to set on every key.
+static func typed_markup(
+	text: String, index: int, slip: bool, done: Color, rest: Color, under_from := -1, under_to := -1
+) -> String:
+	var out := PackedStringArray()
+	var n := text.length()
+	var i := 0
+	while i < n:
+		var under := i >= under_from and i < under_to
+		var piece := ""
+		var j := i + 1
+		if i == index:
+			piece = (
+				"[bgcolor=#%s][color=#%s]%s[/color][/bgcolor]"
+				% [
+					(Palette.BAD if slip else Palette.GOLD).to_html(false),
+					(Palette.INK if slip else Palette.SHADOW).to_html(false),
+					text[i].replace("[", "[lb]")
+				]
+			)
+		else:
+			j = n
+			for stop: int in [index, under_from, under_to]:
+				if stop > i and stop < j:
+					j = stop
+			piece = (
+				"[color=#%s]%s[/color]"
+				% [(done if i < index else rest).to_html(false), text.substr(i, j - i).replace("[", "[lb]")]
+			)
+		out.append("[u]%s[/u]" % piece if under else piece)
+		i = j
+	return "".join(out)

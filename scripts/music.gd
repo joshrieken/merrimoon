@@ -141,6 +141,31 @@ func playing() -> bool:
 	return _player.playing
 
 
+## The next song and its layers loading in the background while this one plays, so a change of song never
+## stalls a frame (a song and its stems take ~30 ms to load, more on a phone).
+func _fetch_next() -> void:
+	if _order.is_empty():
+		return
+	var path := "res://audio/music/%s.ogg" % _order[0]
+	for p: String in [path] + LAYERS.map(func(l: String) -> String: return _stem(path, l)):
+		if (
+			ResourceLoader.exists(p)
+			and ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+		):
+			ResourceLoader.load_threaded_request(p)
+
+
+## A stream: the background load's if one was asked for, else loaded now.
+func _take(path: String) -> AudioStream:
+	if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		return ResourceLoader.load_threaded_get(path)
+	return load(path)
+
+
+func _stem(path: String, layer: String) -> String:
+	return path.replace("res://audio/music/", "res://audio/music/stems/").replace(".ogg", "_%s.ogg" % layer)
+
+
 ## Starts the music (once; later calls do nothing while it plays or rests).
 func begin() -> void:
 	_wanted = true
@@ -161,18 +186,19 @@ func _next(fade := FADE_IN) -> void:
 	var path := "res://audio/music/%s.ogg" % _now_id
 	if not ResourceLoader.exists(path):
 		return
-	_player.stream = load(path)
+	_player.stream = _take(path)
 	_level_db = -40.0
 	# Its layers start with it, silent until a trip wants them.
 	for l: String in LAYERS:
 		var p: AudioStreamPlayer = _layers[l]
-		var stem := path.replace("res://audio/music/", "res://audio/music/stems/").replace(".ogg", "_%s.ogg" % l)
+		var stem := _stem(path, l)
 		p.stop()
-		p.stream = load(stem) if ResourceLoader.exists(stem) else null
+		p.stream = _take(stem) if ResourceLoader.exists(stem) else null
 		p.volume_db = -80.0
 		if p.stream != null:
 			p.play()
 	_player.play()
+	_fetch_next()
 	# The fade in rises slowly at first, as ears hear loudness on a log scale.
 	_fading = true
 	var tw := create_tween()
