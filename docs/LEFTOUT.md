@@ -18,7 +18,7 @@ Godot side is merrimoon/scripts or screens. Every item below was grepped in Godo
 
 ## The angler (checked 2026-12-07 against style.css and hooks.js)
 Ported: idle moves and the five cloak bits, breathing and mist, the look round and glances, the stride, the
-Earshell out of the cloak, the four poke answers, the rod stowed and readied, the trip's eyes and legs, tense /
+Moonpager out of the cloak, the four poke answers, the rod stowed and readied, the trip's eyes and legs, tense /
 danger / rush / running, flinch and sore eyes, recoil at a snap, the thrill, cheer and slump, the bucket carried,
 the hop up after a trip, the turn's eye slide, boarding the shuttle and being set down at another spot
 (`Travel`). All of them are ported.

@@ -7,7 +7,7 @@ extends Node2D
 ## something; rings on the water, a spark in the sky, the moon brightens and a star shoots past), and now and then
 ## a word floating over the water to type for a practice cast (it always brings something in: junk mostly, else
 ## a small fish, into the bag). Before Odile's second call "Call Odile" waits once a practice cast has landed;
-## after it, the Earshell (Contacts, Keypad, Apps) calls her again.
+## after it, the Moonpager (Contacts, Keypad, Apps) calls her again.
 ## The first thing done before calling her back is remembered for her (`did`).
 
 signal call_odile
@@ -72,7 +72,7 @@ var _cast_t := -1.0
 var _cast_to := Vector2.ZERO
 var _cast_catch: Dictionary = {}
 var _label: Dictionary = {}
-## When Odile wants a call: an arrow at the Earshell, "Call Odile when you're ready" (owner, 2026-12-08), bobbing
+## When Odile wants a call: an arrow at the Moonpager, "Call Odile when you're ready" (owner, 2026-12-08), bobbing
 ## toward it.
 var _call_tip := Node2D.new()
 var _tip_ready := false
@@ -84,9 +84,9 @@ var _flash_box: PanelContainer
 var _ui: Control
 var _shell_btn: Button
 var _device: Device
-## The Earshell coming out or going back (the cloak moving): no other click starts it meanwhile.
+## The Moonpager coming out or going back (the cloak moving): no other click starts it meanwhile.
 var _shell_busy := false
-## Closed by calling Odile from Contacts: the call takes the Earshell over.
+## Closed by calling Odile from Contacts: the call takes the Moonpager over.
 var _calling := false
 
 
@@ -292,7 +292,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	var nudge := 1.5 * (1.0 - cos(_t * 3.0)) if Settings.motion_ok() else 0.0
 	_call_tip.position = _shell_btn.position + Vector2(_shell_btn.size.x + 3.0 + nudge, _shell_btn.size.y / 2.0)
-	# Grayed and dead while the Earshell is coming out, open, or going back (owner, 2026-12-08).
+	# Grayed and dead while the Moonpager is coming out, open, or going back (owner, 2026-12-08).
 	var busy := _shell_busy or (_device != null and _device.visible)
 	_shell_btn.disabled = busy
 	_shell_btn.modulate.a = 0.45 if busy else 1.0
@@ -1205,7 +1205,7 @@ func _draw_tag() -> void:
 		_label = {}
 
 
-# --- the UI: the title, the tackle box's window, Call Odile, the Earshell ------------------------------
+# --- the UI: the title, the tackle box's window, Call Odile, the Moonpager ------------------------------
 
 
 func _build_ui() -> void:
@@ -1350,7 +1350,7 @@ func _build_ui() -> void:
 	# pager emoji (owner, 2026-12-08: obvious at a glance).
 	# (The whole picture, aerial and all, on the middle of the button's face: rows 3 to 18 of a face 1 to 20.)
 	_shell_btn.icon = load("res://art/hud/earshell.png")
-	_shell_btn.tooltip_text = tr("Earshell")
+	_shell_btn.tooltip_text = tr("Moonpager")
 	_shell_btn.visible = false
 	_shell_btn.pressed.connect(open_earshell)
 	ui.add_child(_shell_btn)
@@ -1366,7 +1366,7 @@ func _build_ui() -> void:
 	_call_tip.add_child(tip)
 	_call_tip.draw.connect(
 		func() -> void:
-			# The arrow: pointing left at the Earshell.
+			# The arrow: pointing left at the Moonpager.
 			for i in 4:
 				_call_tip.draw_rect(Rect2(i, -i, 1, 1 + i * 2), Palette.GOLD)
 	)
@@ -1385,7 +1385,7 @@ func _build_ui() -> void:
 				earshell_call.emit()
 	)
 	_device.closed.connect(_put_away_earshell)
-	# An app chosen on the Earshell: put it away and open that page (the Logbook).
+	# An app chosen on the Moonpager: put it away and open that page (the Logbook).
 	_device.open_app.connect(
 		func(id: String) -> void:
 			_device.close()
@@ -1394,7 +1394,7 @@ func _build_ui() -> void:
 	ui.add_child(_device)
 
 
-## The Earshell taken out: the hand eases the cloak open, the Earshell glowing inside, then it's held out in
+## The Moonpager taken out: the hand eases the cloak open, the Moonpager glowing inside, then it's held out in
 ## front to look at (its screen lighting the hood) as the device comes up.
 func open_earshell() -> void:
 	if not main.home_free() or _shell_busy:

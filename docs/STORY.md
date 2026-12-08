@@ -149,7 +149,7 @@ bites and underlined words, tension (stop/slip raises it, right keys ease it, fu
 spare lines, the fourth snap ends the outing), streaks (30 clean keys; the shy fish come to them) and the phone
 rule (on the first trip on a phone). Together they must still teach the rules exactly.
 
-After that, the Earshell button on Home takes out the angler's handheld, the Earshell (owner, 2026-12-06; the
+After that, the Moonpager button on Home takes out the angler's handheld, the Moonpager (owner, 2026-12-08, was the Moonpager; the
 comm in Odile's older lines) (the `Device` hook): Contacts (Odile, who
 calls her again), a Keypad (no number answers yet) and Apps (empty: things get installed on it later, as the
 story brings them). Calling Odile from it after her first full call

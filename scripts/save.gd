@@ -28,7 +28,7 @@ static func fresh() -> Dictionary:
 		# The shuttle look flown, and the looks bought (those that come with a level are open once it's reached).
 		"shuttle": "patchwork",
 		"shuttles": [],
-		# The Earshell's apps installed (Device.APPS ids).
+		# The Moonpager's apps installed (Device.APPS ids).
 		"apps": [],
 		# Odile has said how to install an app (the first time the Apps page had one waiting).
 		"apps_told": false,

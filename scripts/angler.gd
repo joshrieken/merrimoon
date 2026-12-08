@@ -51,9 +51,9 @@ var facing_left := false:
 ## How far the body and head drop (pixels) while the feet stay put: setting the bucket down.
 var crouch := 0.0
 var _rig: Node2D
-## The Earshell in hand for a call with Odile (the prototype's .handset): "" (put away), "ring" (glowing inside
+## The Moonpager in hand for a call with Odile (the prototype's .handset): "" (put away), "ring" (glowing inside
 ## the cloak), "part" (the hand easing the cloak open, the prototype's ring-part-g), "open" (the cloak held open,
-## the Earshell glowing in the dark inside, ring-open-g), "held" (at the side, ringing), "call" (held out in
+## the Moonpager glowing in the dark inside, ring-open-g), "held" (at the side, ringing), "call" (held out in
 ## front like a video call, its screen lighting the hood).
 var call_pose := "":
 	set(v):
@@ -176,7 +176,7 @@ func _process(delta: float) -> void:
 	_eyes.queue_redraw()
 
 
-# --- drawn over the parts: the eyes, a reaction's mark, the Earshell -------------------------------------
+# --- drawn over the parts: the eyes, a reaction's mark, the Moonpager -------------------------------------
 
 const C_GOLD := Palette.GOLD
 const C_INK := Palette.SHADOW
@@ -245,7 +245,7 @@ func _draw_eyes() -> void:
 			_draw_breath(off + _parts["stand_body"].position)
 		_draw_arms(off + _parts["stand_body"].position)
 	if call_pose == "call" and standing:
-		# The Earshell's screen lighting the hood, flickering a little (style.css ft-flicker).
+		# The Moonpager's screen lighting the hood, flickering a little (style.css ft-flicker).
 		var k := fmod(_t, 2.8) / 2.8
 		var a := 0.16 if k < 0.4 else (0.22 if k < 0.7 else 0.12)
 		_eyes.draw_rect(Rect2(at.call(Vector2(67, 88), Vector2(7, 7)), Vector2(7, 7)), Color(C_HS_LIT, a))
@@ -306,7 +306,7 @@ func _draw_eyes() -> void:
 			]:
 				_eyes.draw_rect(Rect2(rc[0].position + off, rc[0].size), rc[1])
 		"held":
-			# At the side, ringing: the arm down, the Earshell in the hand, its light blinking, waves off it.
+			# At the side, ringing: the arm down, the Moonpager in the hand, its light blinking, waves off it.
 			for rc: Array in [
 				[Rect2(73, 93, 3, 10), C_CLOAK],
 				[Rect2(74, 101, 3, 5), C_HS],

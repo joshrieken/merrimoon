@@ -1,12 +1,12 @@
 class_name Comm
 extends CanvasLayer
-## Odile on the comm (the prototype's HomeLive call and its Comm hook): the Earshell rings in the angler's cloak,
+## Odile on the comm (the prototype's HomeLive call and its Comm hook): the Moonpager rings in the angler's cloak,
 ## they get it out (a first visit waits to be answered: Space or Enter, Answer, or a click on it; calling her, it dials
 ## and rings out and she picks up), she picks up big ("HIIII!!!!" and a wave) and shrinks into the panel, then
 ## her lines type out a letter at a time with a blip, her face moving with each line's mood and her mouth with
 ## the words, the line's emoji popping in near its end, and the angler reacting once it's said. Enter, Space or
 ## a click finishes a line or moves on; Back goes back; Skip ends the call. Hanging up, the angler tucks the
-## Earshell away. Emits `ended` once the panel is gone.
+## Moonpager away. Emits `ended` once the panel is gone.
 
 signal ended
 
@@ -34,7 +34,7 @@ var main: Node2D
 var lines: Array = []
 ## The first visit's first call (it rings until answered; "HIIII!!!!").
 var first := false
-## The Earshell is already out (called from it): no getting it out of the cloak first.
+## The Moonpager is already out (called from it): no getting it out of the cloak first.
 var in_hand := false
 ## The last line's button: "Look around", "Tune my reel" or "Done".
 var last_label := "Done"
@@ -130,7 +130,7 @@ func _process(delta: float) -> void:
 func _ring() -> void:
 	_phase = "ring"
 	if in_hand:
-		# Calling her from the Earshell, already out: lowered to the side to dial.
+		# Calling her from the Moonpager, already out: lowered to the side to dial.
 		_angler.call_pose = "held"
 		_cue(0.2, _in_hand)
 		return
@@ -594,7 +594,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if _phase == "ring" and _answer.visible:
-			# A click on the Earshell in the angler's hand (a few pixels of slack) answers too.
+			# A click on the Moonpager in the angler's hand (a few pixels of slack) answers too.
 			var hand: Vector2 = _angler.position + Vector2(74, 98) + Angler.STAND_OFFSET
 			if main.get_global_mouse_position().distance_to(hand) < 8.0:
 				get_viewport().set_input_as_handled()

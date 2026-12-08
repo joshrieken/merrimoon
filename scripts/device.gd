@@ -1,6 +1,6 @@
 class_name Device
 extends PanelContainer
-## The Earshell, the angler's handheld (the prototype's Device hook, HomeLive #device): Contacts (Odile, who
+## The Moonpager, the angler's handheld (the prototype's Device hook, HomeLive #device): Contacts (Odile, who
 ## calls her), a Keypad (it dials, but nobody's number is known yet: "No answer") and Apps (empty: apps get
 ## installed on it later, as the story brings them). Esc or Close puts it away.
 
@@ -38,7 +38,7 @@ signal open_app(id: String)
 
 func _init() -> void:
 	# Built like the prototype's (style.css .device): a purple case with an aerial whose tip blinks, a dark glass
-	# screen under scanlines with a glowing bar along its top (Earshell, the signal), Contacts as a row with her
+	# screen under scanlines with a glowing bar along its top (Moonpager, the signal), Contacts as a row with her
 	# face, and the tabs under the screen.
 	# (Bigger, owner 2026-12-08: room for its apps, the Logbook first.)
 	custom_minimum_size = Vector2(200, 0)
@@ -78,7 +78,7 @@ func _init() -> void:
 		func() -> void:
 			bar.draw_rect(Rect2(Vector2(-3, -3), Vector2(bar.size.x + 6, 14)), GLOW)
 			var font := bar.get_theme_default_font()
-			bar.draw_string(font, Vector2(1, 8), "Earshell", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.WINDOW_DEEP)
+			bar.draw_string(font, Vector2(1, 8), "Moonpager", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.WINDOW_DEEP)
 			for k in 3:
 				var hgt := 3 + k * 2
 				bar.draw_rect(Rect2(bar.size.x - 12 + k * 4, 9 - hgt, 3, hgt), Palette.WINDOW_DEEP)
@@ -189,7 +189,7 @@ func _init() -> void:
 	_install.add_theme_font_size_override("normal_font_size", 11)
 	_install.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# One line, its width given: measured before it's laid out, a wrapping line takes a letter a row and the page
-	# (and the Earshell) grows far too tall.
+	# (and the Moonpager) grows far too tall.
 	_install.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_install.custom_minimum_size = Vector2(180, 14)
 	# (Above the spaces: the keyboard rises over the bottom of the glass.)

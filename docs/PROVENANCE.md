@@ -19,7 +19,7 @@ replacement.
 |---|---|---|---|
 | Passages (8 per spot) | prototype `Game.Passages` → `data/` | AI draft | owner approved each; to be rewritten |
 | Odile's calls and notes | prototype `HomeLive`, `MapLive`, spot notes; `data/odile.json` (calls, the 68 hellos) | AI draft | |
-| Home text (practice words, junk names, tackle box labels, the title's subtitle) and the call and Earshell UI (Answer, Skip, Back, Next, Contacts, Keypad, Apps) | `data/home.json`, `scripts/comm.gd`, `scripts/device.gd`, `scripts/home.gd`, copied from the prototype | AI draft | |
+| Home text (practice words, junk names, tackle box labels, the title's subtitle) and the call and Moonpager UI (Answer, Skip, Back, Next, Contacts, Keypad, Apps) | `data/home.json`, `scripts/comm.gd`, `scripts/device.gd`, `scripts/home.gd`, copied from the prototype | AI draft | |
 | Story and world (STORY.md, WORLDS.md) | `docs/` | AI draft | design docs, not shipped; the in-game text from them is what counts |
 | UI text (buttons, guide, labels) | prototype `GuideLive`, layouts, ShopLive, InventoryLive, LogbookLive, MapLive; `scripts/main.gd`, `scripts/tuning.gd`, `scripts/hud.gd`, `screens/` (hint, guide tip, card, report, the dock, the shop, the bag, the logbook, the map) | AI draft | |
 | Dock icons (home, fish, shop, bag, log; 12x12) | `scripts/hud.gd`, drawn in code | AI draft | redraw |

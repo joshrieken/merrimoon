@@ -285,7 +285,7 @@ func _music_when_standing() -> void:
 
 
 ## Odile on the comm: "hello" (the first visit's first call), "main" (calling her back: the rest of it, then the
-## tuning) or "again" (calling her from the Earshell after that: the next of her sets, in order, round again).
+## tuning) or "again" (calling her from the Moonpager after that: the next of her sets, in order, round again).
 func _start_call(kind: String) -> void:
 	state = State.CALL
 	_hint.visible = false
@@ -309,7 +309,7 @@ func _start_call(kind: String) -> void:
 			var sets: Array = calls["again"]
 			lines = sets[int(Save.data.get("calls", 0)) % sets.size()]
 	comm = Comm.new(self, lines, kind == "hello", last)
-	# Called from the Earshell: it's already out and in hand.
+	# Called from the Moonpager: it's already out and in hand.
 	comm.in_hand = angler.call_pose == "call"
 	comm.ended.connect(_after_call.bind(kind))
 	add_child(comm)
@@ -1440,7 +1440,7 @@ func _build_ui() -> void:
 	_go_fish.pressed.connect(open_map)
 	_ui.add_child(_go_fish)
 	_go_fish.size = _go_fish.get_combined_minimum_size()
-	# The bottom row (the Earshell, the hint, Choose location) on one line: buttons 4 px off the bottom, the hint
+	# The bottom row (the Moonpager, the hint, Choose location) on one line: buttons 4 px off the bottom, the hint
 	# centered on them.
 	_go_fish.position = Vector2(316 - _go_fish.size.x, BOTTOM_ROW - _go_fish.size.y)
 
