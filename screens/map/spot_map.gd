@@ -267,6 +267,20 @@ func _build_card(s: Dictionary) -> PanelContainer:
 		icon.modulate = Color.WHITE if known else Color(Palette.UNKNOWN_DIM, 0.75)
 		icon.tooltip_text = f if known else tr("Not caught yet")
 		fish.add_child(icon)
+	# Mastery (every goal and every fish), at the end of the fish row: done, or how many fish are still to land.
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(4, 0)
+	fish.add_child(gap)
+	var caught := names.filter(func(f: String) -> bool: return f in Save.data["collection"]).size()
+	var done := Rules.mastered(Save.data, s)
+	var mastery := Label.new()
+	mastery.text = tr("Mastered") if done else tr("%d of %d fish") % [caught, names.size()]
+	mastery.tooltip_text = (
+		tr("Every goal met and every fish landed") if done else tr("Master it: every goal, every fish")
+	)
+	mastery.add_theme_font_size_override("font_size", 10)
+	mastery.add_theme_color_override("font_color", GOLD if done else DIM)
+	fish.add_child(mastery)
 	col.add_child(fish)
 	_go = null
 	if later:
