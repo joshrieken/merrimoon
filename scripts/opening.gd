@@ -1,9 +1,8 @@
 class_name Opening
 extends Node2D
 ## The game's opening on a first launch, ported from the prototype (STORY.md "The opening", hooks.js Intro,
-## touchdown and holdSkip, style.css): it starts at once (the prototype's Begin was only there because a browser
-## won't play sound before a click): the hum of space comes in as the stars come out (the far ones, the lake's,
-## then the galaxy's glow); "In a galaxy a considerable distance away..."
+## touchdown and holdSkip, style.css): out in space a Begin button; Begin brings the hum of space in as the stars
+## come out (the far ones, the lake's, then the galaxy's glow); "In a galaxy a considerable distance away..."
 ## fades in while the ark drifts in from the side, big and close, out of the dark; the view comes down past the
 ## stars to the lake with the ark leading the way down on a wide arc, a trail of specks behind it, settling into
 ## its place. Then the ark's light opens down to Launch shuttle; pressed, the bay light flashes amber, the ark
@@ -49,6 +48,7 @@ var _light_mode := ""
 var _light_t := 0.0
 var _ui: Control
 var _lines: Array = []
+var _begin: Button
 var _launch: Button
 var _cone: Node2D
 var _cone_k := 0.0
@@ -119,7 +119,7 @@ func _ready() -> void:
 	main.camera.position.y = FROM
 	_ark_at(0.0, FROM, 0.0, Vector2.ZERO, 0.0)
 	Screen.follow(self, _fit_space)
-	_start_space.call_deferred()
+	_begin.grab_focus.call_deferred()
 
 
 ## Space past the picture (a wide or tall screen): the dark's edge colors carried on sideways and up, the far
@@ -156,6 +156,8 @@ func _process(delta: float) -> void:
 			_landing_step()
 		"landed":
 			_ark_step()
+	if _begin.visible:
+		_begin.position.y = 120 + round(sin(t * 2.4) * 1.0)
 	if _launch.visible:
 		_launch.position.y = 72 + round(sin(t * 2.4) * 1.0)
 	_specks_step(delta)
@@ -171,12 +173,14 @@ func _cue(at: float, f: Callable) -> void:
 	_cues.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 
-# --- space: the stars, the line, the drift, the way down --------------------------------------
+# --- space: Begin, the stars, the line, the drift, the way down --------------------------------------
 
 
-func _start_space() -> void:
+func _on_begin() -> void:
+	Sfx.play("click")
 	phase = "space"
 	t = 0.0
+	_begin.visible = false
 	_hum.play()
 	create_tween().tween_property(_hum, "volume_db", linear_to_db(0.5), 6.0)
 	_fade(_space["far"], 0.4, 5.0)
@@ -512,6 +516,8 @@ func _build_ui() -> void:
 		l.modulate.a = 0.0
 		_ui.add_child(l)
 		_lines.append(l)
+	_begin = _gate_button(tr("Begin"), _on_begin)
+	_begin.position = Vector2(160 - _begin.size.x / 2.0, 120)
 	_launch = _gate_button(tr("Launch shuttle"), _on_launch)
 	_launch.position = Vector2(ARK_LIGHT.x - _launch.size.x / 2.0, 72)
 	_launch.visible = false
@@ -594,7 +600,7 @@ func _input(event: InputEvent) -> void:
 			_swallow = false
 		return
 	if phase in ["space", "launch"]:
-		# Holding anything skips; its presses go no further.
+		# Holding anything (a hold begun after Begin's own press) skips; its presses go no further.
 		if down and _hold_since < 0.0:
 			_hold_since = t
 		elif _held.is_empty():
