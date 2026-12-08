@@ -34,8 +34,6 @@ func _initialize() -> void:
 	create_timer(120, true, false, true).timeout.connect(quit)
 	Engine.time_scale = float(OS.get_environment("SPEED")) if OS.has_environment("SPEED") else 1.0
 	await process_frame
-	# Its own settings file: a run never changes the owner's (volumes, keys, colors).
-	root.get_node("Settings").path = "user://tool_settings.cfg"
 	var save = root.get_node("Save")
 	save.path = "user://shapes_save.json"
 	save.reset()

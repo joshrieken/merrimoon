@@ -5,7 +5,12 @@ extends Node
 ## while the game is paused.
 
 ## Where they live (tests point it elsewhere).
-var path := "user://settings.cfg"
+## Run with a script (`-s`: tests, tools/*.gd, film scripts), the game uses its own settings file from the start
+## and never goes fullscreen: a run must never read or change the owner's settings, or cover the screen. Each run
+## starts from the defaults (the file is cleared at launch), so what one run changed never leaks into the next.
+const TOOL_PATH := "user://tool_settings.cfg"
+var scripted := "-s" in OS.get_cmdline_args() or "--script" in OS.get_cmdline_args()
+var path := TOOL_PATH if scripted else "user://settings.cfg"
 ## Volume sliders by bus, 0-100, heard on a square curve so the middle sounds like the middle (as the prototype).
 ## The audio buses (PORT.md): Music, Sfx, Ambience (the night around the lake), and Voice, which goes through Sfx
 ## so the Sounds slider covers it until it gets a slider of its own.
@@ -58,6 +63,8 @@ func _ready() -> void:
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, SENDS[bus])
 	for a: String in KEYS:
 		keys[a] = KEYS[a][1]
+	if scripted and path == TOOL_PATH and FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	var cfg := ConfigFile.new()
 	if cfg.load(path) == OK:
 		pull = int(cfg.get_value("play", "pull", 100))
@@ -82,7 +89,7 @@ func _ready() -> void:
 		_bind(a)
 	for bus: String in BUSES:
 		_apply_volume(bus)
-	if fullscreen:
+	if fullscreen and not scripted:
 		set_fullscreen.call_deferred(true)
 
 
@@ -105,9 +112,28 @@ func reset_volume() -> void:
 	_write()
 
 
+## Every setting back to where a new install starts (the menu's All settings to default); the caller restarts
+## the music if it was off.
+func reset_all() -> void:
+	volume = DEFAULT_VOLUME.duplicate()
+	for bus: String in BUSES:
+		_apply_volume(bus)
+	music_on = true
+	text_speed = "normal"
+	motion = "auto"
+	pull = 100
+	safe_colors = false
+	for a: String in KEYS:
+		keys[a] = KEYS[a][1]
+		_bind(a)
+	if fullscreen:
+		set_fullscreen(false)
+	_write()
+
+
 func set_fullscreen(on: bool) -> void:
 	fullscreen = on
-	if OS.has_feature("pc") or OS.has_feature("web"):
+	if (OS.has_feature("pc") or OS.has_feature("web")) and not scripted:
 		DisplayServer.window_set_mode(
 			DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED
 		)

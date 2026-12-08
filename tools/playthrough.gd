@@ -34,8 +34,6 @@ func _initialize() -> void:
 	# SPEED=4 runs the whole game (clock, tweens, waits) four times faster for a quick check.
 	Engine.time_scale = float(OS.get_environment("SPEED")) if OS.get_environment("SPEED") != "" else 1.0
 	await process_frame
-	# Its own settings file: a run never changes the owner's (volumes, keys, colors).
-	root.get_node("Settings").path = "user://tool_settings.cfg"
 	var save: Node = root.get_node_or_null("Save")
 	save.path = "user://play_save.json"
 	save.reset()

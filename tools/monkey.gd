@@ -24,8 +24,6 @@ func _initialize() -> void:
 	print("MONKEY seed ", rng.seed)
 	_menus = OS.get_environment("MENUS") == "1"
 	await process_frame
-	# Its own settings file: a run never changes the owner's (volumes, keys, colors).
-	root.get_node("Settings").path = "user://tool_settings.cfg"
 	var save = root.get_node("Save")
 	save.path = "user://monkey_save.json"
 	save.reset()

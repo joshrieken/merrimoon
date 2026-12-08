@@ -2,9 +2,11 @@ extends GutTest
 ## The accessibility settings: keys refused when they'd clash, the fish pull scaling a trip's line.
 
 var _was := {}
+var _path := ""
 
 
 func before_each() -> void:
+	_path = Settings.path
 	Settings.path = "user://test_settings.cfg"
 	_was = {"keys": Settings.keys.duplicate(), "pull": Settings.pull}
 
@@ -15,7 +17,7 @@ func after_each() -> void:
 		Settings.keys[a] = _was["keys"][a]
 		Settings._bind(a)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
-	Settings.path = "user://settings.cfg"
+	Settings.path = _path
 
 
 func key(code: Key, unicode := 0) -> InputEventKey:
@@ -102,5 +104,37 @@ func test_default_volume_puts_every_slider_back() -> void:
 	Settings.reset_volume()
 	assert_eq(Settings.volume, Settings.DEFAULT_VOLUME)
 	Settings.volume = was
+	for bus: String in Settings.BUSES:
+		Settings._apply_volume(bus)
+
+
+func test_all_settings_to_default() -> void:
+	var was := {
+		"volume": Settings.volume.duplicate(),
+		"music_on": Settings.music_on,
+		"text_speed": Settings.text_speed,
+		"motion": Settings.motion,
+		"safe_colors": Settings.safe_colors,
+	}
+	Settings.volume["Music"] = 20
+	Settings.music_on = false
+	Settings.text_speed = "fast"
+	Settings.motion = "reduced"
+	Settings.pull = 60
+	Settings.safe_colors = true
+	Settings.keys["comm_back"] = KEY_BACKSPACE
+	Settings.reset_all()
+	assert_eq(Settings.volume, Settings.DEFAULT_VOLUME)
+	assert_true(Settings.music_on)
+	assert_eq(Settings.text_speed, "normal")
+	assert_eq(Settings.motion, "auto")
+	assert_eq(Settings.pull, 100)
+	assert_false(Settings.safe_colors)
+	assert_eq(Settings.keys["comm_back"], int(Settings.KEYS["comm_back"][1]))
+	Settings.volume = was["volume"]
+	Settings.music_on = was["music_on"]
+	Settings.text_speed = was["text_speed"]
+	Settings.motion = was["motion"]
+	Settings.safe_colors = was["safe_colors"]
 	for bus: String in Settings.BUSES:
 		Settings._apply_volume(bus)
