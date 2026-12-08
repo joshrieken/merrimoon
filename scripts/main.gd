@@ -55,6 +55,7 @@ var line_out := false
 var _flights: Array = []
 var _sky: Node2D
 var _stars_up: Sprite2D
+var _galaxy_up: Sprite2D
 var _sky_color := Palette.SHADOW
 var _water_color := Palette.SHADOW
 ## Drops thrown up at the bobber: the drops as a fish leaves the water, the splash (style.css drop, splash).
@@ -124,9 +125,15 @@ func _ready() -> void:
 	_sky = Node2D.new()
 	_sky.draw.connect(_draw_sky)
 	add_child(_sky)
-	# Over the sky, moon and clouds (its fill sits above the picture and fades down over their top rows), under the
-	# stars (none of them falls on the moon or a cloud).
-	move_child(_sky, _layer["stars"].get_index())
+	# Over the sky layer (its fill sits above the picture and fades down over its top rows), under the galaxy,
+	# which carries on above the picture over a taller screen (_galaxy_up, the band's next 180 rows, a child of
+	# the fill so it comes and goes with it), and under the moon, clouds and stars.
+	move_child(_sky, _layer["galaxy"].get_index())
+	_galaxy_up = Sprite2D.new()
+	_galaxy_up.texture = load("res://art/stillglass/galaxy_up.png")
+	_galaxy_up.centered = false
+	_galaxy_up.region_enabled = true
+	_sky.add_child(_galaxy_up)
 	# The lily pads, over the water and its glints, under its shimmer: each bobs on its own slow swell.
 	_lilies = Node2D.new()
 	_lilies.draw.connect(_draw_lilies)
@@ -412,6 +419,10 @@ func _fit_screen() -> void:
 	_stars_up.visible = up > 0.0
 	_stars_up.region_rect = Rect2(r.position.x, 0, r.size.x, up)
 	_stars_up.position = Vector2(0, -up)
+	var gu := minf(up, 180.0)
+	_galaxy_up.visible = gu > 0.0
+	_galaxy_up.region_rect = Rect2(r.position.x, 180.0 - gu, r.size.x, gu)
+	_galaxy_up.position = Vector2(r.position.x, -gu)
 	_sky.queue_redraw()
 
 
