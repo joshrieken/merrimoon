@@ -8,7 +8,8 @@ extends CanvasLayer
 ## scale, in whole screen pixels), with the system pointer hidden inside the window: the
 ## system draws a custom pointer at its own size and, on a Mac, not where it points (2026-12-08: the hand came on
 ## only in Begin's lower half). This way it points exactly where it's drawn. It
-## hides while typing, when a touch comes in, and when the mouse leaves the window; it comes back when it moves.
+## hides while typing, when a touch comes in, when the mouse leaves the window, and after resting IDLE seconds
+## anywhere but on something to click; it comes back when it moves.
 
 ## Each pointer: its picture and its hot spot (the art pixel that points).
 const POINTERS := {
@@ -21,6 +22,9 @@ var _sprite := Sprite2D.new()
 var _shape := -1
 var _away := false
 var _typing := false
+## Seconds since the mouse last moved: resting IDLE s over nothing clickable, the pointer goes, in two steps.
+var _still := 0.0
+const IDLE := 3.0
 
 
 func _ready() -> void:
@@ -49,7 +53,8 @@ func _on_node_added(node: Node) -> void:
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_still += delta
 	_sprite.visible = not (_away or _typing or Settings.scripted)
 	if not _sprite.visible:
 		return
@@ -65,6 +70,9 @@ func _process(_delta: float) -> void:
 			if (n as CanvasItem).is_visible_in_tree() and n.call("hovered"):
 				want = Control.CURSOR_CROSS
 				break
+	# Resting: gone after IDLE s (half, then all), unless it's on something to click.
+	var idle := _still - IDLE if want == Control.CURSOR_ARROW else -1.0
+	_sprite.modulate.a = 1.0 if idle < 0.0 else (0.5 if idle < 0.12 else 0.0)
 	if want != _shape:
 		_shape = want
 		_sprite.texture = load(POINTERS[want][0])
@@ -88,3 +96,4 @@ func _input(event: InputEvent) -> void:
 		# (A touch also sends mouse moves, marked as made up: those leave it hidden.)
 		if not (event as InputEventMouseMotion).relative.is_zero_approx():
 			_typing = false
+			_still = 0.0
