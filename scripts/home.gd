@@ -896,6 +896,10 @@ func _cast_step(delta: float) -> void:
 		and int((_cast_t - CAST_REEL) / 0.32) != int((was - CAST_REEL) / 0.32)
 	):
 		Sfx.play("reelClick")
+	# Its wake across the water (owner, 2026-12-08): a ripple spreading either side, left every tenth of a second.
+	var reel_k := (_cast_t - CAST_REEL) / (CAST_LAND - CAST_REEL)
+	if reel_k > 0.0 and reel_k < 0.8 and int(_cast_t / 0.1) != int(was / 0.1):
+		_bit("wake", _cast_to.lerp(Vector2(_tip().x + 4, _cast_to.y), reel_k / 0.8) + Vector2(2, 0), 0.7)
 	if was < CAST_LAND and _cast_t >= CAST_LAND:
 		angler.move("cloak_part", CAST_END - CAST_LAND)
 		if not _cast_catch.is_empty():
@@ -1034,6 +1038,11 @@ func _draw_fx() -> void:
 				for j in 25:
 					pts.append(p + Vector2(cos(j * TAU / 24.0) * 4.0 * g, sin(j * TAU / 24.0) * g))
 				_fx.draw_polyline(pts, Color(Palette.STAR_TRAIL, 0.9 * (1.0 - k)), 1.0)
+			"wake":
+				var spread := lerpf(1.0, 5.0, 1.0 - pow(1.0 - k, 2.0))
+				var wc := Color(Palette.STAR_TRAIL, 0.7 * (1.0 - k))
+				_fx.draw_rect(Rect2(p + Vector2(-spread - 2.0, 0), Vector2(2, 1)), wc)
+				_fx.draw_rect(Rect2(p + Vector2(spread, 0), Vector2(2, 1)), wc)
 			"drop":
 				var y := -4.0 * sin(k * PI) * absf(b["move"].y) / 5.0 if b["move"].y < 0 else 0.0
 				_fx.draw_rect(
