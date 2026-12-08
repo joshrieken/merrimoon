@@ -1,8 +1,8 @@
 class_name Tuning
 extends PanelContainer
-## Tuning the reel (WORLDS.md), as the prototype's TuneLive and Tune hook do it: half a minute of typing Odile's
-## galley notes at a normal speed, timed from the first key, sets the pace. Before the first trip, and again
-## whenever the angler likes. Emits `closed` when they go fishing.
+## Tuning the reel (WORLDS.md), as the prototype's TuneLive and Tune hook do it: twenty seconds (owner,
+## 2026-12-08; the prototype's was 30) of typing Odile's galley notes at a normal speed, timed from the first key,
+## sets the pace. Before the first trip, and again whenever the angler likes. Emits `closed` when they go fishing.
 
 signal closed
 
@@ -29,6 +29,11 @@ var _water: RichTextLabel
 var _typing: Control
 var _buttons: HBoxContainer
 var _go: Button
+var _left: Label
+var _said: HBoxContainer
+## Seconds left in which keys still go nowhere after the notes end (owner, 2026-12-08: still typing, a key pressed
+## Go fishing and dismissed what came next).
+var _cool := 0.0
 
 
 func _init() -> void:
@@ -38,22 +43,51 @@ func _init() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	add_child(v)
+	# Her face beside what she says, framed as on a call (comm.gd).
+	_said = HBoxContainer.new()
+	_said.add_theme_constant_override("separation", 6)
+	var frame := Panel.new()
+	frame.theme_type_variation = "CommFrame"
+	frame.custom_minimum_size = Vector2(26, 26)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var face := OdileFace.new(1)
+	face.position = Vector2(1, 1)
+	frame.add_child(face)
+	_said.add_child(frame)
 	_odile = RichTextLabel.new()
 	_odile.bbcode_enabled = true
 	_odile.fit_content = true
-	_odile.custom_minimum_size = Vector2(296, 0)
+	_odile.custom_minimum_size = Vector2(264, 0)
 	_odile.add_theme_font_size_override("normal_font_size", 10)
-	v.add_child(_odile)
+	_said.add_child(_odile)
+	v.add_child(_said)
 
 	_typing = VBoxContainer.new()
 	var bar := HBoxContainer.new()
+	# The clock (owner, 2026-12-08: show progress better): a block for each second across the box, lit as they go,
+	# and the seconds left beside it.
 	_clock = ProgressBar.new()
 	_clock.show_percentage = false
-	_clock.custom_minimum_size = Vector2(60, 4)
+	_clock.custom_minimum_size = Vector2(0, 5)
+	_clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_clock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_clock.max_value = Rules.TUNING_MS
 	_clock.theme_type_variation = "TuningClock"
+	_clock.draw.connect(
+		func() -> void:
+			# The seconds marked off: a gap between each block.
+			var n := Rules.TUNING_MS / 1000
+			for i in range(1, n):
+				_clock.draw_rect(Rect2(roundf(_clock.size.x * i / n), 0, 1, _clock.size.y), Palette.WINDOW_DEEP)
+	)
 	bar.add_child(_clock)
+	_left = Label.new()
+	_left.add_theme_font_size_override("font_size", 10)
+	_left.add_theme_color_override("font_color", Palette.GOLD)
+	_left.custom_minimum_size = Vector2(18, 0)
+	_left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	bar.add_child(_left)
 	_hint = Label.new()
 	_hint.add_theme_font_size_override("font_size", 10)
 	_hint.add_theme_color_override("font_color", Palette.DIM)
@@ -91,6 +125,8 @@ func _init() -> void:
 
 ## A fresh tuning: Odile's ask, the notes shuffled, the clock waiting for the first key.
 func start(short := false) -> void:
+	if not visible:
+		UiBits.fade_in(self)
 	visible = true
 	text = Rules.tuning_text()
 	index = 0
@@ -99,11 +135,12 @@ func start(short := false) -> void:
 	timing = false
 	done = false
 	_clock.value = 0
+	_left.text = "%ds" % (Rules.TUNING_MS / 1000)
 	_hint.text = "The clock starts on your first key."
-	Announce.say(tr("Type the passage. The clock starts on your first key and runs for 30 seconds."))
+	Announce.say(tr("Type the passage. The clock starts on your first key and runs for 20 seconds."))
 	_typing.visible = true
 	_buttons.visible = false
-	_odile.visible = true
+	_said.visible = true
 	var said: Dictionary = GameData.odile["tuning"]
 	var ask: String = said["ask"]
 	if short:
@@ -116,18 +153,30 @@ func start(short := false) -> void:
 
 func _say(line: String) -> void:
 	_odile.text = tr("[color=#%s]Odile[/color]  %s") % [C_GOLD.to_html(false), line]
+	UiBits.type_in(_odile)
 
 
 func _process(delta: float) -> void:
+	if _cool > 0.0:
+		_cool -= delta
+		if _cool <= 0.0:
+			for b: Button in [_go, _buttons.get_child(1) as Button]:
+				b.disabled = false
+			_go.grab_focus()
 	if done or not timing:
 		return
 	elapsed_ms += delta * 1000.0
-	_clock.value = elapsed_ms
+	# Whole seconds, so each block lights in one go.
+	_clock.value = floorf(elapsed_ms / 1000.0 + 1.0) * 1000.0
+	_left.text = "%ds" % ceili((Rules.TUNING_MS - elapsed_ms) / 1000.0)
 	if elapsed_ms >= Rules.TUNING_MS:
 		_finish()
 
 
 func _input(event: InputEvent) -> void:
+	if done and _cool > 0.0 and event is InputEventKey:
+		get_viewport().set_input_as_handled()
+		return
 	if done or not visible or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	var code: int = event.unicode
@@ -138,7 +187,7 @@ func _input(event: InputEvent) -> void:
 		timing = true
 		elapsed_ms = 0.0
 		# Sideways with a phone's keyboard up there's room only for the notes: her ask (read by now) goes.
-		_odile.visible = Screen.portrait or Screen.keyboard <= 0.0
+		_said.visible = Screen.portrait or Screen.keyboard <= 0.0
 		reset_size.call_deferred()
 		_hint.text = "Keep going: normal speed."
 	if char(code) == text[index]:
@@ -165,10 +214,12 @@ func _finish() -> void:
 	Save.write()
 	_typing.visible = false
 	_buttons.visible = true
-	_odile.visible = true
+	_said.visible = true
 	reset_size()
 	_say(String(GameData.odile["tuning"]["result"]) % [r["wpm"], r["accuracy"], r["pace"]])
-	_go.grab_focus.call_deferred()
+	_cool = 1.2
+	for b: Button in [_go, _buttons.get_child(1) as Button]:
+		b.disabled = true
 
 
 ## The notes with the typed part dimmed and the next letter lit, scrolled so its line is the second one showing.

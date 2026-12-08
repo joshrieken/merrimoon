@@ -16,11 +16,12 @@ func key(ch: String) -> void:
 	var e := InputEventKey.new()
 	e.pressed = true
 	e.unicode = ch.unicode_at(0)
-	e.keycode = KEY_A
+	# (Space is a skip key too: Odile's brief waits for it.)
+	e.keycode = KEY_SPACE if ch == " " else KEY_A
 	root.push_input(e)
 	var u := InputEventKey.new()
 	u.pressed = false
-	u.keycode = KEY_A
+	u.keycode = e.keycode
 	root.push_input(u)
 
 
@@ -60,11 +61,14 @@ func _initialize() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	main.set("pause_on_blur", false)
 	root.add_child(main)
-	await wait(0.6)
-	# A fresh save tunes the reel first: type 150 letters, then let the half minute run out.
-	await shot("0_tune")
+	# The shuttle sets the angler down first; then a fresh save tunes the reel: type 150 letters, then let the
+	# clock run out.
 	# (A Node, not Tuning: naming the class here would compile it before the autoloads exist.)
 	var tune: Node = main._tuning
+	while not tune.visible or tune.text == "":
+		await wait(0.1)
+	await wait(0.6)
+	await shot("0_tune")
 	for i in 150:
 		var ev := InputEventKey.new()
 		ev.pressed = true
@@ -72,7 +76,7 @@ func _initialize() -> void:
 		tune._input(ev)
 	await wait(0.2)
 	await shot("0b_tuning")
-	tune.elapsed_ms += 30000
+	tune.elapsed_ms += 30000.0
 	await wait(0.3)
 	await shot("0c_tuned")
 	tune._go.pressed.emit()
@@ -88,7 +92,7 @@ func _initialize() -> void:
 	await wait(0.3)
 	await shot("3_note")
 	while main._note_up:
-		key("x")
+		key(" ")
 		await wait(0.1)
 	# The countdown: the rod comes out, the cast goes on "1".
 	await wait(0.3)

@@ -132,6 +132,13 @@ const WOOD := Color("8a5a3a")
 
 ## Moss dark: the plant's deep greens.
 const MOSS_DARK := Color("2a4a3a")
+## The tackle box's window (style.css .tackle-slots): its green tray, a slot's dark well, an empty slot's dashes,
+## and Odile's paper labels.
+const TACKLE := Color("3f6a52")
+const TACKLE_WELL := Color("142a20")
+const TACKLE_LIT := Color("6a9c7c")
+const PAPER := Color("f3e6b0")
+const PAPER_INK := Color("3a2f1a")
 
 ## Leaf: the plant's leaf greens.
 const LEAF := Color("4f8264")

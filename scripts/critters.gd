@@ -71,7 +71,15 @@ func _process(delta: float) -> void:
 		if _next_duck <= 0.0:
 			_next_duck = randf_range(40.0, 90.0)
 			var ltr := randf() < 0.5
-			_ducks.append({"age": 0.0, "ms": randf_range(55.0, 80.0), "ltr": ltr, "y": float(randi_range(103, 109))})
+			_ducks.append(
+				{
+					"dab": randf() * 7.0,
+					"age": 0.0,
+					"ms": randf_range(55.0, 80.0),
+					"ltr": ltr,
+					"y": float(randi_range(103, 109))
+				}
+			)
 	for f: Dictionary in _flocks + _ducks:
 		f["age"] += delta
 	_flocks = _flocks.filter(func(f: Dictionary) -> bool: return f["age"] < f["ms"])
@@ -204,17 +212,32 @@ func _draw() -> void:
 		# Gliding, not stepping a whole art pixel at a time (CLAUDE.md "The look").
 		var x := lerpf(-12.0, 332.0, k) if d["ltr"] else lerpf(332.0, -12.0, k)
 		var s := 1.0 if d["ltr"] else -1.0
-		var at := Vector2(x, d["y"])
+		# Riding the swell (a gentle bob), and now and then a dabble: head down into the water, tail up, a ring
+		# spreading where the head went in.
+		var age: float = d["age"]
+		var bob := 0.5 * sin(age * 2.3) if Settings.motion_ok() else 0.0
+		var at := Vector2(x, d["y"] + bob)
+		var dk := fmod(age + float(d.get("dab", 0.0)), 7.0)
+		var dip := clampf(minf(dk / 0.3, (1.6 - dk) / 0.3), 0.0, 1.0) if dk < 1.6 and Settings.motion_ok() else 0.0
+		var head_y := -1.0 + 2.0 * dip
 		for part: Array in [
 			[-6, 3, 4, 1, Color(Palette.WHITE, 0.55)],
 			[-3, 2, 2, 1, Color(Palette.WHITE, 0.55)],
 			[0, 1, 5, 2, Palette.DUCK_BODY],
-			[0, 0, 1, 1, Palette.DUCK_TAIL],
-			[4, -1, 2, 2, Palette.DUCK_HEAD],
-			[6, 0, 1, 1, Palette.DUCK_BEAK]
+			[0, -dip, 1, 1, Palette.DUCK_TAIL],
+			[4, head_y, 2, 2, Palette.DUCK_HEAD],
+			[6, head_y + 1.0, 1, 1, Palette.DUCK_BEAK]
 		]:
 			var px := float(part[0]) if s > 0.0 else -float(part[0]) - float(part[2]) + 1.0
 			draw_rect(Rect2(at + Vector2(px, part[1]), Vector2(part[2], part[3])), part[4])
+		if dk > 0.3 and dk < 1.9 and Settings.motion_ok():
+			var r := (dk - 0.3) / 1.6
+			var hx := 5.0 if s > 0.0 else -5.0
+			for side: float in [-1.0, 1.0]:
+				draw_rect(
+					Rect2(at + Vector2(hx + side * (1.0 + 4.0 * r) - 0.5, 3), Vector2(2, 1)),
+					Color(Palette.WHITE, 0.5 * (1.0 - r))
+				)
 	if DayNight.k >= 0.5:
 		return
 	for m: Dictionary in _moths:

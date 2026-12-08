@@ -77,7 +77,7 @@
    "{grin !puzzled} I read a lot, so it could be anything. Yesterday it was a toaster manual.",
    "{happy !nod} Fish here come to a steady tap on the line.",
    "{📱 !lean} If your keys are the tiny glass kind, I'll handle punctuation and capitals. It's only fair, so those trips stay off the speed board.",
-   "{⏲️ !startle} I'll get the galley egg timer out and *tune your reel* to how fast you type. It takes half a minute."
+   "{⏲️ !startle} I'll get the galley egg timer out and *tune your reel* to how fast you type. It takes twenty seconds."
   ]
  },
  "hellos": [
@@ -421,9 +421,9 @@
   }
  ],
  "tuning": {
-  "ask": "Type what I send you for half a minute at your normal speed and I'll tune your reel to your hands. Nothing bites while I'm tuning; I put a sign on the water.",
+  "ask": "Type what I send you for twenty seconds at your normal speed and I'll tune your reel to your hands. Nothing bites while I'm tuning; I put a sign on the water.",
   "short": "I didn't catch enough of that to tell. Give it another go? I won't write that one down.",
-  "again": "Type what I send you for half a minute at your normal speed and I'll reset your pace to it.",
+  "again": "Type what I send you for twenty seconds at your normal speed and I'll reset your pace to it.",
   "result": "%d words a minute, %d%% clean. The egg timer's impressed. I've set your reel a little under that, at %d, to start you off gently, and I'll nudge it up as you get quicker. Clean, quick typing brings up the bigger, rarer fish, and those sell for more."
  }
 }

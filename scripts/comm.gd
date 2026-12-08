@@ -698,10 +698,11 @@ func _build() -> void:
 	_face.position = Vector2(6, 6)
 	_panel.add_child(_face)
 	_emote = Label.new()
-	_emote.add_theme_font_size_override("font_size", 14)
+	# Twice the text size, a whole scale, so the icon is big enough to read and stays crisp.
+	_emote.add_theme_font_size_override("font_size", 20)
 	_emote.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_emote.size = Vector2(26, 16)
-	_emote.pivot_offset = Vector2(13, 8)
+	_emote.size = Vector2(26, 22)
+	_emote.pivot_offset = Vector2(13, 11)
 	_emote.position = Vector2(5, 34)
 	_emote.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Floats in a Node2D holder (a control's own position snaps to whole pixels).
@@ -719,6 +720,8 @@ func _build() -> void:
 	_text.add_theme_font_size_override("normal_font_size", 10)
 	_text.add_theme_constant_override("line_separation", LINE_GAP)
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Laid out whole from the first letter, so the lines don't rewrap as the rest types in.
+	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_panel.add_child(_text)
 	# The dots (one per line, lit up to this one), Back and Next.
 	_dots = Control.new()
@@ -726,8 +729,11 @@ func _build() -> void:
 	_dots.size = Vector2(80, 3)
 	_dots.draw.connect(
 		func() -> void:
+			# Closer together when there are many, always clear of Back by 6 px.
+			var room := _back.position.x - TEXT_X - 6.0
+			var step := clampf(floorf((room + 1.0) / maxf(1.0, lines.size())), 2.0, 4.0)
 			for i in lines.size():
-				_dots.draw_rect(Rect2(i * 4, 0, 3, 3), GLOW if i <= idx else Color(GLOW, 0.22))
+				_dots.draw_rect(Rect2(i * step, 0, step - 1.0, 3), GLOW if i <= idx else Color(GLOW, 0.22))
 	)
 	_dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(_dots)

@@ -91,10 +91,11 @@ func _ready() -> void:
 		s.texture = load("res://art/opening/space_%s.png" % ("dusk_day" if n == "dusk" else n))
 		s.centered = false
 		s.position = Vector2(0, FROM)
-		if n == "base":
+		if n == "base" or n == "glow":
+			# By day the dark deepens into the dusk, and the Milky Way thins out before the lit sky (none there).
 			var m := ShaderMaterial.new()
 			m.shader = DAY_NIGHT
-			m.set_shader_parameter("day_tex", load("res://art/opening/space_base_day.png"))
+			m.set_shader_parameter("day_tex", load("res://art/opening/space_%s_day.png" % n))
 			DayNight.follow(m)
 			s.material = m
 		if n == "far":

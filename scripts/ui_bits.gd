@@ -57,3 +57,45 @@ static func typed_markup(
 		out.append("[u]%s[/u]" % piece if under else piece)
 		i = j
 	return "".join(out)
+
+
+## Seconds a letter takes to appear for each of Odile's text speeds (Settings.text_speed), as her calls go.
+const TYPE_SECS := {"slow": 0.04, "normal": 0.025, "fast": 0.014, "fastest": 0.007}
+
+
+## Odile's words coming in a letter at a time (owner, 2026-12-08: every dialogue does), laid out whole from the
+## start so the box has room for all of it and nothing moves as it fills.
+static func type_in(text: RichTextLabel) -> Tween:
+	text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	text.visible_ratio = 0.0
+	var secs: float = TYPE_SECS.get(Settings.text_speed, 0.025) * text.get_parsed_text().length()
+	var tw := text.create_tween()
+	tw.tween_property(text, "visible_ratio", 1.0, secs)
+	return tw
+
+
+## A window or panel easing in rather than popping on (owner, 2026-12-08).
+static func fade_in(node: CanvasItem, secs := 0.25) -> void:
+	node.modulate.a = 0.0
+	node.create_tween().tween_property(node, "modulate:a", 1.0, secs)
+
+
+## Words rising slowly off the bobber (a catch, a snap): in a Node2D holder so they glide (a control's own position
+## steps in whole pixels), fading as they go.
+static func float_text(ui: Control, theme: Theme, at: Vector2, text: String, color: Color, fish_name := "") -> void:
+	var l := HBoxContainer.new()
+	l.add_theme_constant_override("separation", 2)
+	if fish_name != "":
+		l.add_child(fish_icon(fish_name))
+	l.add_child(label(text, 10, color))
+	var holder := Node2D.new()
+	ui.add_child(holder)
+	holder.add_child(l)
+	# (A theme passes down through controls only: past the Node2D it needs its own.)
+	l.theme = theme
+	l.reset_size()
+	l.position = Vector2(clampf(at.x - l.size.x / 2.0, 2, 318 - l.size.x), at.y - 22)
+	var tw := holder.create_tween()
+	tw.tween_property(holder, "position:y", -14.0, 1.6)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.6).set_delay(0.6)
+	tw.tween_callback(holder.queue_free)

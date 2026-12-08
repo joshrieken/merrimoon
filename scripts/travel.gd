@@ -24,6 +24,9 @@ var _shuttle: Shuttle
 var _cues: Array = []
 var _stand_x := 0.0
 var _tackle: Node2D
+## Only the arrival (owner, 2026-12-08: every launch of the game after the first brings the angler down to the pier
+## this way): the ark glides in and the shuttle sets them down where they are.
+var landing_only := false
 
 
 func _init(main_node: Node2D, to_spot: int) -> void:
@@ -45,6 +48,9 @@ func _ready() -> void:
 				_shuttle.queue_free()
 				queue_free()
 	)
+	if landing_only:
+		_arrive()
+		return
 	_shuttle.fly("pick")
 	Sfx.play("shuttleIn")
 	for c: Array in [[2.4, "hatch"], [2.58, "ramp"], [4.38, "ramp"], [4.8, "shuttleOut"], [5.04, "hatch"]]:

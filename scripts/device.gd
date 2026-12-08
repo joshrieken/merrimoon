@@ -16,42 +16,82 @@ var _tabs := {}
 var _number: Label
 var _digits := ""
 var _calling := false
+var _aerial: Node2D
 
 
 func _init() -> void:
-	position = Vector2(110, 24)
-	custom_minimum_size = Vector2(100, 132)
+	# Built like the prototype's (style.css .device): a purple case with an aerial whose tip blinks, a dark glass
+	# screen under scanlines with a glowing bar along its top (Earshell, the signal), Contacts as a row with her
+	# face, and the tabs under the screen.
+	custom_minimum_size = Vector2(128, 0)
 	theme_type_variation = "Device"
+	var aerial := Node2D.new()
+	aerial.draw.connect(
+		func() -> void:
+			aerial.draw_rect(Rect2(10, -9, 3, 9), Palette.WINDOW_DEEP)
+			var on := int(Time.get_ticks_msec() / 1200.0) % 2 == 0
+			aerial.draw_rect(Rect2(10, -12, 3, 3), GLOW if on else Color(GLOW, 0.35))
+	)
+	add_child(aerial)
+	_aerial = aerial
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
 	add_child(v)
-	var bar := HBoxContainer.new()
-	var title := Label.new()
-	title.text = "Earshell"
-	title.add_theme_color_override("font_color", GLOW)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(title)
-	var close_btn := Button.new()
-	close_btn.text = "x"
-	close_btn.pressed.connect(self.close)
-	bar.add_child(close_btn)
-	v.add_child(bar)
 	var screen := PanelContainer.new()
 	screen.theme_type_variation = "DeviceScreen"
-	screen.custom_minimum_size = Vector2(0, 88)
+	screen.custom_minimum_size = Vector2(0, 96)
 	v.add_child(screen)
+	var inside := VBoxContainer.new()
+	inside.add_theme_constant_override("separation", 3)
+	screen.add_child(inside)
+	var bar := Control.new()
+	bar.custom_minimum_size = Vector2(0, 11)
+	bar.draw.connect(
+		func() -> void:
+			bar.draw_rect(Rect2(Vector2(-3, -3), Vector2(bar.size.x + 6, 14)), GLOW)
+			var font := bar.get_theme_default_font()
+			bar.draw_string(font, Vector2(1, 8), "Earshell", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.WINDOW_DEEP)
+			for k in 3:
+				var hgt := 3 + k * 2
+				bar.draw_rect(Rect2(bar.size.x - 12 + k * 4, 9 - hgt, 3, hgt), Palette.WINDOW_DEEP)
+	)
+	inside.add_child(bar)
 	var stack := Control.new()
-	screen.add_child(stack)
-	# Contacts: Odile.
+	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inside.add_child(stack)
+	# Scanlines over the glass.
+	var lines := Control.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.draw.connect(
+		func() -> void:
+			for y in range(0, int(lines.size.y), 3):
+				lines.draw_rect(Rect2(0, y, lines.size.x, 1), Color(Palette.VEIL, 0.16))
+	)
+	screen.add_child(lines)
+	# Contacts: Odile, her face, who she is, the call icon.
 	var contacts := VBoxContainer.new()
 	var odile := Button.new()
-	odile.text = "Odile  (The Merrimoon)"
-	odile.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	odile.custom_minimum_size = Vector2(118, 28)
 	odile.pressed.connect(
 		func() -> void:
 			Sfx.play("devTab")
 			call_odile.emit()
 	)
+	var face := OdileFace.new(1)
+	face.position = Vector2(3, 2)
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	odile.add_child(face)
+	var who := UiBits.label("Odile", 11, INK)
+	who.position = Vector2(31, 1)
+	odile.add_child(who)
+	var ship := UiBits.label("The Merrimoon", 10, Color(INK, 0.7))
+	ship.position = Vector2(31, 12)
+	odile.add_child(ship)
+	var phone := UiBits.label(Icons.swap("☎"), 10, INK)
+	phone.position = Vector2(104, 8)
+	odile.add_child(phone)
+	for c: Control in [who, ship, phone]:
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	contacts.add_child(odile)
 	_pages["contacts"] = contacts
 	# The keypad.
@@ -96,6 +136,7 @@ func _init() -> void:
 		stack.add_child(p)
 	var tabs := HBoxContainer.new()
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 2)
 	for t: Array in [["contacts", tr("Contacts")], ["keypad", tr("Keypad")], ["apps", tr("Apps")]]:
 		var b := Button.new()
 		b.text = t[1]
@@ -103,12 +144,21 @@ func _init() -> void:
 		b.pressed.connect(_tab.bind(t[0]))
 		tabs.add_child(b)
 		_tabs[t[0]] = b
+	var close_btn := Button.new()
+	close_btn.text = "x"
+	close_btn.tooltip_text = tr("Put away")
+	close_btn.pressed.connect(self.close)
+	tabs.add_child(close_btn)
 	v.add_child(tabs)
 	_tab("contacts", true)
 
 
 func open() -> void:
+	UiBits.fade_in(self)
 	visible = true
+	# Held up at the bottom middle, as the prototype's.
+	reset_size()
+	position = Vector2(roundf(160.0 - size.x / 2.0), 180.0 - size.y - 6.0)
 	Sfx.play("devOpen")
 	_tabs["contacts"].grab_focus.call_deferred()
 
@@ -163,6 +213,11 @@ func _dial() -> void:
 		_calling = false
 		_digits = ""
 		_number.text = ""
+
+
+func _process(_delta: float) -> void:
+	if visible:
+		_aerial.queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:

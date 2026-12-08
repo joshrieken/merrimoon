@@ -479,7 +479,8 @@ static func short_passage(passage: String) -> String:
 # Half a minute of calm typing sets the pace (WORLDS.md): a little under the speed typed, so the first goals are
 # within reach; trips raise it.
 
-const TUNING_MS := 30000
+## (Owner, 2026-12-08: 20 seconds, down from the prototype's 30.)
+const TUNING_MS := 20000
 const TUNING_EASE := 0.85
 const MIN_PACE := 8
 
@@ -537,3 +538,8 @@ static func demo_mastered(stars: Dictionary) -> bool:
 		if in_build(s) and stars.get(str(int(s["id"])), []).size() < s["goals"].size():
 			return false
 	return true
+
+
+## How many spots there are to fish in this build (Choose location waits for a second, owner 2026-12-08).
+static func open_spots(save: Dictionary) -> int:
+	return GameData.spots.filter(func(sp: Dictionary) -> bool: return in_build(sp) and is_open(save, sp)).size()

@@ -29,6 +29,15 @@ var _t := 0.0
 var _title: Control
 var _title_k := 0.0
 var _title_shown := false
+## Seconds since the title was asked for, and how far it has faded out once it's not.
+var _title_t := 0.0
+var _title_out := 1.0
+## The first time in a session the title takes its time, as the prototype's opening (style.css title-grand: rising
+## out of nothing over 7 s, fully there a little past half way; the subtitle 4.5 s later over 5.5 s); after that
+## its quick title-in (0.7 s, the subtitle 0.1 s behind).
+var _grand := true
+var _rise := 0.0
+var _sub_a := 0.0
 ## The title sitting there twinkles (hooks.js Home.twinkle): a sparkle winks somewhere on the word every second
 ## or so ({at, t}), and now and then a band of moonlight crosses the letters (`_shine` 0..1, -1 when none).
 var _sparkles: Array = []
@@ -39,7 +48,9 @@ var _tackle: Node2D
 var _tackle_open := false
 var _tackle_anim := -1.0
 var _tackle_window: PanelContainer
+var _tackle_slots: GridContainer
 var _fx: Node2D
+var _tag := Node2D.new()
 var _bits: Array = []
 var _ark_flash := -1.0
 var _moon_flash := -1.0
@@ -56,7 +67,10 @@ var _cast_t := -1.0
 var _cast_to := Vector2.ZERO
 var _cast_catch: Dictionary = {}
 var _label: Dictionary = {}
-var _call_btn: Button
+## When Odile wants a call: an arrow at the Earshell, "Call Odile when you're ready" (owner, 2026-12-08), bobbing
+## toward it.
+var _call_tip := Node2D.new()
+var _tip_ready := false
 var _call_wanted := false
 ## Where the fish leaps before Call Odile comes in.
 const LEAP_AT := Vector2(186, 138)
@@ -106,8 +120,34 @@ func show_tackle(bring := false) -> void:
 
 func show_title(on: bool) -> void:
 	if on and not _title_shown:
-		_title_k = 0.0
+		_title_t = 0.0
+		_title_out = 1.0
 	_title_shown = on
+
+
+func _fade_title(delta: float) -> void:
+	if _title_shown:
+		_title_t += delta
+	else:
+		_title_out = maxf(0.0, _title_out - delta / 0.4)
+	var t := _title_t
+	var ta: float
+	if _grand:
+		ta = smoothstep(0.0, 3.85, t)
+		_rise = 14.0 * pow(1.0 - clampf(t / 7.0, 0.0, 1.0), 3.0)
+		_sub_a = 1.0 - pow(1.0 - clampf((t - 4.5) / 5.5, 0.0, 1.0), 2.0)
+		if t >= 10.0 or (_title_out == 0.0 and t > 0.0):
+			_grand = false
+	else:
+		ta = clampf(t / 0.7, 0.0, 1.0)
+		_rise = 6.0 * pow(1.0 - ta, 2.0)
+		_sub_a = clampf((t - 0.1) / 0.7, 0.0, 1.0)
+	if not Settings.motion_ok():
+		_rise = 0.0
+	_title_k = minf(ta, _sub_a) * _title_out
+	_title.modulate.a = ta * _title_out
+	_title.visible = _title_shown or _title_out > 0.0
+	_title.visible = _title.visible and ta > 0.0
 
 
 func _twinkle(delta: float) -> void:
@@ -136,9 +176,9 @@ func show_call_button(on: bool) -> void:
 	var was := _call_wanted
 	_call_wanted = on
 	if not on:
-		_call_btn.visible = false
+		_tip_ready = false
 		return
-	if was or _call_btn.visible:
+	if was or _tip_ready:
 		return
 	# Reduced motion: no fish first (hooks.js FishFirst), the button comes straight in.
 	var motion := Settings.motion_ok()
@@ -146,11 +186,10 @@ func show_call_button(on: bool) -> void:
 		_leap(LEAP_AT, 6.0, true)
 	get_tree().create_timer(1.7 if motion else 0.01).timeout.connect(
 		func() -> void:
-			if _call_wanted and not _call_btn.visible:
-				_call_btn.visible = true
-				_call_btn.modulate.a = 0.0
-				create_tween().tween_property(_call_btn, "modulate:a", 1.0, 0.6).set_ease(Tween.EASE_OUT)
-				_call_btn.grab_focus.call_deferred()
+			if _call_wanted and not _tip_ready:
+				_tip_ready = true
+				UiBits.fade_in(_call_tip, 0.6)
+				_shell_btn.grab_focus.call_deferred()
 	)
 
 
@@ -246,13 +285,17 @@ func _free() -> bool:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if _title_shown:
-		_title_k = minf(1.0, _title_k + delta / 2.4)
-	else:
-		_title_k = maxf(0.0, _title_k - delta / 0.4)
+	var nudge := 1.5 * (1.0 - cos(_t * 3.0)) if Settings.motion_ok() else 0.0
+	_call_tip.position = _shell_btn.position + Vector2(_shell_btn.size.x + 3.0 + nudge, _shell_btn.size.y / 2.0)
+	_call_tip.visible = (
+		_tip_ready
+		and _call_wanted
+		and _shell_btn.visible
+		and not _shell_busy
+		and (_device == null or not _device.visible)
+	)
+	_fade_title(delta)
 	_twinkle(delta)
-	_title.modulate.a = _title_k
-	_title.visible = _title_k > 0.0
 	_title.queue_redraw()
 	if _tackle_anim >= 0.0:
 		_tackle_anim += delta
@@ -285,6 +328,7 @@ func _process(delta: float) -> void:
 			_idle()
 	_tackle.queue_redraw()
 	_fx.queue_redraw()
+	_tag.queue_redraw()
 
 
 # --- clicks on the lake --------------------------------------------------------------------------------
@@ -355,6 +399,8 @@ func _lily_at(p: Vector2) -> int:
 	return -1
 
 
+var _pokes := 0
+var _poked_at := -10.0
 var _angler_last := -1
 var _idle_in := 7.0
 var _idle_last := -1
@@ -489,21 +535,37 @@ func _later(secs: float, f: Callable) -> void:
 	get_tree().create_timer(secs).timeout.connect(f)
 
 
-## The angler, poked: a hop, a nod, a look round, or a moment with the hands clasped; never the same twice running.
+## The angler, poked (owner, 2026-12-08: a number of different things): a hop, a nod, a look up, a laugh, a shrug,
+## a puzzled look, a blank stare or a moment with the hands clasped, never the same twice running; poked again and
+## again in a few seconds, a startled jump, then a shake of the head.
 func _poke_angler() -> void:
 	var angler: Angler = main.angler
-	var i := randi() % 4
-	if i == _angler_last:
-		i = (i + 1) % 4
-	_angler_last = i
-	if i == 3:
+	_pokes = _pokes + 1 if _t - _poked_at < 2.5 else 1
+	_poked_at = _t
+	var moves := ["hop", "nod", "lookup", "laugh", "shrug", "puzzled", "stare", "clasped"]
+	var name: String
+	if _pokes == 4:
+		name = "startle"
+	elif _pokes >= 6:
+		name = "shake"
+	else:
+		var i := randi() % moves.size()
+		if i == _angler_last:
+			i = (i + 1) % moves.size()
+		_angler_last = i
+		name = moves[i]
+	var secs := 1.4
+	if name == "clasped":
 		# Standing about a moment with the hands clasped, a "!" over the hood.
 		angler.move("clasped", 1.8)
 		angler.rx_mark = "bang"
 		get_tree().create_timer(1.2).timeout.connect(func() -> void: angler.rx_mark = "")
 	else:
-		angler.react(["hop", "nod", "lookup"][i])
-	get_tree().create_timer(1.4).timeout.connect(
+		angler.react(name)
+		secs = 0.0
+		for f: Dictionary in Angler.reactions[name]:
+			secs += float(f["ms"]) / 1000.0
+	get_tree().create_timer(secs + 0.1).timeout.connect(
 		func() -> void:
 			if main.home_free():
 				angler.unreact()
@@ -523,32 +585,81 @@ func _bit(kind: String, at: Vector2, secs: float, move := Vector2.ZERO, delay :=
 # --- the tackle box ------------------------------------------------------------------------------------
 
 
+## One slot of the tackle box: its icon twice the text size, Odile's label on a scrap of paper set a little askew
+## (every other one the other way); an empty slot is a dashed outline.
+func _tackle_slot(icon: String, tag: String, i: int) -> Control:
+	var slot := Control.new()
+	slot.custom_minimum_size = Vector2(56, 60)
+	var empty := icon == ""
+	slot.draw.connect(
+		func() -> void:
+			var r := Rect2(Vector2.ZERO, slot.size)
+			if empty:
+				for x in range(0, int(r.size.x), 4):
+					slot.draw_rect(Rect2(x, 0, 2, 1), Color(Palette.TACKLE_LIT, 0.55))
+					slot.draw_rect(Rect2(x, r.size.y - 1, 2, 1), Color(Palette.TACKLE_LIT, 0.55))
+				for y in range(0, int(r.size.y), 4):
+					slot.draw_rect(Rect2(0, y, 1, 2), Color(Palette.TACKLE_LIT, 0.55))
+					slot.draw_rect(Rect2(r.size.x - 1, y, 1, 2), Color(Palette.TACKLE_LIT, 0.55))
+				return
+			slot.draw_rect(r, Color(Palette.TACKLE_WELL, 0.55))
+			slot.draw_rect(r, Palette.MOSS_DARK, false, 1.0)
+	)
+	if empty:
+		return slot
+	var pic := UiBits.label(Icons.swap(icon), 20, Palette.INK)
+	pic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pic.position = Vector2(0, 1)
+	pic.size = Vector2(56, 22)
+	slot.add_child(pic)
+	var paper := Label.new()
+	paper.text = tag
+	paper.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	paper.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	paper.add_theme_font_size_override("font_size", 10)
+	paper.add_theme_color_override("font_color", Palette.PAPER_INK)
+	paper.add_theme_constant_override("line_spacing", -3)
+	paper.size = Vector2(50, 0)
+	# The scrap of paper behind the words (drawn by a holder: a label's own text would come out under it).
+	var scrap := Control.new()
+	scrap.position = Vector2(3, 24)
+	scrap.rotation = deg_to_rad(-2.0 if i % 2 == 0 else 1.5)
+	scrap.pivot_offset = Vector2(25, 10)
+	scrap.draw.connect(
+		func() -> void:
+			scrap.draw_rect(Rect2(Vector2(1, 1), paper.size), Color(Palette.VEIL, 0.35))
+			scrap.draw_rect(Rect2(Vector2.ZERO, paper.size), Palette.PAPER)
+	)
+	paper.resized.connect(scrap.queue_redraw)
+	scrap.add_child(paper)
+	slot.add_child(scrap)
+	return slot
+
+
 func _open_tackle() -> void:
 	_tackle_open = true
 	Sfx.play("tackleOpen")
 	_did("tackle")
-	var list: VBoxContainer = _tackle_window.get_node("V/Slots")
+	var list := _tackle_slots
 	for c in list.get_children():
 		c.queue_free()
 	var ups: Dictionary = Save.data["upgrades"]
+	var i := 0
 	for id: String in ["reel", "luck", "line", "anchor", "net", "chum"]:
-		var row := Label.new()
-		row.add_theme_font_size_override("font_size", 11)
 		var lvl := int(ups.get(id, 0))
 		var u := _upgrade(id)
+		var icon := ""
+		var tag := ""
 		if id in ["reel", "luck", "line"]:
 			var st: Array = GameData.home["starter_labels"][id]
-			row.text = (
-				"%s %s" % [st[0], st[1]]
-				if lvl == 0
-				else tr("%s %s. Level %d.") % [st[0], str(u.get("name", id)).to_upper(), lvl]
-			)
+			icon = st[0]
+			tag = st[1] if lvl == 0 else tr("%s. Level %d.") % [str(u.get("name", id)).to_upper(), lvl]
 		elif lvl > 0:
-			row.text = "%s %s." % [u.get("icon", ""), str(u.get("name", id)).to_upper()]
-		else:
-			row.text = "   (empty)"
-			row.add_theme_color_override("font_color", Palette.FRAME_DIM)
-		list.add_child(row)
+			icon = u.get("icon", "")
+			tag = "%s." % str(u.get("name", id)).to_upper()
+		list.add_child(_tackle_slot(icon, tag, i))
+		i += 1
+	UiBits.fade_in(_tackle_window)
 	_tackle_window.visible = true
 	_tackle_window.get_node("V/Close").grab_focus.call_deferred()
 
@@ -620,7 +731,19 @@ func _offer_word() -> void:
 	_word = w
 	_word_at = 0
 	_word_left = 14.0
-	_word_pos = Vector2(120 + randf() * 50, 126 + randf() * 6).round()
+	# Never on a shimmer (a patch on the water, 18 by 7 round its middle; owner, 2026-12-08): the word sits clear
+	# of each, with room for its letters.
+	for tries in 16:
+		# (Wider over the water after a few tries.)
+		var span := 50.0 if tries < 8 else 170.0
+		_word_pos = Vector2(145 - span / 2.0 + randf() * span, 124 + randf() * 10).round()
+		var clear := true
+		for m: Node2D in main._patches_root.get_children():
+			var d: Vector2 = _word_pos - m.position
+			if absf(d.x) < 18.0 + 4.0 * w.length() and absf(d.y) < 12.0:
+				clear = false
+		if clear:
+			break
 	Sfx.play("blip")
 
 
@@ -653,47 +776,115 @@ func type_char(ch: String) -> bool:
 	_practiced += 1
 	_cast_to = _word_pos
 	_cast_t = 0.0
-	# The arm out in front for the whole cast (the prototype holds `toss` 3.6 s).
-	main.angler.move("toss", 3.6)
+	# The rod drawn out of the cloak first, then the arm out in front for the cast and the reeling in (CAST_*).
+	main.angler.move("cloak_part", CAST_ARM)
 	_cast_catch = {}
 	get_tree().create_timer(1.0).timeout.connect(_drop_word)
 	_did("cast")
 	return true
 
 
-## The cast: a short rod out of the cloak, the lure on an arc to the word, a splash, the catch hooked, reeled
-## back across the water (a click a turn), and its name rising from the rod tip as it lands (hooks.js castTo).
+## The practice cast (owner, 2026-12-08: the rod comes out first and the cast goes back then forward; the reeling
+## hand turns; the catch shows on the line coming in; the rod goes back into the cloak with the hand): the rod drawn
+## out of the cloak, swung back over the shoulder, whipped forward as the lure flies to the word, a splash, the catch
+## hooked and reeled back across the water, the far hand cranking (a click a turn), its name rising from the rod tip
+## as it lands, and the rod tucked away again.
+const CAST_ARM := 0.35
+const CAST_BACK := 0.6
+const CAST_FLY := 0.75
+const CAST_SPLASH := 1.4
+const CAST_REEL := 1.85
+const CAST_LAND := 3.35
+const CAST_END := 3.95
+
+
 func _cast_step(delta: float) -> void:
 	var was := _cast_t
 	_cast_t += delta
-	if was < 0.38 and _cast_t >= 0.38:
+	var angler: Angler = main.angler
+	if was < CAST_ARM and _cast_t >= CAST_ARM:
+		angler.move("toss", CAST_LAND - CAST_ARM)
+	angler.toss_driven = _cast_t < CAST_LAND
+	angler.toss_turn = _arm_turn()
+	if was < CAST_FLY and _cast_t >= CAST_FLY:
 		Sfx.play("idleToss")
-	if was < 1.03 and _cast_t >= 1.03:
+	if was < CAST_SPLASH and _cast_t >= CAST_SPLASH:
 		_bit("ring", _cast_to, 1.6)
 		_bit("ring", _cast_to, 1.6, Vector2.ZERO, 0.3)
 		for i in 3:
 			_bit("drop", _cast_to + Vector2(0, -1), 0.9, Vector2((i - 1) * 3, -5 - (i % 2) * 4))
 		Sfx.play("pokeSplash")
 		_cast_catch = main.practice_catch()
-	if _cast_t > 1.48 and _cast_t < 2.98 and int((_cast_t - 1.48) / 0.32) != int((was - 1.48) / 0.32):
+	if (
+		_cast_t > CAST_REEL
+		and _cast_t < CAST_LAND
+		and int((_cast_t - CAST_REEL) / 0.32) != int((was - CAST_REEL) / 0.32)
+	):
 		Sfx.play("reelClick")
-	if was < 2.98 and _cast_t >= 2.98 and not _cast_catch.is_empty():
-		var c := _cast_catch
-		Sfx.play("pokeDrop" if c["kind"] == "junk" else "catch")
-		var txt := "%s %s" % [c["icon"], c["name"]]
-		if c.has("lb"):
-			txt += " " + Fmt.lb(float(c["lb"]))
-		_label = {"text": txt, "at": _tip() + Vector2(0, -4), "t": _t, "junk": c["kind"] == "junk"}
-	if _cast_t >= 3.6:
+	if was < CAST_LAND and _cast_t >= CAST_LAND:
+		angler.move("cloak_part", CAST_END - CAST_LAND)
+		if not _cast_catch.is_empty():
+			var c := _cast_catch
+			Sfx.play("pokeDrop" if c["kind"] == "junk" else "catch")
+			var txt := "%s %s" % [c["icon"], c["name"]]
+			if c.has("lb"):
+				txt += " " + Fmt.lb(float(c["lb"]))
+			_label = {"text": txt, "at": _tip() + Vector2(0, -4), "t": _t, "junk": c["kind"] == "junk"}
+	if _cast_t >= CAST_END:
 		_cast_t = -1.0
+		angler.toss_driven = false
 
 
+## The arm's swing from the shoulder through the cast: back as the rod goes back, through as it goes forward.
+func _arm_turn() -> float:
+	var t := _cast_t
+	if t < CAST_ARM or t >= CAST_LAND:
+		return 0.0
+	if t < CAST_BACK:
+		return deg_to_rad(-30.0 * smoothstep(CAST_ARM, CAST_BACK, t))
+	if t < CAST_FLY + 0.05:
+		return deg_to_rad(lerpf(-30.0, 15.0, smoothstep(CAST_BACK, CAST_FLY + 0.05, t)))
+	return deg_to_rad(15.0 * (1.0 - smoothstep(CAST_FLY + 0.05, CAST_SPLASH, t)))
+
+
+## The rod's angle (degrees from pointing right, up negative) and how much of it is out.
+func _rod_pose() -> Vector2:
+	var rest := rad_to_deg(atan2(-11.0, 13.0))
+	var t := _cast_t
+	if t < CAST_ARM:
+		var k := smoothstep(0.0, CAST_ARM, t)
+		return Vector2(lerpf(60.0, rest, k), k)
+	if t < CAST_BACK:
+		return Vector2(lerpf(rest, -125.0, smoothstep(CAST_ARM, CAST_BACK, t)), 1.0)
+	if t < CAST_FLY + 0.03:
+		return Vector2(lerpf(-125.0, -20.0, smoothstep(CAST_BACK, CAST_FLY + 0.03, t)), 1.0)
+	if t < CAST_SPLASH:
+		return Vector2(lerpf(-20.0, rest, smoothstep(CAST_FLY + 0.03, CAST_SPLASH, t)), 1.0)
+	if t < CAST_LAND:
+		return Vector2(rest, 1.0)
+	var k := smoothstep(CAST_LAND, CAST_END, t)
+	return Vector2(lerpf(rest, 60.0, k), 1.0 - k)
+
+
+## The hand holding the rod: at the cloak while the rod comes out and goes back, on the swinging arm between.
 func _hand() -> Vector2:
-	return main.angler.position + Vector2(80, 97) + Angler.STAND_OFFSET
+	var angler: Angler = main.angler
+	var base := angler.position + Angler.STAND_OFFSET
+	var arm := Vector2(74, 100) + (Vector2(80, 97) - Vector2(74, 100)).rotated(_arm_turn())
+	var cloak := Vector2(75, 101)
+	if _cast_t >= 0.0 and _cast_t < CAST_ARM:
+		return base + cloak.lerp(arm, smoothstep(0.0, CAST_ARM, _cast_t))
+	if _cast_t >= CAST_LAND:
+		return base + arm.lerp(cloak, smoothstep(CAST_LAND, CAST_END, _cast_t))
+	return base + arm
 
 
 func _tip() -> Vector2:
-	return _hand() + Vector2(13, -11)
+	if _cast_t < 0.0:
+		var angler: Angler = main.angler
+		return angler.position + Angler.STAND_OFFSET + Vector2(93, 86)
+	var pose := _rod_pose()
+	return _hand() + Vector2(17, 0).rotated(deg_to_rad(pose.x)) * pose.y
 
 
 const LEAPER_PARTS := [
@@ -869,22 +1060,29 @@ func _draw_fx() -> void:
 				Color(Palette.HINT_VIOLET, 0.6)
 			)
 	# The practice rod, its line and lure.
-	if _cast_t >= 0.38 and _cast_t < 3.22:
+	if _cast_t >= 0.0 and _cast_t < CAST_END:
 		var h := _hand()
 		var tip := _tip()
 		_fx.draw_line(h, tip, Palette.CLOAK, 1.0)
 		_fx.draw_rect(Rect2(h + Vector2(1, -1), Vector2(2, 2)), Palette.STONE)
+		# Reeling in: the far hand on the reel's crank, a turn a click.
+		if _cast_t >= CAST_REEL and _cast_t < CAST_LAND:
+			var a := (_cast_t - CAST_REEL) / 0.32 * TAU
+			var reel := h + Vector2(2, -1)
+			_fx.draw_rect(Rect2(reel + Vector2(cos(a), sin(a)) * 2.0 - Vector2(1, 1), Vector2(2, 2)), Palette.DIM)
+		if _cast_t < CAST_FLY:
+			return
 		var lure := tip
 		var sag := 0.0
-		var k := (_cast_t - 0.38) / 0.65
+		var k := (_cast_t - CAST_FLY) / (CAST_SPLASH - CAST_FLY)
 		if k < 1.0:
 			lure = tip.lerp(_cast_to, k) + Vector2(0, -22 * 4 * k * (1.0 - k))
 			sag = -6.0 * (1.0 - k)
-		elif _cast_t < 1.48:
+		elif _cast_t < CAST_REEL:
 			lure = _cast_to
 			sag = 2.0
-		else:
-			var r := clampf((_cast_t - 1.48) / 1.5, 0.0, 1.0)
+		elif _cast_t < CAST_LAND:
+			var r := clampf((_cast_t - CAST_REEL) / (CAST_LAND - CAST_REEL), 0.0, 1.0)
 			var shore := Vector2(tip.x + 4, _cast_to.y)
 			if r < 0.8:
 				lure = _cast_to.lerp(shore, r / 0.8) + Vector2(0, sin(r * 18) * 0.3)
@@ -892,40 +1090,64 @@ func _draw_fx() -> void:
 			else:
 				lure = shore.lerp(tip + Vector2(0, 2), (r - 0.8) / 0.2)
 				sag = 1.0 - (r - 0.8) / 0.2
+		else:
+			return
 		var mid := Vector2((tip.x + lure.x) / 2.0, maxf(tip.y, lure.y) + sag)
 		var pts := PackedVector2Array()
 		for i in 13:
 			var u := i / 12.0
 			pts.append(tip.lerp(mid, u).lerp(mid.lerp(lure, u), u))
 		_fx.draw_polyline(pts, Color(Palette.LINE, 0.7), 1.0)
-		var lc := Palette.PINK
-		if not _cast_catch.is_empty() and _cast_t >= 1.48:
-			lc = Palette.STONE if _cast_catch["kind"] == "junk" else Palette.LINE
-			_fx.draw_rect(Rect2(lure.round() + Vector2(-1, 0), Vector2(3, 2)), lc)
+		if not _cast_catch.is_empty() and _cast_t >= CAST_REEL:
+			_draw_hooked(lure)
 		else:
-			_fx.draw_rect(Rect2(lure.round(), Vector2(1, 1)), lc)
-	# What the cast brought in, rising from the rod tip.
-	if not _label.is_empty():
-		var age: float = _t - _label["t"]
-		if age > 2.2:
-			_label = {}
-		else:
-			var txt: String = _label["text"]
-			var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-			var at: Vector2 = _label["at"] + Vector2(-w / 2.0 + 10, -6 * age)
-			var a := minf(1.0, (2.2 - age) / 0.5)
-			_fx.draw_string(
-				font, at + Vector2(0, 1), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.LABEL_SHADOW, 0.7 * a)
-			)
-			_fx.draw_string(
-				font,
-				at,
-				txt,
-				HORIZONTAL_ALIGNMENT_LEFT,
-				-1,
-				10,
-				Color(Palette.JUNK_LABEL, a) if _label["junk"] else Color(C_GOLD, a)
-			)
+			_fx.draw_rect(Rect2(lure, Vector2(1, 1)), Palette.PINK)
+
+
+## What's on the end of the line coming in (owner, 2026-12-08): a fish wriggling, tail flicking, or a lump of junk
+## swinging; a little wake behind it while it's on the water.
+func _draw_hooked(at: Vector2) -> void:
+	var junk: bool = _cast_catch["kind"] == "junk"
+	var on_water := at.y >= _cast_to.y - 1.0
+	if on_water:
+		for i in 3:
+			_fx.draw_rect(Rect2(at + Vector2(-4 - i * 3, 2), Vector2(2, 1)), Color(Palette.WHITE, 0.4 - i * 0.12))
+	if junk:
+		_fx.draw_rect(Rect2(at + Vector2(-1, 0), Vector2(3, 3)), Palette.STONE)
+		_fx.draw_rect(Rect2(at + Vector2(-1, 0), Vector2(1, 1)), Palette.FRAME_DIM)
+		return
+	var flick := 1.0 if int(_t / 0.12) % 2 == 0 else -1.0
+	# Hanging from the hook by the mouth: body down, the tail flicking side to side.
+	_fx.draw_rect(Rect2(at + Vector2(-1, 1), Vector2(2, 4)), Palette.LEAPER)
+	_fx.draw_rect(Rect2(at + Vector2(0, 2), Vector2(1, 2)), Palette.LEAPER_BELLY)
+	_fx.draw_rect(Rect2(at + Vector2(-1 + flick, 5), Vector2(2, 1)), Palette.LEAPER_FIN)
+	_fx.draw_rect(Rect2(at + Vector2(-1, 1), Vector2(1, 1)), Palette.LEAPER_EYE)
+
+
+## What the cast brought in, rising from the rod tip, on a dark tag so it reads over the sky by day or night (and
+## over the title: it's drawn above it).
+func _draw_tag() -> void:
+	if _label.is_empty():
+		return
+	var font: Font = main._theme.default_font
+	var age: float = _t - _label["t"]
+	if age > 2.2:
+		_label = {}
+		return
+	var txt: String = _label["text"]
+	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	var at: Vector2 = _label["at"] + Vector2(-w / 2.0 + 10, -6 * age)
+	var a := minf(1.0, (2.2 - age) / 0.5)
+	_tag.draw_rect(Rect2(at + Vector2(-3, -9), Vector2(w + 6, 12)), Color(Palette.LABEL_SHADOW, 0.8 * a))
+	_tag.draw_string(
+		font,
+		at,
+		txt,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		10,
+		Color(Palette.JUNK_LABEL, a) if _label["junk"] else Color(C_GOLD, a)
+	)
 
 
 # --- the UI: the title, the tackle box's window, Call Odile, the Earshell ------------------------------
@@ -954,7 +1176,10 @@ func _build_ui() -> void:
 			var size := 34
 			var w := float(title_tex.get_width())
 			var x := roundf(160.0 - w / 2.0)
-			var top := 25.0
+			# From the screen's top edge (owner, 2026-12-08): on a laptop's taller screen the title and subtitle sit
+			# above the ark; never higher than 12 px over the picture on a very tall one.
+			var base := maxf(Screen.rect().position.y, -16.0) + 4.0
+			var top := base + _rise
 			# Lettering with depth, as the prototype's: a faint ghost below, then a 3-pixel purple extrusion. By day
 			# (style.css light), deep violet letters over a pale extrusion.
 			var day := DayNight.k >= 0.5
@@ -988,7 +1213,7 @@ func _build_ui() -> void:
 				if arm <= 0:
 					continue
 				var spot: Vector2 = sp["at"]
-				var at := (Vector2(x, 52 - size * 0.8) + Vector2(w, size * 0.9) * spot).round()
+				var at := (Vector2(x, top + 27 - size * 0.8) + Vector2(w, size * 0.9) * spot).round()
 				var col := Color(Palette.GOLD, 0.9 * g)
 				var core := 1 if arm > 1 else 0
 				_title.draw_rect(
@@ -1001,35 +1226,37 @@ func _build_ui() -> void:
 			var sw := sub_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 			for i in 4:
 				_title.draw_rect(
-					Rect2(160 - sw / 2.0 - 8 + i * 2, 63 + i, sw + 16 - i * 4, 11 - i * 2),
-					Color(Palette.WHITE if day else Palette.VEIL, 0.14)
+					Rect2(160 - sw / 2.0 - 8 + i * 2, base + 33 + i, sw + 16 - i * 4, 11 - i * 2),
+					Color(Palette.WHITE if day else Palette.VEIL, 0.14 * _sub_a)
 				)
 			_title.draw_string(
 				sub_font,
-				Vector2(160 - sw / 2.0 + 1, 72),
+				Vector2(160 - sw / 2.0 + 1, base + 42),
 				sub,
 				HORIZONTAL_ALIGNMENT_LEFT,
 				-1,
 				10,
-				Color(Palette.WHITE, 0.7) if day else Color(Palette.SUB_SHADOW, 0.8)
+				Color(Palette.WHITE, 0.7 * _sub_a) if day else Color(Palette.SUB_SHADOW, 0.8 * _sub_a)
 			)
 			_title.draw_string(
 				sub_font,
-				Vector2(160 - sw / 2.0, 71),
+				Vector2(160 - sw / 2.0, base + 41),
 				sub,
 				HORIZONTAL_ALIGNMENT_LEFT,
 				-1,
 				10,
-				Palette.DAY_SUB if day else Palette.INK
+				Color(Palette.DAY_SUB if day else Palette.INK, _sub_a)
 			)
 	)
 	DayNight.shown.connect(func(_k: float) -> void: _title.queue_redraw())
 	ui.add_child(_title)
+	_tag.draw.connect(_draw_tag)
+	ui.add_child(_tag)
 	# The tackle box's window.
 	_tackle_window = PanelContainer.new()
 	_tackle_window.visible = false
-	_tackle_window.position = Vector2(84, 30)
-	_tackle_window.custom_minimum_size = Vector2(152, 0)
+	_tackle_window.position = Vector2(66, 8)
+	_tackle_window.custom_minimum_size = Vector2(188, 0)
 	var v := VBoxContainer.new()
 	v.name = "V"
 	_tackle_window.add_child(v)
@@ -1037,10 +1264,25 @@ func _build_ui() -> void:
 	head.text = "Tackle box"
 	head.add_theme_color_override("font_color", C_GOLD)
 	v.add_child(head)
-	var slots := VBoxContainer.new()
+	# The prototype's (style.css .tackle-slots): a green tray of six slots, three across, the gear above and the
+	# skills below; each holds its icon and Odile's paper label, an empty one only dashes.
+	var slots := GridContainer.new()
 	slots.name = "Slots"
-	slots.add_theme_constant_override("separation", -1)
-	v.add_child(slots)
+	_tackle_slots = slots
+	slots.columns = 3
+	slots.add_theme_constant_override("h_separation", 4)
+	slots.add_theme_constant_override("v_separation", 4)
+	slots.draw.connect(
+		func() -> void:
+			var r := Rect2(Vector2(-4, -4), slots.size + Vector2(8, 8))
+			slots.draw_rect(r, Color(Palette.TACKLE, 0.35))
+			slots.draw_rect(r, Palette.MOSS_DARK, false, 2.0)
+	)
+	var tray := MarginContainer.new()
+	for side: String in ["left", "right", "top", "bottom"]:
+		tray.add_theme_constant_override("margin_" + side, 4)
+	tray.add_child(slots)
+	v.add_child(tray)
 	var close := Button.new()
 	close.name = "Close"
 	close.text = "Close"
@@ -1048,35 +1290,39 @@ func _build_ui() -> void:
 	close.pressed.connect(_close_tackle)
 	v.add_child(close)
 	ui.add_child(_tackle_window)
-	# Call Odile, in the middle near the bottom; the Earshell at the bottom left.
-	_call_btn = Button.new()
-	_call_btn.text = "Call Odile"
-	_call_btn.visible = false
-	_call_btn.pressed.connect(
-		func() -> void:
-			Sfx.play("click")
-			_call_btn.visible = false
-			_call_wanted = false
-			call_odile.emit()
-	)
-	ui.add_child(_call_btn)
-	_call_btn.size = _call_btn.get_combined_minimum_size() + Vector2(10, 4)
-	_call_btn.position = Vector2(160 - _call_btn.size.x / 2.0, 158)
 	_shell_btn = Button.new()
-	_shell_btn.text = "Earshell"
+	# Its icon (📟), twice the text size so it's crisp and reads (owner, 2026-12-08: an icon, not the word).
+	_shell_btn.text = Icons.swap("📟")
+	_shell_btn.tooltip_text = tr("Earshell")
+	_shell_btn.add_theme_font_size_override("font_size", 20)
 	_shell_btn.visible = false
-	_shell_btn.focus_mode = Control.FOCUS_NONE
 	_shell_btn.pressed.connect(open_earshell)
 	ui.add_child(_shell_btn)
 	_shell_btn.size = _shell_btn.get_combined_minimum_size()
-	_shell_btn.position = Vector2(4, 166)
+	_shell_btn.position = Vector2(4, 176.0 - _shell_btn.size.y)  # (on main's bottom row, BOTTOM_ROW)
+	var tip := UiBits.label(tr("Call Odile when you're ready"), 10, Palette.INK)
+	tip.theme = main._theme
+	tip.position = Vector2(8, -6)
+	_call_tip.add_child(tip)
+	_call_tip.draw.connect(
+		func() -> void:
+			# The arrow: pointing left at the Earshell.
+			for i in 4:
+				_call_tip.draw_rect(Rect2(i, -i, 1, 1 + i * 2), Palette.GOLD)
+	)
+	ui.add_child(_call_tip)
 	_device = Device.new()
 	_device.visible = false
 	_device.call_odile.connect(
 		func() -> void:
 			_calling = true
 			_device.close()
-			earshell_call.emit()
+			# The call she's waiting for, if there is one; otherwise just ringing her again.
+			if _call_wanted:
+				_call_wanted = false
+				call_odile.emit()
+			else:
+				earshell_call.emit()
 	)
 	_device.closed.connect(_put_away_earshell)
 	ui.add_child(_device)
@@ -1110,6 +1356,7 @@ func _put_away_earshell() -> void:
 	if _calling:
 		_calling = false
 		return
+	# Put away without calling her: the button to call her is back.
 	var angler: Angler = main.angler
 	_shell_busy = true
 	angler.call_pose = "held"

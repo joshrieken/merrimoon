@@ -57,6 +57,8 @@ var _sky: Node2D
 var _stars_up: Sprite2D
 var _galaxy_up: Sprite2D
 const DAY_NIGHT := preload("res://shaders/day_night.gdshader")
+## Where the bottom row's buttons sit on (their bottom edge).
+const BOTTOM_ROW := 176.0
 ## The clouds drifting (owner, 2026-12-08): each cloud cut from the clouds layer (left, top, width, height) and
 ## how many seconds it takes to move a pixel right; they come round again past the screen's edge.
 const CLOUDS := [[35, 19, 50, 12, 2.6], [152, 10, 36, 9, 1.9], [240, 16, 44, 11, 3.3]]
@@ -87,6 +89,8 @@ var _ui: Control
 var _patches_root: Node2D
 var _line: Node2D
 var _lilies: Node2D
+## The ark mirrored faintly in the water, as the moon is (owner, 2026-12-08): its picture flipped about the horizon.
+var _ark_refl := Sprite2D.new()
 var _features: SpotFeatures
 var _go_fish: Button
 var hud: Hud
@@ -166,6 +170,13 @@ func _ready() -> void:
 	DayNight.follow(gm)
 	_galaxy_up.material = gm
 	_sky.add_child(_galaxy_up)
+	_ark_refl.texture = _layer["ark"].texture
+	_ark_refl.material = _layer["ark"].material
+	_ark_refl.centered = false
+	_ark_refl.flip_v = true
+	_ark_refl.modulate.a = 0.22
+	add_child(_ark_refl)
+	move_child(_ark_refl, _layer["reflection"].get_index() + 1)
 	# The lily pads, over the water and its glints, under its shimmer: each bobs on its own slow swell.
 	_lilies = Node2D.new()
 	_lilies.draw.connect(_draw_lilies)
@@ -219,7 +230,17 @@ func _ready() -> void:
 	else:
 		Music.begin()
 		Ambience.begin()
-		_after_opening()
+		# Back at the lake: the ark glides in and the shuttle sets the angler down on the pier (Travel's arrival;
+		# with reduced motion, straight there).
+		if Settings.motion_ok():
+			state = State.TRAVEL
+			_hint.visible = false
+			var land := Travel.new(self, int(spot["id"]))
+			land.landing_only = true
+			land.finished.connect(_after_opening)
+			add_child(land)
+		else:
+			_after_opening()
 
 
 func _after_opening() -> void:
@@ -605,6 +626,12 @@ func _process(delta: float) -> void:
 	if Settings.motion_ok():
 		_layer["shimmer"].modulate.a = 0.7 + 0.3 * sin(_t * 2.1)
 		_layer["ark"].position.y = sin(_t * 0.5) * 1.0
+	# (Row r of the ark's picture shows at 200 - r: mirrored about the horizon at y 100.)
+	var ark: Sprite2D = _layer["ark"]
+	_ark_refl.visible = ark.visible
+	_ark_refl.region_enabled = ark.region_enabled
+	_ark_refl.region_rect = ark.region_rect
+	_ark_refl.position = Vector2(ark.position.x, 21.0 - ark.position.y)
 	for m in _patches_root.get_children():
 		m.queue_redraw()
 	if fight and fight.active:
@@ -628,9 +655,12 @@ func _process(delta: float) -> void:
 	var lake := state == State.PICK
 	hud.show_for(lake, state in [State.PAGE, State.MAP])
 	hud.here = _page_kind if state == State.PAGE else ("fish" if state == State.MAP else "home")
-	_go_fish.visible = lake and Save.data.get("tutorial_done", false) and not Hud.is_open("fish")
-	_hint.position.y = 144 if Hud.is_open("home") else 166
-	home.show_earshell(state == State.PICK and Save.data.get("tutorial_done", false))
+	_go_fish.visible = (
+		lake and Save.data.get("tutorial_done", false) and not Hud.is_open("fish") and Rules.open_spots(Save.data) >= 2
+	)
+	_hint.position.y = 144 if Hud.is_open("home") else BOTTOM_ROW - (_go_fish.size.y + _hint.size.y) / 2.0
+	# (Owner, 2026-12-08: once a word on the water has been caught.)
+	home.show_earshell(state in [State.LOOK, State.PICK] and Save.data.get("practiced", false))
 
 
 # --- the lily pads -------------------------------------------------------------------------------------
@@ -689,6 +719,7 @@ func _draw_line() -> void:
 	var hand := angler.rod_hand()
 	var bend := (hand + tip) / 2.0 + Vector2(-2, -6 + pull * 6.0 + haul)
 	_line.draw_polyline(_curve(hand, bend, tip), ROD, 2.0)
+	Angler.draw_reel(_line, hand, fight.index if fight else 0)
 	_draw_flights()
 	if not _flights.is_empty():
 		var pose := _flight_pose(_flights.back())
@@ -986,6 +1017,8 @@ func _show_guide() -> void:
 			tr("[center]Type the [color=#%s]glowing letter[/color] to reel. Keep going, word by word.[/center]")
 			% C_GOLD.to_html(false)
 		)
+		UiBits.type_in(_tip_text)
+		UiBits.fade_in(_tip)
 
 
 func _now() -> int:
@@ -1156,7 +1189,7 @@ func _on_snap(left: int) -> void:
 	)
 	Sfx.play("snap")
 	angler.recoil()
-	_float_text(tr("Snap! %d spare%s left") % [left, "" if left == 1 else "s"], Palette.PINK)
+	UiBits.float_text(_ui, _theme, bob, tr("Snap! %d spare%s left") % [left, "" if left == 1 else "s"], Palette.PINK)
 	_paint_passage()
 
 
@@ -1207,7 +1240,7 @@ func _float_fish(fish: Dictionary) -> void:
 	_flash_box(col)
 	if rarity != "common":
 		Sfx.play(rarity, 0.25)
-	_float_text("%s, %s" % [fish["name"], Fmt.lb(float(fish["lb"]))], C_GOLD, fish["name"])
+	UiBits.float_text(_ui, _theme, bob, "%s, %s" % [fish["name"], Fmt.lb(float(fish["lb"]))], C_GOLD, fish["name"])
 
 
 ## A fish up out of the water at the bobber, high over and down into the bucket, hanging nose up from the hook
@@ -1310,26 +1343,6 @@ func _flash_box(col: Color) -> void:
 	_passage_box.flash(col)
 
 
-func _float_text(text: String, color: Color, fish_name := "") -> void:
-	var l := HBoxContainer.new()
-	l.add_theme_constant_override("separation", 2)
-	if fish_name != "":
-		l.add_child(UiBits.fish_icon(fish_name))
-	l.add_child(UiBits.label(text, 10, color))
-	# It rises slowly: in a Node2D holder, so it glides (a control's own position steps in whole pixels).
-	var holder := Node2D.new()
-	_ui.add_child(holder)
-	holder.add_child(l)
-	# (A theme passes down through controls only: past the Node2D it needs its own.)
-	l.theme = _theme
-	l.reset_size()
-	l.position = Vector2(clampf(bob.x - l.size.x / 2.0, 2, 318 - l.size.x), bob.y - 22)
-	var tw := holder.create_tween()
-	tw.tween_property(holder, "position:y", -14.0, 1.6)
-	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.6).set_delay(0.6)
-	tw.tween_callback(holder.queue_free)
-
-
 # --- painting the trip --------------------------------------------------------------------------------
 
 
@@ -1344,7 +1357,7 @@ func _use_skill(i: int) -> void:
 		return
 	if fight.use_skill(list[i], _now()):
 		Sfx.play("skill")
-		_float_text(str(list[i]["icon"]), Palette.GOOD)
+		UiBits.float_text(_ui, _theme, bob, str(list[i]["icon"]), Palette.GOOD)
 		_paint_passage()
 		_paint_tension()
 	else:
@@ -1415,17 +1428,20 @@ func _build_ui() -> void:
 	Screen.attach(layer)
 
 	_go_fish = Button.new()
-	_go_fish.text = "Go fishing"
+	# (Owner, 2026-12-08: it chooses where to fish, so it says so, and only once there's a second spot to go to.)
+	_go_fish.text = tr("Choose location")
 	_go_fish.visible = false
 	_go_fish.focus_mode = Control.FOCUS_NONE
 	_go_fish.pressed.connect(open_map)
 	_ui.add_child(_go_fish)
 	_go_fish.size = _go_fish.get_combined_minimum_size()
-	_go_fish.position = Vector2(316 - _go_fish.size.x, 164)
+	# The bottom row (the Earshell, the hint, Choose location) on one line: buttons 4 px off the bottom, the hint
+	# centered on them.
+	_go_fish.position = Vector2(316 - _go_fish.size.x, BOTTOM_ROW - _go_fish.size.y)
 
 	_hint = UiBits.label(tr("Pick a shimmer on the water to cast there."), 10, Palette.INK)
-	_hint.position = Vector2(0, 166)
-	_hint.size = Vector2(320, 10)
+	_hint.size = Vector2(320, _hint.get_combined_minimum_size().y)
+	_hint.position = Vector2(0, BOTTOM_ROW - (_go_fish.size.y + _hint.size.y) / 2.0)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_ui.add_child(_hint)
 

@@ -1,7 +1,7 @@
 class_name TripBrief
 extends PanelContainer
 ## Odile's note before a trip's first cast at a spot (trip_live.ex briefing): her face in the line's mood, its
-## emote popping in, her words and "Press any key to start", under the passage box. The main scene ends it.
+## emote popping in, her words and "Press Space to start", under the passage box. The main scene ends it.
 
 var _face: OdileFace
 var _emote: Label
@@ -49,12 +49,13 @@ func show_lines(lines: Array, at: Vector2) -> void:
 		# (The emoji stays with the face, not in the words.)
 		said.append(Odile.markup(RegEx.create_from_string("^\\{[^}]*\\}\\s*").sub(l, "")))
 	_text.text = (
-		tr("[color=#%s]Odile[/color]  %s  [i][color=#%s]Press any key to start[/color][/i]")
+		tr("[color=#%s]Odile[/color]  %s  [i][color=#%s]Press Space to start[/color][/i]")
 		% [Palette.GOLD.to_html(false), " ".join(said), Palette.FRAME_DIM.to_html(false)]
 	)
 	Announce.say(
-		tr("Odile: %s Press any key to start.") % " ".join(lines.map(func(l: String) -> String: return Odile.plain(l)))
+		tr("Odile: %s Press Space to start.") % " ".join(lines.map(func(l: String) -> String: return Odile.plain(l)))
 	)
+	UiBits.type_in(_text)
 	position = at
 	modulate.a = 0.0
 	size = Vector2.ZERO

@@ -81,6 +81,9 @@ var carrying := false
 ## the lap, the prototype's no-rod and lap-arm) to 1; and how far below its fishing angle it's held, in degrees.
 var rod_reach := 1.0
 var rod_drop := 0.0
+## The practice cast drives the toss arm's swing itself (home.gd), so the hand stays on the rod it draws.
+var toss_driven := false
+var toss_turn := 0.0
 ## Reacting to a line of Odile's (react()): eyes, a mark over the hood, and nudges, as the prototype's REACTIONS.
 var rx_eyes := ""
 var rx_mark := ""
@@ -482,12 +485,17 @@ func sit() -> Tween:
 	return sw
 
 
-## The cast: lean back, then swing forward as the line goes out.
+## The cast: lean back with the rod swung back over the shoulder, then forward, the rod whipping out past level as
+## the line goes, and settling (owner, 2026-12-08: a natural cast, back then forward).
 func cast() -> void:
 	var tw := create_tween()
 	tw.tween_method(_lean, 0.0, -6.0, 0.25).set_ease(Tween.EASE_OUT)
 	tw.tween_method(_lean, -6.0, 5.0, 0.15).set_ease(Tween.EASE_IN)
 	tw.tween_method(_lean, 5.0, 0.0, 0.3).set_ease(Tween.EASE_OUT)
+	var swing := create_tween()
+	swing.tween_property(self, "rod_drop", -55.0, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	swing.tween_property(self, "rod_drop", 14.0, 0.15).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	swing.tween_property(self, "rod_drop", 0.0, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 
 
 func _lean(deg: float) -> void:
@@ -565,6 +573,16 @@ func _head_to(steps: Array) -> void:
 		_head_tween.tween_property(head, "rotation_degrees", s[0], s[1]).set_ease(Tween.EASE_IN_OUT).set_trans(
 			Tween.TRANS_SINE
 		)
+
+
+## The reel just up the rod from the hand, and the other hand on its crank (owner, 2026-12-08: the reeling hand
+## moves): it turns a quarter with each letter typed (`turns`), so reeling in shows. Drawn on `canvas`.
+static func draw_reel(canvas: CanvasItem, hand: Vector2, turns: int) -> void:
+	var at := hand + Vector2(4, -3)
+	canvas.draw_rect(Rect2(at - Vector2(1, 1), Vector2(3, 3)), Palette.STONE)
+	var a := turns * PI / 2.0 + PI / 4.0
+	var knob := at + Vector2(0.5, 0.5) + Vector2(cos(a), sin(a)) * 2.5
+	canvas.draw_rect(Rect2(knob - Vector2(1, 1), Vector2(2, 2)), Palette.DIM)
 
 
 ## Where the rod starts and ends, in scene coordinates (seated only).
@@ -826,7 +844,9 @@ func _draw_arms(off: Vector2) -> void:
 	if arm == "clasped" and _moves.has("rub") and int(_t / 0.15) % 2 == 1:
 		shift.x = 0.5
 	var turn := 0.0
-	if arm == "toss":
+	if arm == "toss" and toss_driven:
+		turn = toss_turn
+	elif arm == "toss":
 		# Swung back and through from the shoulder (style.css idle-toss: 25deg, -10deg at 40%, then rest).
 		var k := minf(1.0, float(_moves["toss"][0]) / 0.9)
 		turn = deg_to_rad(lerpf(25.0, -10.0, k / 0.4) if k < 0.4 else lerpf(-10.0, 0.0, (k - 0.4) / 0.6))
