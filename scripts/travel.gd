@@ -100,6 +100,9 @@ func _process(delta: float) -> void:
 			_light.queue_redraw()
 			var l := (t - _land_at) / _quick
 			if l >= 0.0:
+				# The music as the angler steps off onto the pier (as the opening's).
+				if l >= 3.94 and main.heard_hello():
+					Music.begin()
 				var g := minf(l / Opening.LANDING, 1.0)
 				disembark(main, g, l > 3.94 and l < 5.45)
 

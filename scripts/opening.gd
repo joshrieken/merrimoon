@@ -493,6 +493,14 @@ func _on_launch() -> void:
 			Sfx.play("hatch")
 	)
 	_cue(at.call(3.25), func() -> void: Sfx.play("ramp"))
+	# The music as the angler steps off onto the pier (owner, 2026-12-08: a bit sooner than standing ready); on a
+	# first visit it waits for Odile's hello.
+	_cue(
+		at.call(3.94),
+		func() -> void:
+			if main.heard_hello():
+				Music.begin()
+	)
 	_cue(at.call(5.5), func() -> void: Sfx.play("ramp"))
 	_cue(at.call(5.75), func() -> void: Sfx.play("bucketDown"))
 	_cue(at.call(6.15), func() -> void: Sfx.play("hatch"))
