@@ -46,6 +46,10 @@ var trail := Node2D.new()
 var _ship := Node2D.new()
 var _beam: Sprite2D
 var _hatch: Sprite2D
+var _door_l: Sprite2D
+var _door_r: Sprite2D
+## How far each half slides to clear the doorway.
+const DOOR_SLIDE := 11.0
 var _ramp := Node2D.new()
 var _flight := {}
 var _t := 0.0
@@ -68,6 +72,10 @@ func _init() -> void:
 		halo.modulate = Color(Palette.HALO, 0.22)
 	_layer("body", _ship, -MID)
 	_hatch = _layer("hatch", _ship, -MID)
+	# The door in two halves that part from the middle and slide out along the hull, like a bus's (owner,
+	# 2026-12-08), and close the same way; the lit inside shows between them.
+	_door_l = _layer("door_l", _ship, -MID)
+	_door_r = _layer("door_r", _ship, -MID)
 	_ramp.position = RAMP_PIVOT - MID
 	_ship.add_child(_ramp)
 	_layer("ramp", _ramp, -RAMP_PIVOT)
@@ -147,7 +155,11 @@ func _pose() -> void:
 	var doors: Array = _flight["doors"]
 	var k := func(i: int) -> float: return clampf(_t / (float(doors[i][1]) * _door_k), 0.0, 1.0)
 	_beam.modulate.a = Keyframes.value(doors[0][0], "opacity", k.call(0))
-	_hatch.modulate.a = Keyframes.value(doors[1][0], "opacity", k.call(1))
+	# (The prototype faded the hatch in and out: that fade now is how far open the doors are.)
+	var open := clampf(Keyframes.value(doors[1][0], "opacity", k.call(1)), 0.0, 1.0)
+	_hatch.modulate.a = 1.0 if open > 0.0 else 0.0
+	_door_l.position = -MID + Vector2(-DOOR_SLIDE * open, 0)
+	_door_r.position = -MID + Vector2(DOOR_SLIDE * open, 0)
 	_ramp.scale.x = maxf(0.001, Keyframes.value(doors[2][0], "sx", k.call(2)))
 	if modulate.a > 0.0:
 		_speck()
