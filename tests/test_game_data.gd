@@ -3,7 +3,8 @@ extends GutTest
 
 
 func test_fish_have_value_weight_icon_and_rarity() -> void:
-	assert_eq(GameData.fish.size(), 13)
+	# 13 from the prototype, and 6 that only come out in some weather or at some time (owner, 2026-12-08).
+	assert_eq(GameData.fish.size(), 19)
 	var minnow: Dictionary = GameData.fish["Minnow"]
 	assert_eq(int(minnow["value"]), 10)
 	assert_eq(minnow["rarity"], "common")

@@ -182,12 +182,22 @@ static func trip_params(spot: Dictionary, ups: Dictionary, pace: float) -> Dicti
 	for u: Dictionary in GameData.upgrades:
 		if u["kind"] == "skill" and lvl.call(u["id"]) > 0:
 			skills.append({"id": u["id"], "icon": u["icon"], "name": u["name"], "cooldown": u["cooldown"]})
+	# The weather on the water (owner, 2026-12-08): a storm's gale gusts against the line where the spot has no
+	# hazard of its own; snow makes a slip cost more; fog hides the words ahead (the Floodlight sees through it).
+	var weather := str(now.get("weather", ""))
+	if weather == "storm" and hit == null:
+		var gale: Dictionary = GameData.constants["hazards"]["gale"]
+		hit = gale.duplicate()
+		hit["damage"] = snappedf(float(gale["damage"]) * soften, 0.01)
+	var cold := 1.3 if weather == "snow" else 1.0
 	return {
+		"mist": weather == "fog" and lvl.call("light") == 0,
+		"weather": weather,
 		"drag": snappedf(maxf(0.15, drag(spot, pace) * (1.0 - lvl.call("reel") * 0.1)), 0.001),
 		"snap": spot["snap"],
 		"streak": spot["streak"],
 		"counters": int(spot["id"]) != 0,
-		"typo": snappedf(maxf(5, 20 - lvl.call("line") * 2) * float(spot["risk"]), 0.01),
+		"typo": snappedf(maxf(5, 20 - lvl.call("line") * 2) * float(spot["risk"]) * cold, 0.01),
 		"hazard": spot["hazard"],
 		"hazard_hit": hit,
 		"run_chance": maxf(0.001, 0.01 - lvl.call("stab") * 0.0015),
@@ -359,6 +369,19 @@ static func score_trip(spot: Dictionary, report: Dictionary, landed: Array) -> D
 # second, Line 2). The near layer's second is the short cast; the first is a whole passage, so the story moves.)
 
 const PATCH_NAMES := ["By the pier", "Out in the open", "The far water"]
+## The weather and time of day now (main keeps it: {weather, time}; empty in tests, so nothing depends on them):
+## some fish only come out in theirs (fish.json `when`, a spot's `extra`), and the weather changes a trip
+## (trip_params).
+static var now := {}
+
+
+## Whether a fish's `when` ({weather: [...]} or {time: [...]}) holds now.
+static func in_season(when: Dictionary) -> bool:
+	if when.has("weather") and not str(now.get("weather", "")) in when["weather"]:
+		return false
+	if when.has("time") and not str(now.get("time", "")) in when["time"]:
+		return false
+	return not now.is_empty()
 
 
 ## A spot's patches, near to far: [{id, n, name, short, pool, trophy, needs}], up to three, the spot's fish
@@ -401,10 +424,18 @@ static func patches(spot: Dictionary) -> Array:
 				}
 			)
 		)
+	# The spot's fish that only come out in some weather or at some time (spot `extra`: {name: {weight, layer}}),
+	# in their layer's shimmers while it holds.
+	var extra: Dictionary = spot.get("extra", {})
+	for name: String in extra:
+		if in_season(GameData.fish[name].get("when", {})):
+			var e: Dictionary = extra[name]
+			var pool_of: Dictionary = out[clampi(int(e["layer"]), 0, k - 1)]["pool"]
+			pool_of[name] = float(e["weight"])
 	# Each layer's second shimmer: the same fish, the next level of the same gear (the near one a Reel, a short
 	# cast).
 	for i in k:
-		var second: Dictionary = out[i].duplicate()
+		var second: Dictionary = out[i].duplicate(true)
 		second["id"] = "p%d_b" % i
 		second["n"] = k + i
 		second["short"] = i == 0

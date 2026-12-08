@@ -17,6 +17,20 @@
     "rarity": "uncommon",
     "value": 120
   },
+  "Dawnfry": {
+    "icon": "🐟",
+    "lb": [
+      0.2,
+      1.5
+    ],
+    "rarity": "common",
+    "value": 45,
+    "when": {
+      "time": [
+        "morning"
+      ]
+    }
+  },
   "Eel": {
     "icon": "🐍",
     "lb": [
@@ -25,6 +39,48 @@
     ],
     "rarity": "rare",
     "value": 500
+  },
+  "Ember Perch": {
+    "icon": "🐡",
+    "lb": [
+      1.0,
+      5.0
+    ],
+    "rarity": "rare",
+    "value": 300,
+    "when": {
+      "time": [
+        "evening"
+      ]
+    }
+  },
+  "Fogsnout": {
+    "icon": "🐊",
+    "lb": [
+      1.0,
+      6.0
+    ],
+    "rarity": "uncommon",
+    "value": 150,
+    "when": {
+      "weather": [
+        "fog"
+      ]
+    }
+  },
+  "Frostling": {
+    "icon": "🐟",
+    "lb": [
+      0.4,
+      2.5
+    ],
+    "rarity": "uncommon",
+    "value": 110,
+    "when": {
+      "weather": [
+        "snow"
+      ]
+    }
   },
   "Koi": {
     "icon": "🎏",
@@ -53,6 +109,20 @@
     "rarity": "common",
     "value": 10
   },
+  "Moonfin": {
+    "icon": "🐠",
+    "lb": [
+      0.8,
+      4.0
+    ],
+    "rarity": "rare",
+    "value": 260,
+    "when": {
+      "time": [
+        "night"
+      ]
+    }
+  },
   "Pike": {
     "icon": "🐊",
     "lb": [
@@ -61,6 +131,21 @@
     ],
     "rarity": "rare",
     "value": 450
+  },
+  "Rainbell": {
+    "icon": "🐟",
+    "lb": [
+      0.5,
+      3.0
+    ],
+    "rarity": "uncommon",
+    "value": 90,
+    "when": {
+      "weather": [
+        "rain",
+        "storm"
+      ]
+    }
   },
   "Salmon": {
     "icon": "🐠",
@@ -84,7 +169,7 @@
     "icon": "🦈",
     "lb": [
       100.0,
-      1.5e3
+      1500.0
     ],
     "rarity": "legendary",
     "value": 3500

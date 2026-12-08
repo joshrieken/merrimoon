@@ -9,6 +9,8 @@ signal skill_used(i: int)
 
 const C_REST := Palette.FRAME
 const C_DONE := Palette.FRAME_DIM
+## How many letters ahead fog lets you see.
+const MIST_REACH := 14
 
 ## The fight it shows, and the trip clock (ms) the skills' rests are measured on.
 ## The line's meter, and the least it shrinks to when the row is full.
@@ -120,7 +122,16 @@ func paint_text(slip: bool) -> void:
 			end += words[w].length() + 1
 		fight_from = start
 		fight_to = end - 1
-	var out := UiBits.typed_markup(text, fight.index, slip, C_DONE, C_REST, fight_from, fight_to)
+	# Fog on the water hides the words more than a little way ahead (the Floodlight sees through it): what's past
+	# MIST_REACH letters shows only as a faint trace.
+	var cut := text.length()
+	if fight.params.get("mist", false):
+		cut = mini(text.length(), fight.index + MIST_REACH)
+	var out := UiBits.typed_markup(
+		text.substr(0, cut), fight.index, slip, C_DONE, C_REST, fight_from, mini(fight_to, cut - 1)
+	)
+	if cut < text.length():
+		out += "[color=#%s]%s[/color]" % [Color(C_REST, 0.12).to_html(true), text.substr(cut)]
 	_text.text = out
 	modulate = Palette.PASSAGE_TINT if fight.locked() else Color.WHITE
 

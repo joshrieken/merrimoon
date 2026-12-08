@@ -635,6 +635,9 @@ func _process(delta: float) -> void:
 	# Under cloud (rain, a storm, fog, snow) the stars, the galaxy and the moon or sun fade, and their light on the
 	# water with them.
 	var overcast := Weather.overcast()
+	# The conditions some fish and a trip's weather go by (Rules.now): the weather once it's mostly in, the time.
+	var wk := Weather.kind if Weather.amount(Weather.kind) >= 0.5 else "clear"
+	Rules.now = {"weather": wk, "time": "night" if DayNight.k < 0.5 else DayNight.light}
 	# The drifting clouds gray as the weather worsens and fade into fog.
 	_clouds.modulate = Color(1, 1, 1, 1.0 - 0.6 * Weather.amount("fog")).lerp(
 		Color(0.6, 0.6, 0.68, 1.0), overcast * 0.8

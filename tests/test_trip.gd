@@ -273,3 +273,29 @@ func test_shuttle_looks_open_at_the_start_with_levels_or_bought() -> void:
 	assert_eq(int(save["gold"]), 100)
 	assert_true(Rules.shuttle_open(save, look.call("heron")))
 	assert_eq(Purse.buy_shuttle(save, "heron"), "owned")
+
+
+func test_some_fish_come_out_only_in_their_weather_or_time() -> void:
+	var lake := GameData.spot(0)
+	Rules.now = {}
+	assert_false("Rainbell" in Rules.patches(lake)[0]["pool"], "nothing seasonal with no conditions")
+	Rules.now = {"weather": "rain", "time": "noon"}
+	assert_true("Rainbell" in Rules.patches(lake)[0]["pool"])
+	assert_false("Moonfin" in Rules.patches(lake)[1]["pool"])
+	Rules.now = {"weather": "clear", "time": "night"}
+	assert_true("Moonfin" in Rules.patches(lake)[1]["pool"])
+	assert_false("Rainbell" in Rules.patches(lake)[0]["pool"])
+	Rules.now = {}
+
+
+func test_the_weather_changes_a_trip() -> void:
+	var spot := GameData.spot(0)
+	Rules.now = {"weather": "fog", "time": "noon"}
+	assert_true(Rules.trip_params(spot, {}, 40)["mist"])
+	assert_false(Rules.trip_params(spot, {"light": 1}, 40)["mist"], "the Floodlight sees through it")
+	Rules.now = {"weather": "storm", "time": "noon"}
+	assert_eq(Rules.trip_params(spot, {}, 40)["hazard_hit"]["icon"], GameData.constants["hazards"]["gale"]["icon"])
+	var calm: float = Rules.trip_params(spot, {}, 40)["typo"]
+	Rules.now = {"weather": "snow", "time": "noon"}
+	assert_gt(float(Rules.trip_params(spot, {}, 40)["typo"]), calm - 0.001)
+	Rules.now = {}

@@ -229,8 +229,12 @@ It's done when the owner plays it and it feels at least as good as the web game'
 - **Kinds**: rain, fog, a storm, snow (and clear).
 - **When**: random now and then: clear most of the time; at launch and every 20-40 minutes a chance of each,
   waiting for a calm moment (home or the map, no call), easing in and out over 8 s (`Weather`).
-- **Gameplay**: none for now (looks and sounds only). Later some things may only be found in certain weather
-  and/or at certain times of day.
+- **Gameplay** (2026-12-08, the owner took the recommendation): some fish only come out in their weather or at
+  their time (fish.json `when`, a spot's `extra`: at Stillglass Lake Dawnfry in the morning, Rainbell in rain or a
+  storm, Moonfin at night; at the Reedbed Frostling in snow, Fogsnout in fog, Ember Perch in the evening). The
+  weather changes a trip (`Rules.trip_params`): fog hides the passage past 14 letters ahead (the Floodlight sees
+  through it), a storm's gale gusts against the line where the spot has no hazard of its own, snow makes a slip
+  cost 30% more. Rain and clear leave the typing as it is.
 
 ## Still open
 

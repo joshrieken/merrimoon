@@ -35,7 +35,21 @@
     "streak": false,
     "stretch": 0.7,
     "trophy": null,
-    "xp": 1.0
+    "xp": 1.0,
+    "extra": {
+      "Dawnfry": {
+        "weight": 30,
+        "layer": 0
+      },
+      "Rainbell": {
+        "weight": 30,
+        "layer": 0
+      },
+      "Moonfin": {
+        "weight": 20,
+        "layer": 1
+      }
+    }
   },
   {
     "bites": 2,
@@ -73,7 +87,21 @@
     "streak": false,
     "stretch": 0.78,
     "trophy": null,
-    "xp": 1.2
+    "xp": 1.2,
+    "extra": {
+      "Frostling": {
+        "weight": 30,
+        "layer": 0
+      },
+      "Fogsnout": {
+        "weight": 25,
+        "layer": 1
+      },
+      "Ember Perch": {
+        "weight": 20,
+        "layer": 2
+      }
+    }
   },
   {
     "bites": null,
