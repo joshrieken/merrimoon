@@ -187,7 +187,10 @@ func key_label(action: String) -> String:
 	# (Headless has no keyboard layout: the position's own code, as on a US keyboard.)
 	var code := int(keys[action])
 	if DisplayServer.get_name() != "headless":
-		code = int(DisplayServer.keyboard_get_keycode_from_physical(keys[action] as Key))
+		# (Keys off the layout, media keys or Scroll Lock, map to nothing: their own code then.)
+		var mapped := int(DisplayServer.keyboard_get_keycode_from_physical(keys[action] as Key))
+		if mapped != 0:
+			code = mapped
 	# A key that types a mark shows the mark ("[", not "BracketLeft").
 	if code > 32 and code < 127:
 		return String.chr(code)

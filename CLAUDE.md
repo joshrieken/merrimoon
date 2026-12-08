@@ -18,7 +18,7 @@ Rules for this repo:
   keeps a pretend phone keyboard up (it comes up by itself while typing); `tools/shapes.sh [out] [keys]` shoots every
   screen at every device into contact sheets (`<out>/sheets`, a few minutes, quiet windows). Test only what a
   change can break: name the devices that show the risk (`desktop` is the shortest, `iphone` portrait) and
-  `PARTS=shapes` or `PARTS=playthrough` for one half; the whole sweep after a layout-wide change. Pixel art
+  `PARTS=shapes` or `PARTS=playthrough` for one half; `STRESS=1` fills everything a player can grow or change to its extreme (huge money, level 40, 3-digit pace, every fish x 999, long key names) for any change to text or numbers; the whole sweep after a layout-wide change. Pixel art
   only, on a 16 px grid (8 px for UI; PROCESS.md "The pixel grid"), the palette and moon energy in STORY.md. Text is VT323 throughout (`UiTheme.font()`, ligatures off; the owner picked it over
   Pixelify Sans, unreadable at 320x180), at 10 or 11. Fonts are in `fonts/` (OFL, licenses beside them).
 - **How it's built** (PORT.md "how the game is built", 2026-12-07): one scene per screen, the `Palette` names

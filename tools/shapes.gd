@@ -2,7 +2,9 @@ extends SceneTree
 ## The screens that aren't on a trip, one frame each, for tools/shapes.sh: the lake, the shop, the bag, the
 ## log, the map, the menu and its Accessibility page, Odile's call, the Earshell, a busy trip report and the
 ## shuttle on its way to another spot. OUT=/dir/ is where the frames go; on its own save.
-## SPEED=4 runs it four times faster (tools/shapes.sh does). Run by tools/shapes.sh (with MERRIMOON_DEVICE and
+## SPEED=4 runs it four times faster (tools/shapes.sh does). STRESS=1 fills everything a player can grow or change
+## to its extreme (millions of coins, level 40, 3-digit pace, every fish x 999, long key names, a long log), to
+## catch text that overflows or pushes things about. Run by tools/shapes.sh (with MERRIMOON_DEVICE and
 ## a --resolution), or by hand with the quiet flags.
 @warning_ignore_start("untyped_declaration", "inferred_declaration", "unsafe_method_access", "unsafe_property_access")
 
@@ -57,6 +59,45 @@ func _initialize() -> void:
 		{"at": 1765100000, "spot": 0, "wpm": 58, "accuracy": 97, "fish": 2, "best": "Sardine", "cleared": true},
 		{"at": 1765090000, "spot": 0, "wpm": 51, "accuracy": 92, "fish": 0, "best": "", "cleared": false}
 	]
+	var stress := OS.get_environment("STRESS") == "1"
+	if stress:
+		d["gold"] = 9999999
+		d["money_earned"] = 99999999
+		d["level"] = 40
+		d["xp"] = 9999999
+		d["trips"] = 9999
+		d["fish_caught"] = 99999
+		d["best_wpm"] = 248
+		d["pace"] = {"key": {"wpm": 231, "tuned": 199, "best": 248, "samples": []}}
+		var game_data = root.get_node("GameData")
+		d["collection"] = game_data.fish.keys()
+		d["inventory"] = {}
+		for f: String in game_data.fish:
+			d["inventory"][f] = 999
+		d["log"] = []
+		for i in 40:
+			d["log"].append(
+				{
+					"at": 1765100000 - i * 3600,
+					"spot": 0,
+					"wpm": 248,
+					"accuracy": 100,
+					"fish": 99,
+					"best": "Stillfin",
+					"cleared": true
+				}
+			)
+		var settings = root.get_node("Settings")
+		var long_keys := [
+			KEY_KP_MULTIPLY, KEY_MEDIAPLAY, KEY_LAUNCHMAIL, KEY_VOLUMEDOWN, KEY_KP_SUBTRACT, KEY_SCROLLLOCK, KEY_PAUSE
+		]
+		var i := 0
+		for action: String in settings.KEYS:
+			var e := InputEventKey.new()
+			e.physical_keycode = long_keys[i % long_keys.size()]
+			e.keycode = e.physical_keycode
+			settings.set_key(action, e)
+			i += 1
 	var main = load("res://scenes/main.tscn").instantiate()
 	main.set("pause_on_blur", false)
 	root.add_child(main)
@@ -97,17 +138,22 @@ func _initialize() -> void:
 	var score := {
 		"cleared": true,
 		"haul": ["Sardine", "Sardine", "Bass"],
-		"wpm": 41,
-		"accuracy": 96,
-		"lines": [["Fish", 17], ["Form", 40], ["Passage cleared", 30]],
-		"xp": 87,
+		"wpm": 248 if stress else 41,
+		"accuracy": 100 if stress else 96,
+		"lines":
+		(
+			[["Fish", 9999], ["Form", 4000], ["Passage cleared", 3000]]
+			if stress
+			else [["Fish", 17], ["Form", 40], ["Passage cleared", 30]]
+		),
+		"xp": 16999 if stress else 87,
 		"goals":
 		[
 			{"text": "Land a fish", "met": true, "new": true},
 			{"text": "Clear it at 90% accuracy or better", "met": true, "new": true},
 			{"text": "Clear it at your pace", "met": false, "new": false}
 		],
-		"pace": {"before": 38, "after": 41},
+		"pace": {"before": 199, "after": 231} if stress else {"before": 38, "after": 41},
 		"opened": "The Reedbed",
 		"demo_end": false,
 		"odile": ["Your first one's on the bucket! I've written it in your Log as Gerald. Hope that's all right."],
