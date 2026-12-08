@@ -33,7 +33,7 @@ var pointer_size := "medium"
 const CRTS := ["off", "soft", "strong"]
 var crt := "soft"
 ## Day or night (docs/PORT.md; owner, 2026-12-08): "auto" follows the local clock (DayNight), or one chosen.
-const TIMES := ["auto", "day", "night"]
+const TIMES := ["auto", "morning", "day", "evening", "night"]
 var time_of_day := "auto"
 ## Motion: "auto" follows the device's reduce-motion setting, "full" or "reduced" choose (the prototype's
 ## prefers-reduced-motion). Reduced keeps fades but drops big movement: the opening and the shuttle trips, the

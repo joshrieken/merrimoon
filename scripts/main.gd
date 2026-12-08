@@ -517,8 +517,8 @@ func _draw_clouds() -> void:
 ## fading into them so no line shows.
 func _draw_sky() -> void:
 	var r := Screen.rect()
-	var sky_c: Color = _sky_colors[0].lerp(_sky_colors[1], DayNight.k)
-	var water_c: Color = _water_colors[0].lerp(_water_colors[1], DayNight.k)
+	var sky_c: Color = _sky_colors[0].lerp(DayNight.graded(_sky_colors[1]), DayNight.k)
+	var water_c: Color = _water_colors[0].lerp(DayNight.graded(_water_colors[1]), DayNight.k)
 	var x0 := r.position.x
 	var x1 := r.end.x
 	if r.position.y < 0.0:
@@ -633,6 +633,9 @@ func _process(delta: float) -> void:
 	)
 	for n: String in ["stars", "galaxy", "moon", "star_glints", "glitter"]:
 		_layer[n].self_modulate.a = 1.0 - 0.85 * overcast
+	# The sun lower in the morning and evening (DayNight.sun), the clouds' silver lining following it.
+	_layer["moon"].offset.y = roundf(DayNight.sun * DayNight.k)
+	(_clouds.material as ShaderMaterial).set_shader_parameter("moon", Vector2(248.5, 38.5 + _layer["moon"].offset.y))
 	if Settings.motion_ok():
 		_layer["shimmer"].modulate.a = 0.7 + 0.3 * sin(_t * 2.1)
 		_layer["ark"].position.y = sin(_t * 0.5) * 1.0

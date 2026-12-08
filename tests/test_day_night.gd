@@ -26,3 +26,22 @@ func test_the_setting_chooses() -> void:
 	Settings.time_of_day = "night"
 	assert_false(DayNight.wants_day())
 	Settings.time_of_day = was
+
+
+func test_the_day_has_a_morning_noon_and_evening() -> void:
+	# Late March: day from about 6:45 to 18:45; morning its first 2.5 hours, evening its last.
+	assert_eq(DayNight.phase(at(3, 20, 7)), "morning")
+	assert_eq(DayNight.phase(at(3, 20, 12)), "noon")
+	assert_eq(DayNight.phase(at(3, 20, 17)), "evening")
+	assert_eq(DayNight.phase(at(3, 20, 23)), "night")
+
+
+func test_the_setting_picks_the_light() -> void:
+	var was: String = Settings.time_of_day
+	for t: String in ["morning", "evening"]:
+		Settings.time_of_day = t
+		assert_true(DayNight.wants_day())
+		assert_eq(DayNight.wants_light(), t)
+	Settings.time_of_day = "day"
+	assert_eq(DayNight.wants_light(), "noon")
+	Settings.time_of_day = was

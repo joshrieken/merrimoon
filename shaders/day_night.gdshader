@@ -9,6 +9,9 @@ uniform float day = 0.0;
 uniform sampler2D day_tex : filter_nearest, repeat_disable;
 // The layer repeats sideways (the stars) rather than holding its edge.
 uniform bool wrap = false;
+// The day's light (DayNight.LIGHTS): the day art's colors times `grade`, plus `grade_add`.
+uniform vec3 grade = vec3(1.0);
+uniform vec3 grade_add = vec3(0.0);
 uniform bool twinkle = false;
 varying vec2 world;
 // The node's modulate (in fragment(), COLOR already holds the texture's pixel times it).
@@ -29,6 +32,7 @@ void fragment() {
 		float low = clamp((px.y + 20.0) / 200.0, 0.0, 1.0);
 		if (day >= 1.0 || day > b * 0.5 + (1.0 - low) * 0.5) {
 			c = texture(day_tex, wrap ? fract(UV) : UV);
+			c.rgb = clamp(c.rgb * grade + grade_add, 0.0, 1.0);
 		}
 	}
 	if (twinkle) {

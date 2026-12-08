@@ -11,6 +11,9 @@ uniform vec2 moon = vec2(248.5, 38.5);
 uniform float moon_r = 17.5;
 uniform vec4 rim : source_color = vec4(0.502, 0.478, 0.769, 1.0);
 uniform vec4 rim_day : source_color = vec4(1.0, 0.863, 0.478, 1.0);
+// The day's light (DayNight.LIGHTS), as shaders/day_night.gdshader.
+uniform vec3 grade = vec3(1.0);
+uniform vec3 grade_add = vec3(0.0);
 varying vec2 world;
 // The node's modulate (in fragment(), COLOR already holds the texture's pixel times it).
 varying vec4 tint;
@@ -28,6 +31,9 @@ void fragment() {
 	bool lit_day = day >= 1.0 || (day > 0.0 && day > b * 0.5 + 0.45);
 	vec4 c = lit_day ? texture(day_tex, UV) : texture(TEXTURE, UV);
 	bool ring = c.a > 0.0 && (lit_day ? abs(c.r * 255.0 - 250.0) < 0.5 : abs(c.b * 255.0 - 70.0) < 0.5);
+	if (lit_day) {
+		c.rgb = clamp(c.rgb * grade + grade_add, 0.0, 1.0);
+	}
 	if (distance(px + 0.5, moon) < moon_r + 0.5) {
 		if (ring) {
 			c = vec4(lit_day ? rim_day.rgb : rim.rgb, 0.9);

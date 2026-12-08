@@ -556,7 +556,14 @@ func _label_full() -> void:
 	_full.text = tr("Fullscreen      %s") % (tr("On") if Settings.fullscreen else tr("Off"))
 	_crt.text = tr("CRT filter      %s") % {"off": tr("Off"), "soft": tr("Soft"), "strong": tr("Strong")}[Settings.crt]
 	_time.text = (
-		tr("Time of day     %s") % {"auto": tr("Auto"), "day": tr("Day"), "night": tr("Night")}[Settings.time_of_day]
+		tr("Time of day     %s")
+		% {
+			"auto": tr("Auto"),
+			"morning": tr("Morning"),
+			"day": tr("Day"),
+			"evening": tr("Evening"),
+			"night": tr("Night")
+		}[Settings.time_of_day]
 	)
 	# Dimmed while the opening comes down from space (DayNight.locked), like Next song with the music off.
 	_time.disabled = DayNight.locked
