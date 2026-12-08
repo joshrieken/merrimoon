@@ -68,5 +68,19 @@ Rules for this repo:
   prototype), with each song's trip layers as stems a trip brings in (`set_mood`, `set_rush`). `Ambience` loops the night around the lake (`audio/ambience/`, calm or open by spot, under half under a song, its own slider). `Ink.through(change)` is the one fade between screens (pages, the map, the dock; PORT.md "Screen changes"). `Announce.say()` tells a screen reader what just happened (a polite live region, the prototype's announce). `Sfx` plays `audio/sfx/*.ogg` (recorded from the
   prototype's synth as placeholders). `Trip` does the bookkeeping, `Fight` the typing, `Rules` the numbers, `Save` the file.
 - Untyped declarations are errors (`project.godot` [debug]), loop variables included. Tool scripts run with `-s` must not name game classes in types (`var t: Node`, not `Tuning`): that compiles them before the autoloads exist. Throwaway film scripts can start with `@warning_ignore_start("untyped_declaration", "inferred_declaration")`.
+- **Crisp art** (owner, 2026-12-07: "none of the art blurry or otherwise off"): draw art at the size it's shown and
+  show it pixel for pixel; never a linear filter, never 2x art at scale 0.5, never a static sprite at a fractional
+  scale (a thing that shrinks in flight may, with nearest filtering). Nothing baked into a background that is its
+  own thing (moon, clouds, a ship): its own layer, in the prototype's stacking order. Soft glows from the
+  prototype's blur filters are still soft (the owner hasn't decided on stepped glows). Pixel snapping
+  (`project.godot`) makes a slow camera move step unevenly: the opening turns it off while the view moves.
+- **Nothing moves when values change** (the menus, pages, report): give a control whose text changes the width of its
+  longest text (`ScreenWindow.even_widths`, a measured `custom_minimum_size`), `clip_text` free text, dim rather
+  than hide a row, keep a removed row's space while the page is open, and make a panel's pages one size.
+- **Art from the prototype**: `tools/port/render_*.js` (Playwright against the typecast dev server on
+  localhost:4999) render its scene a group per PNG; to split baked art into layers that still add up to the old
+  picture, composite the rendered layers and solve the leftover per pixel into the right layer (the reflection
+  came out that way). Compare before and after with a lake shot, not `tools/screenshot.gd` (a fresh save shows
+  the opening), and `git stash -u` to get the old build, `--import` after each switch.
 - Run headless checks with `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --quit-after 5`.
 - Commits: Conventional Commits; no model names or Co-Authored-By lines. Never push unless the owner asks.
