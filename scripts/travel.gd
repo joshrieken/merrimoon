@@ -167,6 +167,19 @@ func _arrive() -> void:
 	# Starting the game: the bay's alarm sounds and the ark shudders before the shuttle drops, as the opening's
 	# Launch shuttle, a little quicker (owner, 2026-12-08).
 	_land_at = _ark_in
+	# The ark's hum as it glides in (the opening's spaceHum), fading as it settles.
+	var hum := AudioStreamPlayer.new()
+	hum.stream = load("res://audio/sfx/spaceHum.ogg")
+	hum.stream.loop = true
+	hum.bus = "Ambience"
+	hum.volume_db = -40.0
+	add_child(hum)
+	hum.play()
+	var tw := create_tween()
+	tw.tween_property(hum, "volume_db", linear_to_db(0.5), _ark_in * 0.6)
+	tw.tween_interval(_ark_in * 0.4)
+	tw.tween_property(hum, "volume_db", -40.0, 1.6)
+	tw.tween_callback(hum.queue_free)
 	if landing_only:
 		_land_at = _ark_in + ALARM
 		_cue(_ark_in + 0.2, Sfx.play.bind("bayWarn"))
