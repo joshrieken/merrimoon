@@ -325,15 +325,15 @@ func _draw_tile(b: Button, id: String) -> void:
 		elif g <= 0.0:
 			var sc := lerpf(0.2, 1.0, Tween.interpolate_value(0.0, 1.0, g + 0.6, 0.6, Tween.TRANS_BACK, Tween.EASE_OUT))
 			b.draw_set_transform(b.size / 2.0 * (1.0 - sc), 0.0, Vector2(sc, sc))
-	# The prototype's tile: a panel with a heavy frame and an inset shade; the page you're on in gold.
-	b.draw_rect(Rect2(Vector2.ZERO, b.size), Palette.FRAME)
-	b.draw_rect(Rect2(Vector2(1, 1), b.size - Vector2(2, 2)), GOLD if on else Palette.WINDOW_DEEP)
-	b.draw_rect(Rect2(Vector2(b.size.x - 2, 1), Vector2(1, b.size.y - 2)), Palette.WARN if on else Palette.WINDOW)
-	b.draw_rect(Rect2(Vector2(1, b.size.y - 2), Vector2(b.size.x - 2, 1)), Palette.WARN if on else Palette.WINDOW)
+	# A button like the rest (the theme draws it under this); the page you're on in gold. Pressed, the face sinks
+	# a pixel and its icon and label with it.
+	if on:
+		b.draw_style_box(b.get_theme_stylebox("normal", "DockTileOn"), Rect2(Vector2.ZERO, b.size))
+	var sink := Vector2(0, 1) if b.get_draw_mode() == BaseButton.DRAW_PRESSED and not on else Vector2.ZERO
 	var icon: Array = ICONS[id]
 	var c := INK if on else Palette.INK
 	var shade := Color(INK, 0.55) if on else Palette.FRAME_DIM
-	var at := Vector2(round((b.size.x - 12) / 2.0), 2)
+	var at := Vector2(round((b.size.x - 12) / 2.0), 2) + sink
 	for y in icon.size():
 		for x in String(icon[y]).length():
 			var ch: String = icon[y][x]
@@ -344,4 +344,4 @@ func _draw_tile(b: Button, id: String) -> void:
 	var font: Font = _ui.theme.default_font
 	var label := tr(String(LABELS[id]))
 	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-	b.draw_string(font, Vector2(round((b.size.x - w) / 2.0), 21), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, c)
+	b.draw_string(font, Vector2(round((b.size.x - w) / 2.0), 20) + sink, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, c)
