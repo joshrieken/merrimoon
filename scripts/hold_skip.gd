@@ -68,13 +68,15 @@ static func draw_hint(canvas: CanvasItem, font: Font, held: float, fade := 1.0) 
 	var label := TranslationServer.translate("Hold Space to skip")
 	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 	var r := Screen.rect()
+	# One line through the middle of the tag: the ring and the text centered on it, 4 px of tag round both.
+	var mid := r.end.y - 9.0
 	var right := r.end.x - 4.0
-	var c := Vector2(right - w - 6.0, r.end.y - 7.0)
+	var text_x := right - 4.0 - w
+	var c := Vector2(text_x - 6.0, mid + 1.0)
+	var base := roundf(mid + (font.get_ascent(10) - font.get_descent(10)) / 2.0)
 	var a := fade * (1.0 if held >= 0.0 else 0.85)
-	canvas.draw_rect(Rect2(c.x - 5.0, r.end.y - 14.0, w + 15.0, 12.0), Color(Palette.LABEL_SHADOW, 0.6 * a))
+	canvas.draw_rect(Rect2(c.x - 7.0, mid - 6.0, right - (c.x - 7.0), 12.0), Color(Palette.LABEL_SHADOW, 0.35 * a))
 	canvas.draw_arc(c, 3.0, 0.0, TAU, 14, Color(Palette.DIM, 0.5 * a), 1.0)
 	if held >= 0.0:
 		canvas.draw_arc(c, 3.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(held, 0.0, 1.0), 14, Color(Palette.GOOD, a), 1.0)
-	canvas.draw_string(
-		font, Vector2(right - w, r.end.y - 4.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.DIM, a)
-	)
+	canvas.draw_string(font, Vector2(text_x, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.DIM, a))
