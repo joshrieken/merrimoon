@@ -128,7 +128,7 @@ func _process(delta: float) -> void:
 		_deck.size = r.size
 		var dm := _deck.material as ShaderMaterial
 		dm.set_shader_parameter("amount", cover * 1.4)
-		dm.set_shader_parameter("drift", _t * (5.0 + 10.0 * Weather.amount("storm")) if moving else 0.0)
+		dm.set_shader_parameter("drift", _t * (2.5 + 2.5 * Weather.amount("storm")) if moving else 0.0)
 		var night_c := Palette.CLOUD_DECK.lerp(Palette.STORM_DECK, Weather.amount("storm"))
 		var day_c := Palette.CLOUD_DECK_DAY.lerp(Palette.STORM_DECK_DAY, Weather.amount("storm"))
 		dm.set_shader_parameter("tint", night_c.lerp(day_c, DayNight.k))
