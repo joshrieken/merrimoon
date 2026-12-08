@@ -72,7 +72,7 @@ Rules for this repo:
   show it pixel for pixel; never a linear filter, never 2x art at scale 0.5, never a static sprite at a fractional
   scale (a thing that shrinks in flight may, with nearest filtering). Nothing baked into a background that is its
   own thing (moon, clouds, a ship): its own layer, in the prototype's stacking order. Soft glows from the
-  prototype's blur filters are still soft (the owner hasn't decided on stepped glows).' Whole-pixel steps
+  prototype's blur filters are still soft (the owner hasn't decided on stepped glows). Whole-pixel steps
   read as choppy (the owner noticed Begin's bob at once): place static things on whole pixels, let moving ones glide.
 - **Nothing moves when values change** (the menus, pages, report): give a control whose text changes the width of its
   longest text (`ScreenWindow.even_widths`, a measured `custom_minimum_size`), `clip_text` free text, dim rather
