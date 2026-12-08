@@ -58,17 +58,23 @@ func _input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	var font: Font = get_theme_default_font()
-	var a := 0.8 if _hold_since >= 0.0 else 0.45
-	var label := tr("Hold Space to skip")
-	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+	draw_hint(self, get_theme_default_font(), (_t - _hold_since) / HOLD if _hold_since >= 0.0 else -1.0)
+
+
+## "Hold Space to skip" in the bottom right corner of the screen, on a dark tag so it reads over any sky (owner,
+## 2026-12-08: it was too faint to read); `held` 0..1 fills the ring beside it while a hold is on (-1: none). `fade`
+## eases it in. Shared with the opening.
+static func draw_hint(canvas: CanvasItem, font: Font, held: float, fade := 1.0) -> void:
+	var label := TranslationServer.translate("Hold Space to skip")
+	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 	var r := Screen.rect()
-	var right := r.end.x - 3.0
-	var c := Vector2(right - w - 5.0, r.end.y - 5.0)
-	draw_arc(c, 2.5, 0.0, TAU, 12, Color(Palette.FRAME_DIM, a), 1.0)
-	if _hold_since >= 0.0:
-		var k := clampf((_t - _hold_since) / HOLD, 0.0, 1.0)
-		draw_arc(c, 2.5, -PI / 2.0, -PI / 2.0 + TAU * k, 12, Color(Palette.GOOD, a), 1.0)
-	draw_string(
-		font, Vector2(right - w, r.end.y - 3.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(Palette.FRAME_DIM, a)
+	var right := r.end.x - 4.0
+	var c := Vector2(right - w - 6.0, r.end.y - 7.0)
+	var a := fade * (1.0 if held >= 0.0 else 0.85)
+	canvas.draw_rect(Rect2(c.x - 5.0, r.end.y - 14.0, w + 15.0, 12.0), Color(Palette.LABEL_SHADOW, 0.6 * a))
+	canvas.draw_arc(c, 3.0, 0.0, TAU, 14, Color(Palette.DIM, 0.5 * a), 1.0)
+	if held >= 0.0:
+		canvas.draw_arc(c, 3.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(held, 0.0, 1.0), 14, Color(Palette.GOOD, a), 1.0)
+	canvas.draw_string(
+		font, Vector2(right - w, r.end.y - 4.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.DIM, a)
 	)

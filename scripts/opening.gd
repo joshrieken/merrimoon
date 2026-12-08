@@ -708,23 +708,9 @@ func _hint_step(delta: float) -> void:
 func _draw_hint() -> void:
 	if _hint_k <= 0.0 and _hold_since < 0.0:
 		return
-	var font: Font = main._theme.default_font
-	# Small and faint in the corner, out of the way (owner, 2026-12-08); brighter while a hold is filling it.
 	# (Holding before the hint is up still skips, and shows it.)
-	var a := maxf(_hint_k * 0.45, 0.8 if _hold_since >= 0.0 else 0.0)
-	var label := tr("Hold Space to skip")
-	var size := 8
-	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var r := Screen.rect()
-	var right := r.end.x - 3.0
-	var c := Vector2(right - w - 5.0, r.end.y - 5.0)
-	_hint.draw_arc(c, 2.5, 0.0, TAU, 12, Color(Palette.FRAME_DIM, a), 1.0)
-	if _hold_since >= 0.0:
-		var k := clampf((t - _hold_since) / HOLD, 0.0, 1.0)
-		_hint.draw_arc(c, 2.5, -PI / 2.0, -PI / 2.0 + TAU * k, 12, Color(Palette.GOOD, a), 1.0)
-	_hint.draw_string(
-		font, Vector2(right - w, r.end.y - 3.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(Palette.FRAME_DIM, a)
-	)
+	var held := (t - _hold_since) / HOLD if _hold_since >= 0.0 else -1.0
+	HoldSkip.draw_hint(_hint, main._theme.default_font, held, 1.0 if _hold_since >= 0.0 else _hint_k)
 
 
 func _input(event: InputEvent) -> void:
