@@ -115,8 +115,20 @@ static func float_text(ui: Control, theme: Theme, at: Vector2, text: String, col
 	# (A theme passes down through controls only: past the Node2D it needs its own.)
 	l.theme = theme
 	l.reset_size()
-	l.position = Vector2(clampf(at.x - l.size.x / 2.0, 2, 318 - l.size.x), at.y - 22)
+	# Held at its middle so it pops in from there (owner, 2026-12-08: punchier): in small, a bit too big, settled
+	# (CatchFx.pop), with a little wobble; then rising and fading.
+	var mid := Vector2(clampf(at.x - l.size.x / 2.0, 2, 318 - l.size.x), at.y - 22) + l.size / 2.0
+	holder.position = mid
+	l.position = -l.size / 2.0
 	var tw := holder.create_tween()
-	tw.tween_property(holder, "position:y", -14.0, 1.6)
-	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.6).set_delay(0.6)
+	tw.tween_method(
+		func(t: float) -> void:
+			holder.scale = Vector2.ONE * CatchFx.pop(t)
+			holder.rotation = 0.12 * sin(t * 30.0) * maxf(0.0, 1.0 - t / 0.45),
+		0.0,
+		0.45,
+		0.45
+	)
+	tw.tween_property(holder, "position:y", mid.y - 14.0, 1.4)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.4).set_delay(0.4)
 	tw.tween_callback(holder.queue_free)

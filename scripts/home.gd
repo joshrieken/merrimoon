@@ -908,7 +908,12 @@ func _cast_step(delta: float) -> void:
 			var txt := "%s %s" % [c["icon"], c["name"]]
 			if c.has("lb"):
 				txt += " " + Fmt.lb(float(c["lb"]))
-			_label = {"text": txt, "at": _tip() + Vector2(0, -4), "t": _t, "junk": c["kind"] == "junk"}
+			_label = {"text": txt, "at": _tip() + Vector2(0, -22), "t": _t, "junk": c["kind"] == "junk"}
+			# Off the hook it dances, three hops and a spin, then dives into the bucket (CatchFx; owner, 2026-12-08).
+			_bit("dance", _tip() + Vector2(0, 2), 1.1)
+			_bits[-1]["junk"] = c["kind"] == "junk"
+			_bit("spark", _tip() + Vector2(0, -6), 0.6)
+			get_tree().create_timer(1.1).timeout.connect(_dance_landed)
 	if _cast_t >= CAST_END:
 		_cast_t = -1.0
 		angler.toss_driven = false
@@ -1038,6 +1043,10 @@ func _draw_fx() -> void:
 				for j in 25:
 					pts.append(p + Vector2(cos(j * TAU / 24.0) * 4.0 * g, sin(j * TAU / 24.0) * g))
 				_fx.draw_polyline(pts, Color(Palette.STAR_TRAIL, 0.9 * (1.0 - k)), 1.0)
+			"dance":
+				CatchFx.draw_dance(_fx, k, p, main.BUCKET_MOUTH, _t, b["junk"])
+			"spark":
+				CatchFx.sparkles(_fx, p, k, C_GOLD)
 			"wake":
 				var spread := lerpf(1.0, 5.0, 1.0 - pow(1.0 - k, 2.0))
 				var wc := Color(Palette.STAR_TRAIL, 0.7 * (1.0 - k))
@@ -1190,6 +1199,12 @@ func _draw_fx() -> void:
 			_fx.draw_rect(Rect2(lure, Vector2(1, 1)), Palette.PINK)
 
 
+func _dance_landed() -> void:
+	Sfx.play("catchLand")
+	main._plop = 0.0
+	_bit("spark", main.BUCKET_MOUTH, 0.6)
+
+
 ## What's on the end of the line coming in (owner, 2026-12-08): a fish wriggling, tail flicking, or a lump of junk
 ## swinging; a little wake behind it while it's on the water.
 func _draw_hooked(at: Vector2) -> void:
@@ -1198,42 +1213,15 @@ func _draw_hooked(at: Vector2) -> void:
 	if on_water:
 		for i in 3:
 			_fx.draw_rect(Rect2(at + Vector2(-4 - i * 3, 2), Vector2(2, 1)), Color(Palette.WHITE, 0.4 - i * 0.12))
-	if junk:
-		_fx.draw_rect(Rect2(at + Vector2(-1, 0), Vector2(3, 3)), Palette.STONE)
-		_fx.draw_rect(Rect2(at + Vector2(-1, 0), Vector2(1, 1)), Palette.FRAME_DIM)
-		return
-	var flick := 1.0 if int(_t / 0.12) % 2 == 0 else -1.0
 	# Hanging from the hook by the mouth: body down, the tail flicking side to side.
-	_fx.draw_rect(Rect2(at + Vector2(-1, 1), Vector2(2, 4)), Palette.LEAPER)
-	_fx.draw_rect(Rect2(at + Vector2(0, 2), Vector2(1, 2)), Palette.LEAPER_BELLY)
-	_fx.draw_rect(Rect2(at + Vector2(-1 + flick, 5), Vector2(2, 1)), Palette.LEAPER_FIN)
-	_fx.draw_rect(Rect2(at + Vector2(-1, 1), Vector2(1, 1)), Palette.LEAPER_EYE)
+	CatchFx.draw_small_fish(_fx, at, 1.0 if int(_t / 0.12) % 2 == 0 else -1.0, junk)
 
 
 ## What the cast brought in, rising from the rod tip, on a dark tag so it reads over the sky by day or night (and
 ## over the title: it's drawn above it).
 func _draw_tag() -> void:
-	if _label.is_empty():
-		return
-	var font: Font = main._theme.default_font
-	var age: float = _t - _label["t"]
-	if age > 2.2:
+	if not _label.is_empty() and not CatchFx.draw_tag(_tag, _label, _t - _label["t"], main._theme.default_font):
 		_label = {}
-		return
-	var txt: String = _label["text"]
-	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-	var at: Vector2 = _label["at"] + Vector2(-w / 2.0 + 10, -6 * age)
-	var a := minf(1.0, (2.2 - age) / 0.5)
-	_tag.draw_rect(Rect2(at + Vector2(-3, -9), Vector2(w + 6, 12)), Color(Palette.LABEL_SHADOW, 0.8 * a))
-	_tag.draw_string(
-		font,
-		at,
-		txt,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		10,
-		Color(Palette.JUNK_LABEL, a) if _label["junk"] else Color(C_GOLD, a)
-	)
 
 
 # --- the UI: the title, the tackle box's window, Call Odile, the Earshell ------------------------------

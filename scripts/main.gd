@@ -1272,6 +1272,7 @@ func _float_fish(fish: Dictionary) -> void:
 func _reel_in(weight: float, col: Color) -> void:
 	Sfx.play("catch")
 	_drops.append({"t": 0.0, "at": bob, "kind": "drops"})
+	_drops.append({"t": 0.0, "at": bob, "kind": "spark", "col": col})
 	_flights.append({"t": 0.0, "dur": 0.65 + 0.35 * weight, "w": weight, "col": col, "from": bob})
 	_recast = 0.0
 
@@ -1298,6 +1299,7 @@ func _catch_step(delta: float) -> void:
 			continue
 		_flights.erase(f)
 		Sfx.play("catchLand")
+		_drops.append({"t": 0.0, "at": BUCKET_MOUTH, "kind": "spark", "col": f["col"]})
 		_plop = 0.0
 		if f == newest:
 			angler.nod()
@@ -1311,16 +1313,9 @@ func _catch_step(delta: float) -> void:
 		_recast = minf(1.0, _recast + delta / 0.5)
 
 
-## Where a fish in flight is, how big, and how it hangs: [position, scale, rotation in degrees].
+## Where a fish in flight is, how big, and how it hangs: [position, scale, rotation in degrees] (CatchFx).
 func _flight_pose(f: Dictionary) -> Array:
-	var k: float = minf(1.0, f["t"] / f["dur"])
-	var e := 2.0 * k * k if k < 0.5 else 1.0 - pow(-2.0 * k + 2.0, 2.0) / 2.0
-	var a: Vector2 = f["from"]
-	var c := Vector2((a.x + BUCKET_MOUTH.x) / 2.0 + 14.0, 22.0)
-	var at := a.lerp(c, e).lerp(c.lerp(BUCKET_MOUTH, e), e)
-	var w: float = f["w"]
-	var wiggle := sin(k * (28.0 - 8.0 * w)) * (18.0 + 14.0 * w) * (1.0 - k * 0.5)
-	return [at, 0.75 + 0.6 * w, -90.0 + wiggle]
+	return CatchFx.flight_pose(f, BUCKET_MOUTH)
 
 
 func _draw_flights() -> void:
@@ -1340,7 +1335,9 @@ func _draw_flights() -> void:
 	for d: Dictionary in _drops:
 		var t: float = d["t"]
 		var at: Vector2 = d["at"]
-		if d["kind"] == "drops":
+		if d["kind"] == "spark":
+			CatchFx.sparkles(_line, at, t / 0.6, d["col"])
+		elif d["kind"] == "drops":
 			var k := minf(1.0, t / 0.5)
 			var e := 1.0 - pow(1.0 - k, 2.0)
 			var a := 1.0 if k < 0.6 else 1.0 - (k - 0.6) / 0.4
