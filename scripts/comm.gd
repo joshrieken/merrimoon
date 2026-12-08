@@ -23,7 +23,11 @@ const SPEEDS := {
 	"fast": [1, 0.008, 0.1, 0.045],
 	"fastest": [2, 0.008, 0.055, 0.022],
 }
-## Right of the angler on the pier, so their reactions to her show (owner, 2026-12-08).
+## Every call is on the Moonpager (owner, 2026-12-08): its case held up right of the angler on the pier (so their
+## reactions to her show), her caller card, Answer, big hello and lines all on its screen; the case's middle (CX)
+## and where it stands (CASE).
+const CX := 200.0
+const CASE := Rect2(92, 8, 216, 154)
 const PANEL_X := 112
 const PANEL_W := 176
 const TEXT_X := 36
@@ -75,6 +79,7 @@ var _hi_word := ""
 var _hi_hand := ""
 var _hi_t := -1.0
 var _open_k := 0.0
+var _case: Control
 
 
 func _init(main_node: Node2D, call_lines: Array, is_first: bool, last: String) -> void:
@@ -170,6 +175,12 @@ func _ring_again() -> void:
 
 
 func _in_hand() -> void:
+	# The Moonpager held up: its case comes in, the call on its screen.
+	_case.visible = true
+	UiBits.fade_in(_case, 0.25)
+	# (Answered already, before it was out: nothing more to show.)
+	if _phase != "ring":
+		return
 	if not first:
 		# Calling her: it dials, rings out twice at her end, and she picks up.
 		_cue(0.2, func() -> void: Sfx.play("dial"))
@@ -279,7 +290,7 @@ func _greet() -> void:
 	_big.visible = true
 	_big.mood = "laugh"
 	_big.laugh = "open"
-	_big.position = Vector2(160 - 36, 26)
+	_big.position = Vector2(CX - 36, 28)
 	_big.scale = Vector2.ONE
 	_hi.visible = true
 	_hi_t = 0.0
@@ -549,6 +560,8 @@ func hang_up() -> void:
 	var tw := create_tween()
 	tw.tween_method(_switch_on, 1.0, 0.0, 0.4)
 	tw.tween_callback(func() -> void: _panel.visible = false)
+	# Then the Moonpager put away.
+	tw.tween_property(_case, "modulate:a", 0.0, 0.25)
 	# Lowered to the side, the cloak pulled open, tucked inside, the cloak let fall closed.
 	var was := _angler.call_pose
 	if was == "":
@@ -625,6 +638,10 @@ func _build() -> void:
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ui)
 	Screen.attach(self)
+	_case = Device.make_case(CASE.size)
+	_case.position = CASE.position
+	_case.visible = false
+	_ui.add_child(_case)
 	var font: Font = main._theme.default_font
 	# The panel: as tall as her longest line at this width, so the buttons never move between lines.
 	var tallest := 0.0
@@ -751,7 +768,7 @@ func _build() -> void:
 	_caller = Control.new()
 	_caller.visible = false
 	_caller.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_caller.position = Vector2(160 - 15, 40)
+	_caller.position = Vector2(CX - 15, 42)
 	_ui.add_child(_caller)
 	var clip := Panel.new()
 	clip.theme_type_variation = "CommPhoto"
@@ -786,7 +803,7 @@ func _build() -> void:
 	_answer.pressed.connect(_answer_it)
 	_ui.add_child(_answer)
 	_answer.size = _answer.get_combined_minimum_size() + Vector2(8, 4)
-	_answer.position = Vector2(160 - _answer.size.x / 2.0, 88)
+	_answer.position = Vector2(CX - _answer.size.x / 2.0, 90)
 	# Her hello, big, and the word under it, letters waving in turn.
 	_big = OdileFace.new(3)
 	_big.visible = false
@@ -804,8 +821,8 @@ func _draw_hi() -> void:
 	var size := 16
 	var word := _hi_word
 	var w := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 14
-	var x := 160.0 - w / 2.0
-	var y := 26.0 + 72 + 16
+	var x := CX - w / 2.0
+	var y := 28.0 + 72 + 16
 	_hi.draw_string(font, Vector2(x, y), _hi_hand, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
 	x += 14
 	for i in word.length():

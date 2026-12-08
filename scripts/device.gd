@@ -45,7 +45,8 @@ func _init() -> void:
 	# screen under scanlines with a glowing bar along its top (Moonpager, the signal), Contacts as a row with her
 	# face, and the tabs under the screen.
 	# (Bigger, owner 2026-12-08: room for its apps, the Logbook first.)
-	custom_minimum_size = Vector2(200, 0)
+	# (Bigger again, owner 2026-12-08: "bigger in general", as wide as a call on it.)
+	custom_minimum_size = Vector2(216, 0)
 	theme_type_variation = "Device"
 	var aerial := Node2D.new()
 	aerial.draw.connect(
@@ -71,7 +72,7 @@ func _init() -> void:
 	v.add_child(top)
 	var screen := PanelContainer.new()
 	screen.theme_type_variation = "DeviceScreen"
-	screen.custom_minimum_size = Vector2(0, 104)
+	screen.custom_minimum_size = Vector2(0, 112)
 	v.add_child(screen)
 	var inside := VBoxContainer.new()
 	inside.add_theme_constant_override("separation", 3)
@@ -235,6 +236,63 @@ func _init() -> void:
 		_tabs[t[0]] = b
 	v.add_child(tabs)
 	_tab("contacts", true)
+
+
+## The Moonpager's case on its own, `size` big, for a call on it (Comm): the purple case with its aerial blinking,
+## the dark glass under scanlines with the glowing Moonpager bar along its top. What's on the screen goes over it.
+static func make_case(size: Vector2) -> Control:
+	var root := Control.new()
+	root.size = size
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var body := Panel.new()
+	body.theme_type_variation = "Device"
+	body.size = size
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(body)
+	var aerial := Control.new()
+	aerial.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	aerial.draw.connect(
+		func() -> void:
+			aerial.draw_rect(Rect2(10, -9, 3, 9), Palette.WINDOW_DEEP)
+			var on := int(Time.get_ticks_msec() / 1200.0) % 2 == 0
+			aerial.draw_rect(Rect2(10, -12, 3, 3), GLOW if on else Color(GLOW, 0.35))
+	)
+	root.add_child(aerial)
+	var blink := Timer.new()
+	blink.wait_time = 0.3
+	blink.autostart = true
+	blink.timeout.connect(aerial.queue_redraw)
+	root.add_child(blink)
+	var glass := Panel.new()
+	glass.theme_type_variation = "DeviceScreen"
+	glass.position = Vector2(6, 6)
+	glass.size = size - Vector2(12, 12)
+	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(glass)
+	var bar := Control.new()
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.position = Vector2(3, 3)
+	bar.size = Vector2(glass.size.x - 6, 11)
+	bar.draw.connect(
+		func() -> void:
+			bar.draw_rect(Rect2(Vector2(-3, -3), Vector2(bar.size.x + 6, 14)), GLOW)
+			var font := bar.get_theme_default_font()
+			bar.draw_string(font, Vector2(1, 8), "Moonpager", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.WINDOW_DEEP)
+			for k in 3:
+				var hgt := 3 + k * 2
+				bar.draw_rect(Rect2(bar.size.x - 12 + k * 4, 9 - hgt, 3, hgt), Palette.WINDOW_DEEP)
+	)
+	glass.add_child(bar)
+	var lines := Control.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.size = glass.size
+	lines.draw.connect(
+		func() -> void:
+			for y in range(0, int(lines.size.y), 3):
+				lines.draw_rect(Rect2(0, y, lines.size.x, 1), Color(Palette.VEIL, 0.16))
+	)
+	glass.add_child(lines)
+	return root
 
 
 func open() -> void:
