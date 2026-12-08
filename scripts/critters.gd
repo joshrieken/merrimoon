@@ -189,7 +189,7 @@ static func _along(keys: Array, k: float) -> Variant:
 func _draw() -> void:
 	for f: Dictionary in _flies:
 		var k: float = f["age"] / f["ms"]
-		var p: Vector2 = (_along(f["pts"], k) as Vector2).round()
+		var p: Vector2 = _along(f["pts"], k)
 		var a: float = _along(f["glow"], k)
 		var c: Array = HUES[f["hue"]]
 		var glow: Color = c[1]
@@ -222,7 +222,7 @@ func _draw() -> void:
 		var pts: Array = m["pts"]
 		var at: float = k * 12.0
 		var i := mini(int(at), 11)
-		var p: Vector2 = (pts[i] as Vector2).lerp(pts[i + 1], at - i).round()
+		var p: Vector2 = (pts[i] as Vector2).lerp(pts[i + 1], at - i)
 		draw_rect(Rect2(p, Vector2.ONE), Palette.CREAM)
 
 

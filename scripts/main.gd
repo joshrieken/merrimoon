@@ -62,7 +62,6 @@ const DAY_NIGHT := preload("res://shaders/day_night.gdshader")
 const CLOUDS := [[35, 19, 50, 12, 2.6], [152, 10, 36, 9, 1.9], [240, 16, 44, 11, 3.3]]
 var _clouds: Node2D
 var _cloud_t := 0.0
-var _cloud_steps := []
 ## The sky above the picture and the water under it, by night and by day ([night, day]).
 var _sky_colors := [Palette.SHADOW, Palette.SHADOW]
 var _water_colors := [Palette.SHADOW, Palette.SHADOW]
@@ -472,13 +471,10 @@ func _fit_screen() -> void:
 	_clouds.queue_redraw()
 
 
-## The clouds move a whole pixel at a time, each at its own pace; redrawn only when one has moved.
+## The clouds drift, each at its own pace (c[4] seconds a pixel), gliding rather than stepping whole pixels.
 func _drift_clouds(delta: float) -> void:
 	_cloud_t += delta
-	var steps := CLOUDS.map(func(c: Array) -> int: return floori(_cloud_t / float(c[4])))
-	if steps != _cloud_steps:
-		_cloud_steps = steps
-		_clouds.queue_redraw()
+	_clouds.queue_redraw()
 
 
 func _draw_clouds() -> void:
@@ -487,7 +483,7 @@ func _draw_clouds() -> void:
 	for i in CLOUDS.size():
 		var c: Array = CLOUDS[i]
 		var w := float(c[2])
-		var step: int = _cloud_steps[i] if i < _cloud_steps.size() else 0
+		var step := _cloud_t / float(c[4])
 		# Round the screen: off the right edge, back in from the left.
 		var left := r.position.x - w
 		var x := left + fposmod(float(c[0]) + step - left, r.size.x + w)
@@ -756,7 +752,7 @@ func _draw_bob_water() -> void:
 		# Round a loop in 2.4 s, behind and to the right of the bobber (style.css stir).
 		var a := fmod(_clock, 2400.0) / 2400.0 * TAU
 		var c := bob + Vector2(7, 0) + Vector2(-6.5 + 6.5 * cos(a), -2.0 * sin(a))
-		_ellipse(c.round(), 4.0, 1.1, Color(Palette.WATER_DEEP, 0.7), true)
+		_ellipse(c, 4.0, 1.1, Color(Palette.WATER_DEEP, 0.7), true)
 	if _bit_at >= 0.0:
 		for i in 3:
 			var k := (_clock - _bit_at - i * 250.0) / 1400.0

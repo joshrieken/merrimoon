@@ -612,9 +612,10 @@ func _draw_light() -> void:
 			return
 	var ark: Sprite2D = main._layer["ark"]
 	var at: Vector2 = ARK_LIGHT + ark.position + ark.offset
-	_light.draw_rect(Rect2(at.round(), Vector2(1, 1)), c)
+	# (Not rounded: it rides the ark's bob, which glides.)
+	_light.draw_rect(Rect2(at, Vector2(1, 1)), c)
 	if c.v > 0.6:
-		_light.draw_rect(Rect2(at.round() - Vector2(1, 1), Vector2(3, 3)), Color(c, 0.3))
+		_light.draw_rect(Rect2(at - Vector2(1, 1), Vector2(3, 3)), Color(c, 0.3))
 
 
 func _draw_cone() -> void:

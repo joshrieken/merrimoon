@@ -74,7 +74,7 @@ func _draw() -> void:
 		# Row by row, skewed from the foot when it sways: each row shifts left by its height over the foot times
 		# tan(4deg). The bottom third of a tall stem is 2 px wide.
 		for r in h:
-			var dx := -roundf(float(h - r) * k)
+			var dx := -float(h - r) * k
 			var w := 2 if h > 20 and r > h * 2 / 3 else 1
 			draw_rect(Rect2(x + dx, top + r, w, 1), C_REED)
 		# A blade off the stem: from near the foot up half its height, leaning out a pixel every three rows.
@@ -83,10 +83,10 @@ func _draw() -> void:
 			var foot := top + h
 			for r in range(2, h / 2):
 				var y := foot - r
-				var dx := -roundf(float(r) * k) + blade * (1 + r / 3)
+				var dx := -float(r) * k + blade * (1 + r / 3)
 				draw_rect(Rect2(x + dx, y, 1, 1), C_REED)
 		if h > 14 and x % 3 == 0:
-			var hx := x - roundf(float(h) * k)
+			var hx := x - float(h) * k
 			draw_rect(Rect2(hx, top - 5, 1, 2), C_REED)
 			draw_rect(Rect2(hx, top - 3, 2, 4), C_HEAD)
 			draw_rect(Rect2(hx + 1, top - 3, 1, 2), C_HEAD_LIT)
@@ -99,7 +99,7 @@ func _draw_wisps() -> void:
 		var k := fmod(_t + float(w[3]), float(w[2])) / float(w[2])
 		var half := k * 2.0 if k < 0.5 else (1.0 - k) * 2.0
 		var e := half * half * (3.0 - 2.0 * half)
-		var at := (Vector2(w[0], w[1]) + Vector2(14, -6) * e).round()
+		var at := Vector2(w[0], w[1]) + Vector2(14, -6) * e
 		var a := 0.0
 		if k < 0.2:
 			a = 0.9 * k / 0.2

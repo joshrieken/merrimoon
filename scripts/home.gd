@@ -817,8 +817,7 @@ func _draw_fx() -> void:
 				var mp: Vector2 = b["p"] + way[seg].lerp(way[seg + 1], f - seg)
 				var fade := 1.0 - maxf(0.0, (k - 0.9) / 0.1)
 				_fx.draw_rect(
-					Rect2(mp.round(), Vector2(2, 2 if int(b["life"] / 0.06) % 2 == 0 else 1)),
-					Color(Palette.CREAM, fade)
+					Rect2(mp, Vector2(2, 2 if int(b["life"] / 0.06) % 2 == 0 else 1)), Color(Palette.CREAM, fade)
 				)
 			"snack":
 				var life: float = b["life"]
@@ -832,8 +831,8 @@ func _draw_fx() -> void:
 			"mote":
 				var ma := minf(1.0, k / 0.2) * (1.0 - k)
 				var mo: Vector2 = b["p"] + b["move"] * (1.0 - pow(1.0 - k, 2.0))
-				_fx.draw_rect(Rect2(mo.round() - Vector2(1, 1), Vector2(3, 3)), Color(Palette.EYE, 0.25 * ma))
-				_fx.draw_rect(Rect2(mo.round(), Vector2(1, 1)), Color(Palette.EYE, ma))
+				_fx.draw_rect(Rect2(mo - Vector2(1, 1), Vector2(3, 3)), Color(Palette.EYE, 0.25 * ma))
+				_fx.draw_rect(Rect2(mo, Vector2(1, 1)), Color(Palette.EYE, ma))
 			"word_out":
 				_fx.draw_string(
 					font,
