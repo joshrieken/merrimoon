@@ -9,6 +9,11 @@ uniform float day = 0.0;
 uniform sampler2D day_tex : filter_nearest, repeat_disable;
 // The layer repeats sideways (the stars) rather than holding its edge.
 uniform bool wrap = false;
+// Past its edges on a wide screen the layer carries on mirrored (owner, 2026-12-08: a held edge column stretched
+// into streaks).
+uniform bool mirror = false;
+// Or, left of its edge, a stretch of it repeated (art pixels tile_from to tile_to): the pier running on to the shore.
+uniform vec2 tile = vec2(0.0);
 // The day's light (DayNight.LIGHTS): the day art's colors times `grade`, plus `grade_add`.
 uniform vec3 grade = vec3(1.0);
 uniform vec3 grade_add = vec3(0.0);
@@ -28,6 +33,12 @@ void vertex() {
 
 void fragment() {
 	vec2 uv = UV;
+	if (tile.y > tile.x && uv.x < 0.0) {
+		float w = 1.0 / TEXTURE_PIXEL_SIZE.x;
+		uv.x = (tile.x + mod(uv.x * w - tile.x, tile.y - tile.x)) / w;
+	} else if (mirror) {
+		uv.x = 1.0 - abs(mod(uv.x, 2.0) - 1.0);
+	}
 	if (ripple > 0.0) {
 		float row = floor(world.y);
 		float near = clamp((row - 100.0) / 80.0, 0.0, 1.0);

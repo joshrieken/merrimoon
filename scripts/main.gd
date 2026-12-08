@@ -32,6 +32,8 @@ const LAYERS := [
 	"bucket"
 ]
 ## Drawn where they are, never carried on sideways over a wider screen: they move, or stand alone in the sky.
+## The stretch of pier repeated past the picture's left edge: art x 16 to 52, one post (36 apart), no rope.
+const PIER_TILE := Vector2(16, 52)
 const AS_DRAWN := ["moon", "ark", "clouds", "glitter", "lantern_glow", "reeds", "bucket"]
 const ROD := Palette.DEEP_NIGHT
 const LINE := Palette.LINE
@@ -80,8 +82,6 @@ var slip_ms := -1
 var tick_left := 0.0
 
 var _layer := {}
-## The lake layers with their edges smoothed (`_edge_safe`), by file.
-static var _safe_cache := {}
 var _t := 0.0
 var _theme: Theme
 var _ui: Control
@@ -424,14 +424,9 @@ func set_spot(id: int) -> void:
 	_dress_spot()
 
 
-## A lake layer's art as it's drawn: AS_DRAWN and the stars as the file, the rest with their edges smoothed
-## (that reads every row of the image: once a file, kept for the next spot or trip).
-func _lake_tex(name: String, file: String) -> Texture2D:
-	if name in AS_DRAWN or name == "stars":
-		return load(file)
-	if not _safe_cache.has(file):
-		_safe_cache[file] = _edge_safe(load(file))
-	return _safe_cache[file]
+## A lake layer's art as it's drawn (past the picture's edges the shader mirrors it).
+func _lake_tex(_name: String, file: String) -> Texture2D:
+	return load(file)
 
 
 ## The lake as this spot: its own version of any layer (`<layer>_<id>.png`) and its features.
@@ -456,10 +451,10 @@ func _dress_spot() -> void:
 	_features.queue_redraw()
 
 
-## The lake on the screen: the camera puts the picture on Screen.frame and the layers cover the whole view, until
-## the art is drawn wider: each layer's edge columns carried on sideways, the sky above filled with the color of
-## the sky layer's top row (its median) and the water below with the water layer's bottom row, the stars repeated
-## sideways and mirrored upward. AS_DRAWN stay as drawn.
+## The lake on the screen: the camera puts the picture on Screen.frame and the layers cover the whole view: each
+## layer mirrored past its sides (the shader's `mirror`), the sky above filled with the color of the sky layer's
+## top row (its median) and the water below with the water layer's bottom row, the stars repeated sideways and
+## mirrored upward. AS_DRAWN stay as drawn.
 func _fit_screen() -> void:
 	camera.offset = -Screen.frame.position
 	var r := Screen.rect()
@@ -472,6 +467,10 @@ func _fit_screen() -> void:
 		s.position = s.region_rect.position
 		s.texture_repeat = (
 			CanvasItem.TEXTURE_REPEAT_ENABLED if name == "stars" else CanvasItem.TEXTURE_REPEAT_DISABLED
+		)
+		(s.material as ShaderMaterial).set_shader_parameter("mirror", name != "stars")
+		(s.material as ShaderMaterial).set_shader_parameter(
+			"tile", PIER_TILE if name in ["pier", "reflection"] else Vector2.ZERO
 		)
 	# The stars over a taller screen: their field mirrored upward (a child, so it twinkles with them).
 	var stars: Sprite2D = _layer["stars"]
@@ -540,24 +539,6 @@ func _fade(x0: float, x1: float, from: float, to: float, col: Color) -> void:
 		PackedVector2Array([Vector2(x0, from), Vector2(x1, from), Vector2(x1, to), Vector2(x0, to)]),
 		PackedColorArray([col, col, clear, clear])
 	)
-
-
-## Edge columns smoothed (a row's median of the 8 solid pixels beside it, empty if most are clear: carried on sideways
-## on a wide screen, a speck, or a rope's hidden color under clear pixels, would stretch into a line).
-static func _edge_safe(tex: Texture2D) -> Texture2D:
-	var img := tex.get_image()
-	if img.is_compressed():
-		img.decompress()
-	var w := img.get_width()
-	for y in img.get_height():
-		for side: int in [0, w - 8]:
-			var cols: Array[Color] = []
-			for x in range(side, side + 8):
-				if img.get_pixel(x, y).a > 0.5:
-					cols.append(img.get_pixel(x, y))
-			cols.sort_custom(func(a: Color, b: Color) -> bool: return a.get_luminance() < b.get_luminance())
-			img.set_pixel(0 if side == 0 else w - 1, y, cols[cols.size() / 2] if cols.size() > 4 else Color(0, 0, 0, 0))
-	return ImageTexture.create_from_image(img)
 
 
 static func _row_color(tex: Texture2D, y: int) -> Color:
