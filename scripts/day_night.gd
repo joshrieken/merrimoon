@@ -5,7 +5,7 @@ extends Node
 ##
 ## `k` is what's shown: 0 night, 1 day. It moves over TURN seconds when the time changes while playing (time
 ## sped up: the light sweeps up from the horizon, the night or day sounds pause and come back as the other, the
-## music runs a little fast), and jumps when the game starts. Each material that `follow`s it gets it as its
+## lake runs LAPSE times as fast), and jumps when the game starts. Each material that `follow`s it gets it as its
 ## shader parameter `day` (shaders/day_night.gdshader), paused or not. (A global shader parameter never reached
 ## the shaders on the Compatibility renderer.) The opening comes down into whichever it is (owner,
 ## 2026-12-08: no turn there, and no changing it until the view has come down: `locked`). The clock's own
@@ -128,7 +128,20 @@ func refresh(animate := true) -> void:
 		turned.emit(day)
 
 
+## How fast the lake runs while the time turns (owner, 2026-12-08: a time-lapse: clouds, birds, the water all
+## hurrying), at a calm moment only (never mid-trip); the music keeps its own pace.
+const LAPSE := 4.0
+var _lapsing := false
+
+
 func _process(delta: float) -> void:
+	# (Its own clock runs on real time, whatever the lapse.)
+	delta /= Engine.time_scale
+	var turning_now := k != (1.0 if day else 0.0) or _lk < 1.0
+	var lapse := turning_now and not Settings.scripted and not get_tree().paused and calm.call()
+	if lapse != _lapsing:
+		_lapsing = lapse
+		Engine.time_scale = LAPSE if lapse else 1.0
 	_check += delta
 	if _check >= (3.0 if _waiting else 60.0):
 		_check = 0.0
