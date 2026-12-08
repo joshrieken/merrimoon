@@ -30,6 +30,8 @@ static func fresh() -> Dictionary:
 		"shuttles": [],
 		# The Earshell's apps installed (Device.APPS ids).
 		"apps": [],
+		# Odile has said how to install an app (the first time the Apps page had one waiting).
+		"apps_told": false,
 		# The tackle box opened with Odile's code (it's locked until then).
 		"tackle_open": false,
 		"inventory": {},

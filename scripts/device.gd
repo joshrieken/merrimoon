@@ -20,8 +20,11 @@ var _aerial: Node2D
 var _stack: MarginContainer
 ## The apps: what's installed (Save's apps) and what can be, in order; the Apps page's spaces, the line to type
 ## to install the next, the keyboard (how far out, 0..1) and the key last pressed on it.
-const APPS := [{"id": "log", "name": "Logbook"}]
+const APPS := [{"id": "log", "name": "Logbook", "cmd": "log"}]
 var _slots: Control
+var _tell: HBoxContainer
+var _tell_face: OdileFace
+var _tell_text: RichTextLabel
 var _install: RichTextLabel
 var _keys: Control
 var _typed := 0
@@ -141,7 +144,9 @@ func _init() -> void:
 	_number.add_theme_color_override("font_color", INK)
 	_number.custom_minimum_size = Vector2(0, 11)
 	keypad.add_child(_number)
+	# Keys their own size, the pad centered (owner, 2026-12-08: narrower).
 	var grid := GridContainer.new()
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 1)
 	grid.add_theme_constant_override("v_separation", 1)
@@ -149,17 +154,18 @@ func _init() -> void:
 		var b := Button.new()
 		b.text = k
 		b.add_theme_font_size_override("font_size", 10)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(28, 0)
 		b.pressed.connect(_key.bind(k))
 		grid.add_child(b)
 	keypad.add_child(grid)
 	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 1)
 	for kb: Array in [["Del", _del], ["Call", _dial]]:
 		var b := Button.new()
 		b.text = kb[0]
 		b.add_theme_font_size_override("font_size", 10)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(42, 0)
 		b.pressed.connect(kb[1])
 		row.add_child(b)
 	keypad.add_child(row)
@@ -189,6 +195,26 @@ func _init() -> void:
 	# (Above the spaces: the keyboard rises over the bottom of the glass.)
 	apps.add_child(_install)
 	apps.move_child(_install, 0)
+	# Odile's note the first time an app waits (Save's apps_told): her face and how to install it.
+	_tell = HBoxContainer.new()
+	_tell.add_theme_constant_override("separation", 4)
+	_tell.visible = false
+	var tf := Panel.new()
+	tf.theme_type_variation = "CommFrame"
+	tf.custom_minimum_size = Vector2(26, 26)
+	tf.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_tell_face = OdileFace.new(1)
+	_tell_face.position = Vector2(1, 1)
+	tf.add_child(_tell_face)
+	_tell.add_child(tf)
+	_tell_text = RichTextLabel.new()
+	_tell_text.bbcode_enabled = true
+	_tell_text.fit_content = true
+	_tell_text.scroll_active = false
+	_tell_text.custom_minimum_size = Vector2(150, 0)
+	_tell_text.add_theme_font_size_override("normal_font_size", 10)
+	_tell.add_child(_tell_text)
+	apps.add_child(_tell)
 	_pages["apps"] = apps
 	for p: Control in _pages.values():
 		stack.add_child(p)
@@ -235,6 +261,19 @@ func _tab(which: String, quiet := false) -> void:
 	for k: String in _pages:
 		_pages[k].visible = k == which
 	_typed = 0
+	# The first time an app waits on the Apps page, Odile says how to install it; the spaces go to one row for it.
+	var tell: bool = which == "apps" and not _available().is_empty() and not Save.data.get("apps_told", false)
+	_tell.visible = tell
+	_slots.custom_minimum_size.y = 30.0 if tell else 62.0
+	if tell:
+		Save.data["apps_told"] = true
+		Save.write()
+		var said := String(GameData.odile["earshell"]["install"])
+		var mood := String(Odile.tag(said)["mood"])
+		_tell_face.mood = mood if mood != "" else "happy"
+		# (The line's tag sets her face; the words go without it.)
+		_tell_text.text = Odile.markup(RegEx.create_from_string("^\\{[^}]*\\}\\s*").sub(said, ""))
+		UiBits.type_in(_tell_text, _tell_face)
 	_paint_install()
 
 
@@ -257,9 +296,10 @@ func _paint_install() -> void:
 		_install.text = "[center]%s[/center]" % tr("No more apps to install")
 		_kb_to = 0.0
 	else:
-		var line := tr("Install %s") % a["name"]
+		var line := "/install %s" % a["cmd"]
 		_install.text = "[center]%s[/center]" % UiBits.typed_markup(line, _typed, _slip, Color(INK, 0.45), INK)
-		_kb_to = 1.0 if _installing() else 0.0
+		# (Up once the typing starts while her note is showing, so it's read first.)
+		_kb_to = 1.0 if _installing() and (_typed > 0 or not _tell.visible) else 0.0
 	_slots.queue_redraw()
 
 
@@ -270,7 +310,7 @@ func _input(event: InputEvent) -> void:
 	if key.unicode < 32 or key.ctrl_pressed or key.meta_pressed:
 		return
 	get_viewport().set_input_as_handled()
-	var line := tr("Install %s") % _available()["name"]
+	var line := "/install %s" % _available()["cmd"]
 	var ch := char(key.unicode)
 	_pressed = ch.to_upper()
 	_pressed_t = 0.2
@@ -303,6 +343,8 @@ func _draw_slots() -> void:
 	var next := _available()
 	for i in 6:
 		var r := _slot_rect(i)
+		if r.end.y > _slots.size.y:
+			continue
 		var app: Dictionary = APPS[i] if i < APPS.size() else {}
 		var have: bool = not app.is_empty() and app["id"] in installed
 		if have:

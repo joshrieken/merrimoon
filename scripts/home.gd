@@ -612,7 +612,7 @@ func _bit(kind: String, at: Vector2, secs: float, move := Vector2.ZERO, delay :=
 ## (every other one the other way); an empty slot is a dashed outline.
 func _tackle_slot(icon: String, tag: String, i: int) -> Control:
 	var slot := Control.new()
-	slot.custom_minimum_size = Vector2(56, 60)
+	slot.custom_minimum_size = Vector2(56, 52)
 	var empty := icon == ""
 	slot.draw.connect(
 		func() -> void:
@@ -645,7 +645,7 @@ func _tackle_slot(icon: String, tag: String, i: int) -> Control:
 	paper.size = Vector2(50, 0)
 	# The scrap of paper behind the words (drawn by a holder: a label's own text would come out under it).
 	var scrap := Control.new()
-	scrap.position = Vector2(3, 24)
+	scrap.position = Vector2(3, 21)
 	scrap.rotation = deg_to_rad(-2.0 if i % 2 == 0 else 1.5)
 	scrap.pivot_offset = Vector2(25, 10)
 	scrap.draw.connect(
@@ -684,6 +684,13 @@ func _open_tackle() -> void:
 		i += 1
 	UiBits.fade_in(_tackle_window)
 	_tackle_window.visible = true
+	# Centered up and down once laid out, so it never runs off the bottom (owner, 2026-12-08).
+	(
+		(func() -> void:
+			_tackle_window.reset_size()
+			_tackle_window.position.y = maxf(2.0, roundf((180.0 - _tackle_window.size.y) / 2.0)))
+		. call_deferred()
+	)
 	_tackle_window.get_node("V/Close").grab_focus.call_deferred()
 
 
@@ -781,7 +788,7 @@ func _offer_word() -> void:
 		# water after a few tries.
 		var half := w.length() * 3.0 + 4.0
 		var lo := 100.0 + half
-		var hi := (190.0 if tries < 8 else 300.0) - half
+		var hi := minf(190.0 if tries < 8 else 300.0, _reach()) - half
 		_word_pos = Vector2(lo + randf() * maxf(0.0, hi - lo), 124 + randf() * 10).round()
 		var clear := true
 		for m: Node2D in main._patches_root.get_children():
@@ -791,6 +798,18 @@ func _offer_word() -> void:
 		if clear:
 			break
 	Sfx.play("blip")
+
+
+## How far out the gear casts (owner, 2026-12-08: words only where you can reach): the far edge of the furthest
+## layer of shimmers it opens (PatchMarker.place's columns).
+func _reach() -> float:
+	var ps := Rules.patches(main.spot)
+	var layers := maxi(1, ps.size() / 2)
+	var far := 0
+	for p: Dictionary in ps:
+		if Rules.patch_open(p, Save.data["upgrades"]):
+			far = maxi(far, int(p["layer"]))
+	return 108.0 + 142.0 * (far + 1.0) / layers + 14.0
 
 
 func _drop_word() -> void:
@@ -1351,13 +1370,8 @@ func _build_ui() -> void:
 	_shell_btn = Button.new()
 	# Its own picture (art/src/hud.aseprite: the spiral shell, its glowing window, the aerial), not a word or the
 	# pager emoji (owner, 2026-12-08: obvious at a glance).
-	# (Centered by its box, not its aerial: four empty rows under it put the box's middle, rows 4 to 15, on the
-	# button face's middle.)
-	var pic := AtlasTexture.new()
-	pic.atlas = load("res://art/hud/earshell.png")
-	pic.region = Rect2(0, 0, 16, 16)
-	pic.margin = Rect2(0, 0, 0, 4)
-	_shell_btn.icon = pic
+	# (The whole picture, aerial and all, on the middle of the button's face: rows 3 to 18 of a face 1 to 20.)
+	_shell_btn.icon = load("res://art/hud/earshell.png")
 	_shell_btn.tooltip_text = tr("Earshell")
 	_shell_btn.visible = false
 	_shell_btn.pressed.connect(open_earshell)

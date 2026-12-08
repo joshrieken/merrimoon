@@ -67,3 +67,14 @@ func _unhandled_input(event: InputEvent) -> void:
 static func place(layer: int, second: bool, layers: int, y: float) -> Vector2:
 	var x := 108.0 + 142.0 * ((layer + 0.5) / layers) + (14.0 if second else -14.0)
 	return Vector2(roundf(x), y - 6.0 + layer * 4 + (13.0 if second else 0.0))
+
+
+## The next shimmer the gear reaches from `from`, a step `d` along `patches` (locked ones are hidden and skipped);
+## `from` if there's none that way.
+static func next_open(patches: Array, from: int, d: int) -> int:
+	var i := from + d
+	while i >= 0 and i < patches.size():
+		if Rules.patch_open(patches[i], Save.data["upgrades"]):
+			return i
+		i += d
+	return from

@@ -64,8 +64,7 @@ const BOTTOM_ROW := 176.0
 const CLOUDS := [[35, 19, 50, 12, 2.6], [152, 10, 36, 9, 1.9], [240, 16, 44, 11, 3.3]]
 var _clouds: Node2D
 var _cloud_t := 0.0
-## The sky above the picture and the water under it, by night and by day ([night, day]).
-var _sky_colors := [Palette.SHADOW, Palette.SHADOW]
+var _sky_colors := [Palette.SHADOW, Palette.SHADOW]  # (the sky over the picture, [night, day]; the water's below)
 var _water_colors := [Palette.SHADOW, Palette.SHADOW]
 ## Drops thrown up at the bobber: the drops as a fish leaves the water, the splash (style.css drop, splash).
 var _drops: Array = []
@@ -865,6 +864,7 @@ func _show_patches() -> void:
 		)
 		m.n = i
 		m.locked = not Rules.patch_open(patch_list[i], Save.data["upgrades"])
+		m.visible = not m.locked  # (shimmers further out show once the gear reaches them)
 		m.main = self
 		_patches_root.add_child(m)
 	selected = clampi(selected, 0, patch_list.size() - 1)
@@ -1174,14 +1174,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		State.PICK:
 			if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
 				var d := -1 if event.is_action_pressed("ui_left") else 1
-				selected = clampi(selected + d, 0, patch_list.size() - 1)
+				selected = PatchMarker.next_open(patch_list, selected, d)
 				pick_patch(selected)
 			elif event.is_action_pressed("ui_accept"):
 				pick_patch(selected)
 		State.CARD:
 			if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
 				var d := -1 if event.is_action_pressed("ui_left") else 1
-				pick_patch(clampi(selected + d, 0, patch_list.size() - 1))
+				pick_patch(PatchMarker.next_open(patch_list, selected, d))
 			elif event.is_action_pressed("ui_cancel"):
 				_unpick()
 
