@@ -1,6 +1,9 @@
 class_name WeatherView
 extends Node2D
-## The weather drawn over the lake (Weather): in front of the scene and the angler, under the UI.
+## The weather drawn over the lake (Weather): in front of the scene and the angler, under the UI; but each part that
+## belongs inside the scene sits in its layer (owner, 2026-12-08): the cloud deck in the sky with the clouds (behind
+## the hills), the fog banks over the water and far shore (behind the reeds, pier, bucket and angler), the rain's
+## rings on the water's surface (under the pier).
 ## - Rain: thin streaks slanting down, small rings where they land on the water, the sky dimmed toward gray.
 ## - Storm: heavier and more slanted, the sky darker, now and then lightning: the sky lit pale for a moment, once or
 ##   twice (never a hard strobe), thunder a second or three later.
@@ -32,6 +35,7 @@ const LANTERN := Vector2(91, 100)
 ## the sky, wide billows, more solid).
 var _fog := ColorRect.new()
 var _deck := ColorRect.new()
+var _water := Node2D.new()
 
 
 func _ready() -> void:
@@ -40,7 +44,9 @@ func _ready() -> void:
 		m.shader = preload("res://shaders/fog.gdshader")
 		r.material = m
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(r)
+	# Into the lake's layers (Main.LAYERS), deferred: the lake is still being built when this is added.
+	_water.draw.connect(_draw_rings)
+	_place.call_deferred()
 	var dm := _deck.material as ShaderMaterial
 	dm.set_shader_parameter("band_y", 14.0)
 	dm.set_shader_parameter("band_h", 30.0)
@@ -50,6 +56,14 @@ func _ready() -> void:
 		_drops.append(_new_drop(true))
 	for i in SNOW:
 		_flakes.append(Vector3(randf() * 360.0 - 20.0, randf() * 200.0 - 20.0, randf()))
+
+
+func _place() -> void:
+	var main := get_parent()
+	var layer: Dictionary = main.get("_layer")
+	for put: Array in [[_deck, "clouds"], [_water, "ripples"], [_fog, "lantern_glow"]]:
+		main.add_child(put[0])
+		main.move_child(put[0], (layer[put[1]] as Node).get_index() + 1)
 
 
 func _new_drop(anywhere := false) -> Dictionary:
@@ -142,6 +156,7 @@ func _process(delta: float) -> void:
 		fm.set_shader_parameter("drift", _t * 3.0 if moving else 0.0)
 		fm.set_shader_parameter("tint", Palette.FOG.lerp(Palette.FOG_DAY, DayNight.k))
 	queue_redraw()
+	_water.queue_redraw()
 
 
 func _draw() -> void:
@@ -170,10 +185,6 @@ func _draw() -> void:
 		for i in mini(n, _drops.size()):
 			var p: Vector2 = _drops[i]["p"]
 			draw_line(p, p - dir * len, Color(col, 0.35), 1.0)
-		for ring: Array in _rings:
-			var k: float = ring[1] / 0.5
-			var w := 1.0 + 3.0 * k
-			draw_rect(Rect2(ring[0] - Vector2(w, 0), Vector2(w * 2.0, 1)), Color(col, 0.35 * (1.0 - k) * wet))
 	if snow > 0.0:
 		var flake := Palette.WHITE
 		for i in int(_flakes.size() * snow):
@@ -205,6 +216,16 @@ func _draw() -> void:
 			fa = 0.16
 		if fa > 0.0:
 			draw_rect(r, Color(Palette.WHITE, fa * storm))
+
+
+## The rain's rings where drops land on the water, drawn at the water's surface (`_water`, under the pier).
+func _draw_rings() -> void:
+	var wet := Weather.amount("rain") + Weather.amount("storm")
+	var col := Palette.RAIN_STREAK.lerp(Palette.WHITE, DayNight.k)
+	for ring: Array in _rings:
+		var k: float = ring[1] / 0.5
+		var w := 1.0 + 3.0 * k
+		_water.draw_rect(Rect2(ring[0] - Vector2(w, 0), Vector2(w * 2.0, 1)), Color(col, 0.35 * (1.0 - k) * wet))
 
 
 ## Snow lying on the pier: along the deck's top, thicker as it builds (a dotted line first, then solid, then a
