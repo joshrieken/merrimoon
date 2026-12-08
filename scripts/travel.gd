@@ -177,8 +177,8 @@ func _input(event: InputEvent) -> void:
 	if phase == "done":
 		return
 	var press := false
-	if event is InputEventKey and event.pressed and not event.echo and not event.is_action("pause"):
-		press = not (event.keycode in [KEY_SHIFT, KEY_META, KEY_CTRL, KEY_ALT, KEY_TAB])
+	if event is InputEventKey:
+		press = Settings.is_skip_key(event)
 	elif event is InputEventMouseButton or event is InputEventJoypadButton:
 		press = event.pressed
 	if not press:

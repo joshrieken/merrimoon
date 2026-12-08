@@ -193,6 +193,23 @@ func next_text_speed() -> void:
 	_write()
 
 
+## Keys that move a scene on or skip it (owner, 2026-12-08: Cmd+Shift+4 for a screenshot was skipping the
+## opening): Space or Enter, pressed alone.
+const SKIP_KEYS := [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]
+
+
+## A key press with Cmd or Ctrl held: the system's or the player's shortcut, never the game's.
+func is_shortcut(event: InputEvent) -> bool:
+	var k := event as InputEventKey
+	return k != null and (k.meta_pressed or k.ctrl_pressed)
+
+
+## A press of Space or Enter with no Cmd, Ctrl or Alt: what skips or moves a scene on.
+func is_skip_key(event: InputEvent) -> bool:
+	var k := event as InputEventKey
+	return k != null and k.pressed and not k.echo and not (is_shortcut(k) or k.alt_pressed) and k.keycode in SKIP_KEYS
+
+
 func next_crt() -> void:
 	crt = CRTS[(CRTS.find(crt) + 1) % CRTS.size()]
 	_write()

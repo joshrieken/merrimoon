@@ -121,7 +121,7 @@ the side, slowly coming out of the dark, big and close, banked as it coasts to a
 the stars to the lake, the ark leading the way down on a wide arc with a trail behind it, settling into its
 parking place, its colors coming round from the night's (it looks the same in either theme out in space) to
 its own; the line fades very slowly and the hum gives way to the lake's own sounds. Then the ark's light opens slowly down from it and Launch shuttle fades in
-(its press as on any visit; Begin has its own sound, a soft press and a low airy rise), and the landing (any key or tap skips the way down; holding a key skips the landing). (hooks.js
+(its press as on any visit; Begin has its own sound, a soft press and a low airy rise), and the landing (any key or tap skips the way down; holding Space or Enter skips the landing; Cmd or Ctrl shortcuts never skip). (hooks.js
 `Intro`, owner 2026-12-06.) The ark (`Scene` @ark_px): a disc, so it moves any way without turning (thrusters
 underneath), glass tanks of water on top with sand but no fish yet, weathered, with barnacles and algae underneath (it can go
 underwater, which the story reveals later); this look is the demo's, and later

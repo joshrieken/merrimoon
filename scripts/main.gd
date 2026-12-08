@@ -103,7 +103,7 @@ var _passage_box: PassageBox
 ## The trip's skill buttons, in key order ([ ] \\, or Alt+1/2/3).
 ## WPM, accuracy and fish so far (the prototype's trip hud).
 ## Odile's briefing note before the countdown (hooks.js briefing): her face, an emote, her lines for a first
-## visit, "Press any key to start".
+## visit; Space, Enter or a click starts.
 var _brief: TripBrief
 var _brief_at := 0
 var _cast_target := Vector2.ZERO
@@ -972,8 +972,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if state == State.CASTING and _note_up:
 		var press := false
-		if event is InputEventKey and event.pressed and not event.echo:
-			press = not (event.keycode in [KEY_SHIFT, KEY_META, KEY_CTRL, KEY_ALT, KEY_TAB])
+		if event is InputEventKey:
+			press = Settings.is_skip_key(event)
 		elif event is InputEventMouseButton:
 			press = event.pressed
 		if press:
@@ -997,7 +997,7 @@ func _input(event: InputEvent) -> void:
 		_use_skill(k)
 		return
 	var code: int = event.unicode
-	if code < 32:
+	if code < 32 or Settings.is_shortcut(event):
 		return
 	var now := _now()
 	if not fight.active and not fight.done:
@@ -1071,7 +1071,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	# Home: a letter goes to a word on the water; a click to whatever is there.
 	if state in [State.LOOK, State.PICK]:
-		if event is InputEventKey and event.pressed and not event.echo and event.unicode >= 97 and event.unicode <= 122:
+		if (
+			event is InputEventKey
+			and event.pressed
+			and not event.echo
+			and not Settings.is_shortcut(event)
+			and event.unicode >= 97
+			and event.unicode <= 122
+		):
 			if home.type_char(char(event.unicode)):
 				get_viewport().set_input_as_handled()
 				return

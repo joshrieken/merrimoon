@@ -1,7 +1,7 @@
 class_name Comm
 extends CanvasLayer
 ## Odile on the comm (the prototype's HomeLive call and its Comm hook): the Earshell rings in the angler's cloak,
-## they get it out (a first visit waits to be answered: any key, Answer, or a click on it; calling her, it dials
+## they get it out (a first visit waits to be answered: Space or Enter, Answer, or a click on it; calling her, it dials
 ## and rings out and she picks up), she picks up big ("HIIII!!!!" and a wave) and shrinks into the panel, then
 ## her lines type out a letter at a time with a blip, her face moving with each line's mood and her mouth with
 ## the words, the line's emoji popping in near its end, and the angler reacting once it's said. Enter, Space or
@@ -573,9 +573,9 @@ func _done() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.is_action("pause"):
+		if event.is_action("pause") or Settings.is_shortcut(event):
 			return
-		if _phase == "ring" and _answer.visible:
+		if _phase == "ring" and _answer.visible and Settings.is_skip_key(event):
 			get_viewport().set_input_as_handled()
 			_answer_it()
 			return
@@ -763,6 +763,10 @@ func _build() -> void:
 	who.size = Vector2(80, 10)
 	who.position = Vector2(15 - 40, 32)
 	who.theme_type_variation = "CommWho"
+	# Its words a pixel lower than the font sets them, so they sit in the middle of the box.
+	var box := who.get_theme_stylebox("normal").duplicate() as StyleBox
+	box.content_margin_top += 1.0
+	who.add_theme_stylebox_override("normal", box)
 	_caller.add_child(who)
 	_answer = _button(tr("Answer"), true)
 	_answer.add_theme_font_size_override("font_size", 11)

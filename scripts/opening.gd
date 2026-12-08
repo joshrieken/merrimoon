@@ -8,7 +8,7 @@ extends Node2D
 ## its place. Then the ark's light opens down to Launch shuttle; pressed, the bay light flashes amber, the ark
 ## shudders and kicks the shuttle out, which swoops down to the end of the pier (data/opening.json: the
 ## prototype's keyframes), the hatch opens, the ramp slides out, and the angler steps off with the bucket, sets
-## it down and walks to their spot; the shuttle flies home into the ark. Holding any key (or the mouse) skips.
+## it down and walks to their spot; the shuttle flies home into the ark. Holding Space or Enter (or the mouse) skips.
 ## Runs on its own clock in _process, so the pause menu stops it. Emits `finished`.
 
 signal finished
@@ -649,7 +649,7 @@ func _draw_hint() -> void:
 	# Small and faint in the corner, out of the way (owner, 2026-12-08); brighter while a hold is filling it.
 	# (Holding before the hint is up still skips, and shows it.)
 	var a := maxf(_hint_k * 0.45, 0.8 if _hold_since >= 0.0 else 0.0)
-	var label := tr("Hold any key to skip")
+	var label := tr("Hold Space to skip")
 	var size := 8
 	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var r := Screen.rect()
@@ -672,6 +672,9 @@ func _input(event: InputEvent) -> void:
 			return
 		key = "k%d" % event.physical_keycode
 		down = event.pressed
+		# Only Space or Enter count toward a skip; any other key (a screenshot's Cmd+Shift+4) goes by.
+		if down and not Settings.is_skip_key(event) or not down and not _held.has(key):
+			return
 	elif event is InputEventMouseButton:
 		key = "m%d" % event.button_index
 		down = event.pressed
