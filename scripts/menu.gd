@@ -3,9 +3,12 @@ extends CanvasLayer
 ## The pause menu: Esc or a controller's Start. The game stops underneath (the tree pauses, so a trip's clock,
 ## tweens and typing all wait) and the menu runs on its own. Items are plain text; the focused one turns gold
 ## with a bobber beside it. Up and down (arrows, d-pad) move, Enter or A picks, left and right set a volume
-## (or a click on its pips). Resume, leave a trip (dropped, as the prototype's Leave: no fish, no pay), tune the
-## reel again, fullscreen, the music and volumes, Accessibility (its own page: motion, Odile's text speed, fish
-## pull, colorblind-safe colors, the keys), Start over, quit (desktop only).
+## (or a click on its pips), and left and right also step a setting either way. The first page is short (owner,
+## 2026-12-08: easier to use): Resume, leave a trip (dropped, as the prototype's Leave: no fish, no pay), tune
+## the reel again, then a page each for Sound (music, the next song, volumes), Display (fullscreen, CRT, time of
+## day, pointer), Accessibility (motion, Odile's text speed, fish pull, colorblind-safe colors, all settings to
+## default) and Controls (the keys), then Start over, a bug report to copy, quit (desktop only). Esc on a page
+## goes back to the first.
 
 signal leave_trip
 signal tune
@@ -29,6 +32,11 @@ var _crt: Button
 var _time: Button
 var _access: VBoxContainer
 var _access_btn: Button
+## The pages after the first, and the first page's row that opens each (focused again on the way back).
+var _pages: Array[VBoxContainer] = []
+var _opener := {}
+## How many values each setting row steps through (left takes it back one: that many minus one presses).
+var _steps := {}
 var _key_rows := {}
 var _volume_pips := {}
 ## The action waiting for its new key, and why the last one was turned down.
@@ -77,21 +85,6 @@ func build(base: Theme) -> void:
 	top.add_child(title)
 	var ver := UiBits.label("v" + BugReport.version(), 10, Palette.DIM)
 	top.add_child(ver)
-	var report := Button.new()
-	report.text = tr("Copy a bug report")
-	report.theme_type_variation = "MenuItem"
-	report.add_theme_color_override("font_color", Palette.DIM)
-	report.focus_entered.connect(func() -> void: Sfx.play("blip"))
-	report.pressed.connect(
-		func() -> void:
-			Sfx.play("click")
-			DisplayServer.clipboard_set(BugReport.text())
-			report.text = tr("Copied")
-			get_tree().create_timer(2.0, true).timeout.connect(func() -> void: report.text = tr("Copy a bug report"))
-	)
-	top.add_child(report)
-	# As wide as "Copy a bug report" while it says "Copied", so the row doesn't move.
-	report.custom_minimum_size.x = report.get_combined_minimum_size().x
 	_button(tr("Resume"), close)
 	_leave = _button(
 		tr("Leave this trip"),
@@ -105,54 +98,90 @@ func build(base: Theme) -> void:
 			close()
 			tune.emit()
 	)
-	_full = _button(
-		"",
+	var sound := _page(tr("Sound"))
+	var display := _page(tr("Display"))
+	_access = _page(tr("Accessibility"))
+	var controls := _page(tr("Controls"))
+	_opener[sound] = _button(tr("Sound"), func() -> void: _show(sound))
+	_opener[display] = _button(tr("Display"), func() -> void: _show(display))
+	_access_btn = _button(tr("Accessibility"), func() -> void: _show(_access))
+	_opener[_access] = _access_btn
+	_opener[controls] = _button(tr("Controls"), func() -> void: _show(controls))
+	_over = _button(tr("Start over"), _ask_start_over)
+	var report: Button
+	report = _button(
+		tr("Copy a bug report"),
 		func() -> void:
-			Settings.set_fullscreen(not Settings.fullscreen)
-			_label_full()
+			DisplayServer.clipboard_set(BugReport.text())
+			report.text = tr("Copied")
+			get_tree().create_timer(2.0, true).timeout.connect(func() -> void: report.text = tr("Copy a bug report"))
 	)
-	_crt = _button(
-		"",
-		func() -> void:
-			Settings.next_crt()
-			_label_full()
-	)
-	_time = _button(
-		"",
-		func() -> void:
-			Settings.next_time_of_day()
-			DayNight.refresh()
-			_label_full()
-	)
-	_music = _button(
-		"",
+	report.add_theme_color_override("font_color", Palette.DIM)
+	if OS.has_feature("pc"):
+		_button(tr("Quit"), func() -> void: get_tree().quit())
+	# --- Sound
+	_music = _option(
+		2,
 		func() -> void:
 			Music.set_on(not Settings.music_on)
-			_label_music()
+			_label_music(),
+		sound
 	)
 	_song = _button(
 		"",
 		func() -> void:
 			if Settings.music_on:
-				Music.next()
+				Music.next(),
+		sound
 	)
 	# A long song name is cut off rather than widening the menu.
 	_song.clip_text = true
 	for bus: String in Settings.BUSES:
-		_pips({"Master": tr("Volume"), "Sfx": tr("Sounds"), "Ambience": tr("Around the lake")}.get(bus, bus), bus)
+		_pips(
+			{"Master": tr("Volume"), "Sfx": tr("Sounds"), "Ambience": tr("Around the lake")}.get(bus, bus), bus, sound
+		)
 	_button(
 		tr("Default volume"),
 		func() -> void:
 			Settings.reset_volume()
 			for bus: String in _volume_pips:
 				_volume_pips[bus].value = int(Settings.volume[bus] / 10)
-				_volume_pips[bus].queue_redraw()
+				_volume_pips[bus].queue_redraw(),
+		sound
 	)
-	_access_btn = _button(tr("Accessibility"), func() -> void: _show(_access))
-	_over = _button(tr("Start over"), _ask_start_over)
-	if OS.has_feature("pc"):
-		_button(tr("Quit"), func() -> void: get_tree().quit())
-	_build_access()
+	_back(sound)
+	# --- Display
+	_full = _option(
+		2,
+		func() -> void:
+			Settings.set_fullscreen(not Settings.fullscreen)
+			_label_full(),
+		display
+	)
+	_crt = _option(
+		Settings.CRTS.size(),
+		func() -> void:
+			Settings.next_crt()
+			_label_full(),
+		display
+	)
+	_time = _option(
+		Settings.TIMES.size(),
+		func() -> void:
+			Settings.next_time_of_day()
+			DayNight.refresh()
+			_label_full(),
+		display
+	)
+	_pointer = _option(
+		Settings.POINTER_SIZES.size(),
+		func() -> void:
+			Settings.next_pointer_size()
+			_label_full(),
+		display
+	)
+	_back(display)
+	_build_access(controls)
 	_panel.resized.connect(_center_panel)
 	Screen.changed.connect(_center_panel)
 	_cursor = Node2D.new()
@@ -160,53 +189,34 @@ func build(base: Theme) -> void:
 	root.add_child(_cursor)
 
 
-## The Accessibility page, in the same panel: Motion, Odile's text, Fish pull, Colors, Pointer, then a row per key
-## (Enter or a click, then the new key), Default keys and Back.
-func _build_access() -> void:
-	_access = VBoxContainer.new()
-	_access.add_theme_constant_override("separation", 0)
-	_access.visible = false
-	# Wide enough for its longest value, so the panel never moves as values change.
-	_access.custom_minimum_size = Vector2(162, 0)
-	_panel.add_child(_access)
-	var title := Label.new()
-	title.text = "Accessibility"
-	title.add_theme_color_override("font_color", UiTheme.GOLD)
-	title.add_theme_font_size_override("font_size", 11)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_access.add_child(title)
-	_motion = _button(
-		"",
+## The Accessibility page (Motion, Odile's text, Fish pull, Colors, All settings to default) and the Controls page
+## (a row per key: Enter or a click, then the new key; Default keys).
+func _build_access(controls: VBoxContainer) -> void:
+	_motion = _option(
+		Settings.MOTIONS.size(),
 		func() -> void:
 			Settings.next_motion()
 			_label_speed(),
 		_access
 	)
-	_speed = _button(
-		"",
+	_speed = _option(
+		Settings.TEXT_SPEEDS.size(),
 		func() -> void:
 			Settings.next_text_speed()
 			_label_speed(),
 		_access
 	)
-	_pull = _button(
-		"",
+	_pull = _option(
+		Settings.PULLS.size(),
 		func() -> void:
 			Settings.next_pull()
 			_label_speed(),
 		_access
 	)
-	_colors = _button(
-		"",
+	_colors = _option(
+		2,
 		func() -> void:
 			Settings.set_safe_colors(not Settings.safe_colors)
-			_label_speed(),
-		_access
-	)
-	_pointer = _button(
-		"",
-		func() -> void:
-			Settings.next_pointer_size()
 			_label_speed(),
 		_access
 	)
@@ -217,7 +227,7 @@ func _build_access() -> void:
 				_capturing = action
 				_refused.erase(action)
 				_label_keys(),
-			_access
+			controls
 		)
 		# Why a key was turned down can run long: cut off, never widening the page.
 		_key_rows[action].clip_text = true
@@ -227,8 +237,9 @@ func _build_access() -> void:
 			Settings.reset_keys()
 			_refused.clear()
 			_label_keys(),
-		_access
+		controls
 	)
+	_back(controls)
 	# Everything, volumes and fullscreen too: a second press within 3 s does it.
 	var reset_all: Button
 	reset_all = _button(
@@ -253,22 +264,56 @@ func _build_access() -> void:
 				_volume_pips[bus].queue_redraw(),
 		_access
 	)
-	_button(tr("Back"), func() -> void: _show(_box), _access)
+	_back(_access)
 
 
-## Shows a page of the menu and focuses its first item (the Accessibility row on the way back).
+## Shows a page of the menu and focuses its first item (on the way back, the first page's row for the page left).
 func _show(page: VBoxContainer) -> void:
+	var was: VBoxContainer = null
+	for p: VBoxContainer in _pages:
+		if p.visible:
+			was = p
 	_capturing = ""
 	_refused.clear()
 	_box.visible = page == _box
-	_access.visible = page == _access
+	for p: VBoxContainer in _pages:
+		p.visible = p == page
 	_label_speed()
 	_label_keys()
+	_label_full()
+	_label_music()
 	_fit_pages()
 	if page == _box:
-		_access_btn.grab_focus()
+		(_opener[was] if was != null else _box.get_child(1)).grab_focus()
 	else:
 		page.get_child(1).grab_focus()
+
+
+## A page after the first: its title, then its rows (in the same panel, hidden until opened).
+func _page(title_text: String) -> VBoxContainer:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 0)
+	page.visible = false
+	_panel.add_child(page)
+	var title := Label.new()
+	title.text = title_text
+	title.add_theme_color_override("font_color", UiTheme.GOLD)
+	title.add_theme_font_size_override("font_size", 11)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page.add_child(title)
+	_pages.append(page)
+	return page
+
+
+## A setting row: Enter, a click or right steps it on; left steps it back (its `steps` values round).
+func _option(steps: int, on_press: Callable, box: VBoxContainer) -> Button:
+	var b := _button("", on_press, box)
+	_steps[b] = {"steps": steps, "press": on_press}
+	return b
+
+
+func _back(page: VBoxContainer) -> void:
+	_button(tr("Back"), func() -> void: _show(_box), page)
 
 
 func open() -> void:
@@ -296,19 +341,19 @@ func open() -> void:
 	_box.get_child(1).grab_focus()
 
 
-## Both pages the size of the bigger, so the panel stays put switching between them.
+## Every page the size of the biggest, so the panel stays put switching between them.
 func _fit_pages() -> void:
-	var shown := _box.visible
-	_box.custom_minimum_size = Vector2.ZERO
-	_access.custom_minimum_size = Vector2(162, 0)
-	_box.visible = true
-	_access.visible = true
-	var w := maxf(_box.get_combined_minimum_size().x, _access.get_combined_minimum_size().x)
-	var h := maxf(_box.get_combined_minimum_size().y, _access.get_combined_minimum_size().y)
-	_box.visible = shown
-	_access.visible = not shown
-	_box.custom_minimum_size = Vector2(w, h)
-	_access.custom_minimum_size = Vector2(w, h)
+	var all: Array[VBoxContainer] = [_box]
+	all.append_array(_pages)
+	var showing := all.map(func(p: VBoxContainer) -> bool: return p.visible)
+	var size := Vector2(150, 0)
+	for p: VBoxContainer in all:
+		p.custom_minimum_size = Vector2.ZERO
+		p.visible = true
+		size = size.max(p.get_combined_minimum_size())
+	for i in all.size():
+		all[i].visible = showing[i]
+		all[i].custom_minimum_size = size
 	_panel.reset_size()
 
 
@@ -401,15 +446,34 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if is_instance_valid(_confirm):
 			_keep_playing()
-		elif _access.visible:
+		elif not _box.visible:
 			_show(_box)
 		else:
 			close()
 
 
+## Left or right on a setting row: one step on, or (that many minus one) back round to the one before.
+func _step(on: bool) -> void:
+	var f := get_viewport().gui_get_focus_owner()
+	if not _steps.has(f):
+		return
+	get_viewport().set_input_as_handled()
+	var row: Dictionary = _steps[f]
+	Sfx.play("click")
+	for i in 1 if on else int(row["steps"]) - 1:
+		(row["press"] as Callable).call()
+
+
 ## Waiting for a key: the next key pressed goes to that action (Esc puts it back as it was, unless it's Pause
 ## being set).
 func _input(event: InputEvent) -> void:
+	if (
+		visible
+		and _capturing == ""
+		and (event.is_action_pressed("ui_left", true) or event.is_action_pressed("ui_right", true))
+	):
+		_step(event.is_action_pressed("ui_right", true))
+		return
 	if not visible or _capturing == "" or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	get_viewport().set_input_as_handled()
@@ -459,6 +523,9 @@ func _label_speed() -> void:
 	)
 	_pull.text = tr("Fish pull       %d%%") % Settings.pull
 	_colors.text = tr("Colors          %s") % (tr("Colorblind-safe") if Settings.safe_colors else tr("Standard"))
+
+
+func _label_pointer() -> void:
 	_pointer.text = (
 		tr("Pointer         %s")
 		% {"small": tr("Small"), "medium": tr("Medium"), "large": tr("Large")}[Settings.pointer_size]
@@ -490,6 +557,7 @@ func _label_full() -> void:
 	_time.text = (
 		tr("Time of day     %s") % {"auto": tr("Auto"), "day": tr("Day"), "night": tr("Night")}[Settings.time_of_day]
 	)
+	_label_pointer()
 
 
 func _button(text: String, on_press: Callable, box: VBoxContainer = null) -> Button:
@@ -507,7 +575,7 @@ func _button(text: String, on_press: Callable, box: VBoxContainer = null) -> But
 	return b
 
 
-func _pips(text: String, bus: String) -> void:
+func _pips(text: String, bus: String, box: VBoxContainer) -> void:
 	var p := Pips.new()
 	p.label = text
 	p.value = int(Settings.volume[bus] / 10)
@@ -517,7 +585,7 @@ func _pips(text: String, bus: String) -> void:
 			Sfx.play("tick")
 	)
 	p.focus_entered.connect(func() -> void: Sfx.play("blip"))
-	_box.add_child(p)
+	box.add_child(p)
 	_volume_pips[bus] = p
 
 
