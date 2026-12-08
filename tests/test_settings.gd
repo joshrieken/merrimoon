@@ -57,3 +57,39 @@ func test_fish_pull_scales_the_line() -> void:
 	var light := Trip.begin(save, 0, "p0", 40)
 	assert_almost_eq(float(light.params["drag"]), maxf(0.15, float(full.params["drag"]) * 0.6), 0.002)
 	assert_eq(light.pace, 40)
+
+
+func test_every_setting_comes_back_after_a_restart() -> void:
+	var was := {
+		"volume": Settings.volume.duplicate(),
+		"music_on": Settings.music_on,
+		"text_speed": Settings.text_speed,
+		"motion": Settings.motion,
+		"safe_colors": Settings.safe_colors,
+	}
+	Settings.volume["Music"] = 30
+	Settings.music_on = false
+	Settings.text_speed = "fast"
+	Settings.motion = "reduced"
+	Settings.pull = 60
+	Settings.safe_colors = true
+	Settings.keys["comm_back"] = KEY_BACKSPACE
+	Settings._write()
+	var fresh: Node = load("res://scripts/settings.gd").new()
+	fresh.path = Settings.path
+	fresh._ready()
+	assert_eq(fresh.volume["Music"], 30)
+	assert_false(fresh.music_on)
+	assert_eq(fresh.text_speed, "fast")
+	assert_eq(fresh.motion, "reduced")
+	assert_eq(fresh.pull, 60)
+	assert_true(fresh.safe_colors)
+	assert_eq(fresh.keys["comm_back"], int(KEY_BACKSPACE))
+	fresh.free()
+	Settings.volume = was["volume"]
+	Settings.music_on = was["music_on"]
+	Settings.text_speed = was["text_speed"]
+	Settings.motion = was["motion"]
+	Settings.safe_colors = was["safe_colors"]
+	for bus: String in Settings.BUSES:
+		Settings._apply_volume(bus)
