@@ -790,7 +790,10 @@ func _offer_word() -> void:
 	var font: Font = main._theme.default_font
 	var wide := font.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 	if _practiced < 2:
-		wide = maxf(wide, font.get_string_size(tr("type to practice casting"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x)
+		var tiny := UiTheme.tiny()
+		wide = maxf(
+			wide, tiny.get_string_size(tr("type to practice casting"), HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.TINY).x
+		)
 	var best := -INF
 	var best_pos := Vector2.ZERO
 	for tries in 40:
@@ -801,7 +804,7 @@ func _offer_word() -> void:
 		var hi := minf(190.0 if tries < 10 else 300.0, _reach()) - half
 		# (Anywhere down the water from just under the far shore, so there's room between the shimmers' rows.)
 		var at := Vector2(lo + randf() * maxf(0.0, hi - lo), 122 + randf() * 46).round()
-		var box := Rect2(at.x - half, at.y - 15, half * 2.0, 26 if _practiced < 2 else 17)
+		var box := Rect2(at.x - half, at.y - 15, half * 2.0, 23 if _practiced < 2 else 17)
 		var gap := INF
 		for m: Node2D in main._patches_root.get_children():
 			if not m.visible:
@@ -1124,16 +1127,17 @@ func _draw_fx() -> void:
 			_fx.draw_string(font, Vector2(x + shake, y), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
 			x += font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		if _practiced < 2 and not _word_code:
+			# In the tiny font (owner, 2026-12-08: smaller), on a whole pixel.
 			var hint := tr("type to practice casting")
-			var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			var hw := UiTheme.tiny().get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.TINY).x
 			_fx.draw_string(
-				font,
-				Vector2(_word_pos.x - hw / 2.0, _word_pos.y + 3),
+				UiTheme.tiny(),
+				Vector2(roundf(_word_pos.x - hw / 2.0), _word_pos.y + 2),
 				hint,
 				HORIZONTAL_ALIGNMENT_LEFT,
 				-1,
-				10,
-				Color(Palette.HINT_VIOLET, 0.6)
+				UiTheme.TINY,
+				Color(Palette.HINT_VIOLET, 0.75)
 			)
 	# The practice rod, its line and lure.
 	if _cast_t >= 0.0 and _cast_t < CAST_END:

@@ -19,6 +19,19 @@ static func make() -> Theme:
 
 
 ## VT323 with its ligatures off ("fi" stays two letters).
+## The tiny font for small hints (owner, 2026-12-08: smaller than VT323 can go and stay legible): Tiny5 (OFL,
+## fonts/), crisp at its own size TINY. Loaded once.
+const TINY := 8
+static var _tiny: FontVariation
+
+
+static func tiny() -> FontVariation:
+	if _tiny == null:
+		_tiny = FontVariation.new()
+		_tiny.base_font = load("res://fonts/tiny5.ttf")
+	return _tiny
+
+
 static func font() -> FontVariation:
 	var f := FontVariation.new()
 	f.base_font = load("res://fonts/vt323-latin-400-normal.woff2")

@@ -20,7 +20,7 @@ Rules for this repo:
   change can break: name the devices that show the risk (`desktop` is the shortest, `iphone` portrait) and
   `PARTS=shapes` or `PARTS=playthrough` for one half; `STRESS=1` fills everything a player can grow or change to its extreme (huge money, level 40, 3-digit pace, every fish x 999, long key names) for any change to text or numbers; the whole sweep after a layout-wide change. Pixel art
   only, on a 16 px grid (8 px for UI; PROCESS.md "The pixel grid"), the palette and moon energy in STORY.md. Text is VT323 throughout (`UiTheme.font()`, ligatures off; the owner picked it over
-  Pixelify Sans, unreadable at 320x180), at 10 or 11. Fonts are in `fonts/` (OFL, licenses beside them).
+  Pixelify Sans, unreadable at 320x180), at 10 or 11; small hints only in Tiny5 at 8 (`UiTheme.tiny()`, owner 2026-12-08), crisp at that size alone. Fonts are in `fonts/` (OFL, licenses beside them).
 - **How it's built** (PORT.md "how the game is built", 2026-12-07): one scene per screen, the `Palette` names
   (no hex in scripts), one UI theme `ui/theme.tres` (no StyleBoxFlat in code: give a control its `theme_type_variation`; `UiTheme.make()` loads it, `tools/make_theme.gd` first wrote it), Aseprite sources in `art/src/` (one file per group, a layer per piece; `tools/export_art.sh [names]` writes each layer to `art/<group>/<layer>.png`; edit the source, never the PNG), a versioned
   save with ordered migrations, English first (UI words via `tr()`, translation kept possible), typed GDScript (untyped warnings are errors), audio buses Music /
