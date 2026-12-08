@@ -8,7 +8,9 @@ extends Node
 ## music runs a little fast), and jumps when the game starts. Each material that `follow`s it gets it as its
 ## shader parameter `day` (shaders/day_night.gdshader), paused or not. (A global shader parameter never reached
 ## the shaders on the Compatibility renderer.) The opening holds the night (`held`)
-## and lets go when the angler is on the pier.
+## and lets go as the view arrives at the lake. The clock's own changes (Auto) wait for a calm moment: not
+## during a trip, the tuning, a call or the opening (`calm`, set by main); a change chosen in the menu happens
+## at once.
 
 signal turning(to_day: bool)
 signal turned(day: bool)
@@ -25,6 +27,10 @@ var held := false:
 		# Taking hold drops into the night at once; letting go turns to day, if it's day, as time sped up.
 		refresh(not v)
 var _check := 0.0
+## Whether now is a good moment for the clock to turn the time (main sets it); until it is, it checks every few
+## seconds.
+var calm: Callable = func() -> bool: return true
+var _waiting := false
 var _materials: Array[WeakRef] = []
 
 
@@ -71,9 +77,11 @@ func refresh(animate := true) -> void:
 
 func _process(delta: float) -> void:
 	_check += delta
-	if _check >= 60.0:
+	if _check >= (3.0 if _waiting else 60.0):
 		_check = 0.0
-		refresh()
+		_waiting = wants_day() != day and not held and not calm.call()
+		if not _waiting:
+			refresh()
 	var target := 1.0 if day else 0.0
 	if k != target:
 		_show(move_toward(k, target, delta / TURN))

@@ -147,6 +147,8 @@ func _ready() -> void:
 	_clouds.draw.connect(_draw_clouds)
 	add_child(_clouds)
 	move_child(_clouds, _layer["clouds"].get_index() + 1)
+	# The clock turns the time only while the angler is at home or on the map, no call going.
+	DayNight.calm = func() -> bool: return state in [State.LOOK, State.PICK, State.MAP, State.PAGE] and comm == null
 	_sky = Node2D.new()
 	_sky.draw.connect(_draw_sky)
 	DayNight.shown.connect(func(_k: float) -> void: _sky.queue_redraw())

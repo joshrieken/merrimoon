@@ -5,10 +5,10 @@ extends CanvasLayer
 ## with a bobber beside it. Up and down (arrows, d-pad) move, Enter or A picks, left and right set a volume
 ## (or a click on its pips), and left and right also step a setting either way. The first page is short (owner,
 ## 2026-12-08: easier to use): Resume, leave a trip (dropped, as the prototype's Leave: no fish, no pay), tune
-## the reel again, then a page each for Sound (music, the next song, volumes), Display (fullscreen, CRT, time of
-## day, pointer), Accessibility (motion, Odile's text speed, fish pull, colorblind-safe colors, all settings to
-## default) and Controls (the keys), then Start over, a bug report to copy, quit (desktop only). Esc on a page
-## goes back to the first.
+## the reel again, the time of day, then a page each for Sound (music, the next song, volumes), Display
+## (fullscreen, CRT, pointer), Accessibility (motion, Odile's text speed, fish pull, colorblind-safe colors,
+## all settings to default) and Controls (the keys), then Start over, a bug report to copy, quit (desktop
+## only). Esc on a page goes back to the first.
 
 signal leave_trip
 signal tune
@@ -98,6 +98,15 @@ func build(base: Theme) -> void:
 			close()
 			tune.emit()
 	)
+	# Time of day on the first page (owner, 2026-12-08).
+	_time = _option(
+		Settings.TIMES.size(),
+		func() -> void:
+			Settings.next_time_of_day()
+			DayNight.refresh()
+			_label_full(),
+		_box
+	)
 	var sound := _page(tr("Sound"))
 	var display := _page(tr("Display"))
 	_access = _page(tr("Accessibility"))
@@ -162,14 +171,6 @@ func build(base: Theme) -> void:
 		Settings.CRTS.size(),
 		func() -> void:
 			Settings.next_crt()
-			_label_full(),
-		display
-	)
-	_time = _option(
-		Settings.TIMES.size(),
-		func() -> void:
-			Settings.next_time_of_day()
-			DayNight.refresh()
 			_label_full(),
 		display
 	)

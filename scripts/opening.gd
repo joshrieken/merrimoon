@@ -80,10 +80,9 @@ func _init(main_node: Node2D) -> void:
 
 
 func _ready() -> void:
-	# Always night out in space and on the way down; once on the pier, day comes on as time sped up if it's day
-	# (DayNight).
+	# Always night out in space and on the way down; arriving over the lake, day comes on as time sped up if it's
+	# day (DayNight).
 	DayNight.held = true
-	finished.connect(func() -> void: DayNight.held = false)
 	_big = minf(ARK_PX, floorf(minf(0.8 * 320.0 / ARK_BB.size.x, 0.4 * 180.0 / ARK_BB.size.y)))
 	# Space, above the lake: the dark, the far stars, the galaxy's glow (the lake's own stars are main's layer).
 	for n: String in ["base", "far", "glow"]:
@@ -374,6 +373,7 @@ func _end_space(skipped: bool) -> void:
 	main._layer["stars"].modulate.a = 1.0
 	main._sky.modulate.a = 1.0
 	_seam.queue_free()
+	DayNight.held = false
 	_ark.visible = false
 	main._layer["ark"].visible = true
 	create_tween().tween_property(_hum, "volume_db", -60.0, 0.6 if skipped else 2.0)
