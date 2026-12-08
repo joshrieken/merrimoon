@@ -17,6 +17,7 @@ var _number: Label
 var _digits := ""
 var _calling := false
 var _aerial: Node2D
+var _stack: MarginContainer
 
 
 func _init() -> void:
@@ -37,6 +38,16 @@ func _init() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
 	add_child(v)
+	# Put away: the x at the top right of the case.
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_END
+	var close_btn := Button.new()
+	close_btn.text = "x"
+	close_btn.tooltip_text = tr("Put away")
+	close_btn.add_theme_font_size_override("font_size", 10)
+	close_btn.pressed.connect(self.close)
+	top.add_child(close_btn)
+	v.add_child(top)
 	var screen := PanelContainer.new()
 	screen.theme_type_variation = "DeviceScreen"
 	screen.custom_minimum_size = Vector2(0, 96)
@@ -56,9 +67,12 @@ func _init() -> void:
 				bar.draw_rect(Rect2(bar.size.x - 12 + k * 4, 9 - hgt, 3, hgt), Palette.WINDOW_DEEP)
 	)
 	inside.add_child(bar)
-	var stack := Control.new()
+	# The pages, each the full width of the glass; the glass kept as tall as the tallest (the keypad), so switching
+	# tabs moves nothing.
+	var stack := MarginContainer.new()
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	inside.add_child(stack)
+	_stack = stack
 	# Scanlines over the glass.
 	var lines := Control.new()
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -71,7 +85,7 @@ func _init() -> void:
 	# Contacts: Odile, her face, who she is, the call icon.
 	var contacts := VBoxContainer.new()
 	var odile := Button.new()
-	odile.custom_minimum_size = Vector2(118, 28)
+	odile.custom_minimum_size = Vector2(0, 28)
 	odile.pressed.connect(
 		func() -> void:
 			Sfx.play("devTab")
@@ -88,8 +102,13 @@ func _init() -> void:
 	ship.position = Vector2(31, 12)
 	odile.add_child(ship)
 	var phone := UiBits.label(Icons.swap("☎"), 10, INK)
-	phone.position = Vector2(104, 8)
 	odile.add_child(phone)
+	# At the row's right end, however wide the glass is.
+	phone.anchor_left = 1.0
+	phone.anchor_right = 1.0
+	phone.offset_left = -14.0
+	phone.offset_right = -3.0
+	phone.offset_top = 8.0
 	for c: Control in [who, ship, phone]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	contacts.add_child(odile)
@@ -109,26 +128,48 @@ func _init() -> void:
 	for k: String in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]:
 		var b := Button.new()
 		b.text = k
-		b.custom_minimum_size = Vector2(26, 0)
+		b.add_theme_font_size_override("font_size", 10)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(_key.bind(k))
 		grid.add_child(b)
 	keypad.add_child(grid)
 	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var del := Button.new()
-	del.text = "Del"
-	del.pressed.connect(_del)
-	row.add_child(del)
-	var dial := Button.new()
-	dial.text = "Call"
-	dial.pressed.connect(_dial)
-	row.add_child(dial)
+	row.add_theme_constant_override("separation", 1)
+	for kb: Array in [["Del", _del], ["Call", _dial]]:
+		var b := Button.new()
+		b.text = kb[0]
+		b.add_theme_font_size_override("font_size", 10)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(kb[1])
+		row.add_child(b)
 	keypad.add_child(row)
 	_pages["keypad"] = keypad
 	# Apps: none yet.
+	# Apps: six dashed spaces for the apps to come (style.css .device-apps), and the word that there are none yet.
 	var apps := VBoxContainer.new()
+	apps.add_theme_constant_override("separation", 6)
+	var spaces := Control.new()
+	spaces.custom_minimum_size = Vector2(0, 42)
+	spaces.draw.connect(
+		func() -> void:
+			var cell := 18.0
+			var gap := 8.0
+			var x0 := roundf((spaces.size.x - (cell * 3 + gap * 2)) / 2.0)
+			for i in 6:
+				var at := Vector2(x0 + (i % 3) * (cell + gap), 4 + (i / 3) * (cell + gap / 2.0))
+				for d in range(0, int(cell), 3):
+					for e: Rect2 in [
+						Rect2(at.x + d, at.y, 2, 1),
+						Rect2(at.x + d, at.y + cell - 1, 2, 1),
+						Rect2(at.x, at.y + d, 1, 2),
+						Rect2(at.x + cell - 1, at.y + d, 1, 2)
+					]:
+						spaces.draw_rect(e, Color(GLOW, 0.4))
+	)
+	apps.add_child(spaces)
 	var none := Label.new()
 	none.text = "No apps installed"
+	none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	none.add_theme_color_override("font_color", Color(INK, 0.6))
 	apps.add_child(none)
 	_pages["apps"] = apps
@@ -144,11 +185,6 @@ func _init() -> void:
 		b.pressed.connect(_tab.bind(t[0]))
 		tabs.add_child(b)
 		_tabs[t[0]] = b
-	var close_btn := Button.new()
-	close_btn.text = "x"
-	close_btn.tooltip_text = tr("Put away")
-	close_btn.pressed.connect(self.close)
-	tabs.add_child(close_btn)
 	v.add_child(tabs)
 	_tab("contacts", true)
 
@@ -156,6 +192,11 @@ func _init() -> void:
 func open() -> void:
 	UiBits.fade_in(self)
 	visible = true
+	# The glass as tall as its tallest page.
+	var tallest := 0.0
+	for p: Control in _pages.values():
+		tallest = maxf(tallest, p.get_combined_minimum_size().y)
+	_stack.custom_minimum_size.y = tallest
 	# Held up at the bottom middle, as the prototype's.
 	reset_size()
 	position = Vector2(roundf(160.0 - size.x / 2.0), 180.0 - size.y - 6.0)

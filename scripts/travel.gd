@@ -27,6 +27,15 @@ var _tackle: Node2D
 ## Only the arrival (owner, 2026-12-08: every launch of the game after the first brings the angler down to the pier
 ## this way): the ark glides in and the shuttle sets them down where they are.
 var landing_only := false
+## How long the ark takes to glide in, and the landing's pace against the opening's: quick between spots, the
+## opening's own (and a slower glide) when the game starts (owner, 2026-12-08).
+var _ark_in := ARK_MOVE
+var _hint := Control.new()
+## When the shuttle drops (after the alarm, starting the game), and the ark's bay light while it warns.
+const ALARM := 2.0
+var _land_at := 0.0
+var _light := Node2D.new()
+var _quick := QUICK
 
 
 func _init(main_node: Node2D, to_spot: int) -> void:
@@ -48,7 +57,16 @@ func _ready() -> void:
 				_shuttle.queue_free()
 				queue_free()
 	)
+	# Faint in the corner as the opening's (owner, 2026-12-08: it can be skipped): Space, Enter or a click.
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint.draw.connect(_draw_hint)
+	main._ui.add_child(_hint)
+	_light.draw.connect(_draw_light)
+	main.add_child(_light)
+	main.move_child(_light, main._layer["ark"].get_index() + 1)
 	if landing_only:
+		_ark_in = 3.0
+		_quick = 1.0
 		_arrive()
 		return
 	_shuttle.fly("pick")
@@ -76,10 +94,12 @@ func _process(delta: float) -> void:
 			ark.offset = Vector2(560, -30) * k
 			ark.modulate.a = 1.0 - k
 		"arrive":
-			var k := Keyframes.timing(ARK_IN, clampf(t / ARK_MOVE, 0.0, 1.0))
+			var k := Keyframes.timing(ARK_IN, clampf(t / _ark_in, 0.0, 1.0))
 			ark.offset = Vector2(-560, -30) * (1.0 - k)
 			ark.modulate.a = k
-			var l := (t - ARK_MOVE) / QUICK
+			ark.offset += _alarm_jolt()
+			_light.queue_redraw()
+			var l := (t - _land_at) / _quick
 			if l >= 0.0:
 				var g := minf(l / Opening.LANDING, 1.0)
 				disembark(main, g, l > 3.94 and l < 5.45)
@@ -144,20 +164,30 @@ func _arrive() -> void:
 	main._layer["bucket"].visible = false
 	if _tackle != null:
 		_tackle.visible = false
+	# Starting the game: the bay's alarm sounds and the ark shudders before the shuttle drops, as the opening's
+	# Launch shuttle, a little quicker (owner, 2026-12-08).
+	_land_at = _ark_in
+	if landing_only:
+		_land_at = _ark_in + ALARM
+		_cue(_ark_in + 0.2, Sfx.play.bind("bayWarn"))
+		_cue(_ark_in + 1.1, Sfx.play.bind("bayWarn"))
+		_cue(_land_at, Sfx.play.bind("eject"))
 	_cue(
-		ARK_MOVE,
+		_land_at,
 		func() -> void:
-			_shuttle.fly("land", true)
+			_shuttle.fly("land", _quick < 1.0)
 			Sfx.play("shuttleIn")
 	)
 	for c: Array in [[3.0, "hover"], [3.0, "hatch"], [3.25, "ramp"], [5.75, "bucketDown"]]:
-		_cue(ARK_MOVE + c[0] * QUICK, Sfx.play.bind(c[1]))
-	_cue(ARK_MOVE + 6.3 * QUICK, _finish)
+		_cue(_land_at + c[0] * _quick, Sfx.play.bind(c[1]))
+	_cue(_land_at + 6.3 * _quick, _finish)
 
 
 ## Set down: the shuttle flies back up on its own while the angler goes on to their spot.
 func _finish() -> void:
 	phase = "done"
+	_hint.queue_free()
+	_light.queue_free()
 	_cues.clear()
 	_shuttle.fly("leave")
 	var ark: Sprite2D = main._layer["ark"]
@@ -195,3 +225,48 @@ func _input(event: InputEvent) -> void:
 		_arrive()
 	else:
 		_finish()
+
+
+func _draw_hint() -> void:
+	var font: Font = main._theme.default_font
+	var label := tr("Space to skip")
+	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+	var r := Screen.rect()
+	_hint.draw_string(
+		font,
+		Vector2(r.end.x - 3.0 - w, r.end.y - 3.0),
+		label,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		8,
+		Color(Palette.FRAME_DIM, 0.45)
+	)
+
+
+## The alarm's shudder (side to side, from 0.9 s into it) and the jolt as the shuttle lets go (Opening._ark_step).
+func _alarm_jolt() -> Vector2:
+	if not landing_only:
+		return Vector2.ZERO
+	var w := t - _ark_in
+	if w > 0.9 and w < ALARM:
+		return Vector2(0.5 if int(t * 20.0) % 2 == 0 else -0.5, 0)
+	var k := (t - _land_at) / 0.7
+	if k >= 0.0 and k < 1.0:
+		return Vector2(0, -2.0 * sin(clampf(k / 0.3, 0.0, 1.0) * PI))
+	return Vector2.ZERO
+
+
+## The bay light blinking its warning while the alarm sounds, white as the shuttle goes.
+func _draw_light() -> void:
+	if not landing_only or phase != "arrive":
+		return
+	var w := t - _ark_in
+	if w < 0.2 or w > ALARM + 0.7:
+		return
+	var c := Palette.WARN if int(t / 0.21) % 2 == 0 else Palette.REED_HEAD
+	if w >= ALARM:
+		c = Color.WHITE.lerp(Palette.GOLD, clampf((w - ALARM) / 0.7, 0.0, 1.0))
+	var ark: Sprite2D = main._layer["ark"]
+	var at: Vector2 = Opening.ARK_LIGHT + ark.position + ark.offset
+	_light.draw_rect(Rect2(at, Vector2(1, 1)), c)
+	_light.draw_rect(Rect2(at - Vector2(1, 1), Vector2(3, 3)), Color(c, 0.3))
