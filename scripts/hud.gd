@@ -123,6 +123,8 @@ var _dock: HBoxContainer
 ## The menu without a key (owner, 2026-12-08: "a way to access the menu other than Esc"): a small button in the top
 ## right corner; pressing it is pressing Esc (the pause action), so it does what Esc does wherever you are.
 var _menu_button := Button.new()
+## Faint during the opening (owner, 2026-12-08: less visible at the beginning), full once on the lake; main sets it.
+var menu_quiet := false
 var _tiles := {}
 var _shown_gold := 0.0
 var _gold_from := 0
@@ -248,6 +250,7 @@ func _pop(id: String) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_menu_button.modulate.a = move_toward(_menu_button.modulate.a, 0.25 if menu_quiet else 1.0, delta / 0.6)
 	for id: String in _fresh:
 		_tiles[id].queue_redraw()
 	for id: String in _fresh.keys() if not _fresh.is_empty() else []:
