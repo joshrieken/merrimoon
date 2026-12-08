@@ -1079,7 +1079,9 @@ func _draw_fx() -> void:
 	if _cast_t >= 0.0 and _cast_t < CAST_END:
 		var h := _hand()
 		var tip := _tip()
-		_fx.draw_line(h, tip, Palette.CLOAK, 1.0)
+		# The rod: dark, with its lit top edge so it shows at night.
+		_fx.draw_line(h + Vector2(0, 1), tip + Vector2(0, 1), Palette.CLOAK, 1.0)
+		_fx.draw_line(h, tip, Palette.ROD_LIT, 1.0)
 		_fx.draw_rect(Rect2(h + Vector2(1, -1), Vector2(2, 2)), Palette.STONE)
 		# Reeling in: the far hand on the reel's crank, a turn a click.
 		if _cast_t >= CAST_REEL and _cast_t < CAST_LAND:

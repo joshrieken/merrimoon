@@ -210,3 +210,6 @@ const RAIN_STREAK := Color("aab4dc")
 const FOG := Color("8a90b8")
 const FOG_DAY := Color("f2f0fa")
 const SNOW_VEIL := Color("c8ccec")
+
+## The rod's lit top edge, moonlight or daylight along it, so it shows against the night (owner, 2026-12-08).
+const ROD_LIT := Color("9a92c8")

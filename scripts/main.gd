@@ -729,7 +729,12 @@ func _draw_line() -> void:
 	var tip := angler.rod_tip(round(pull * 3.0 + bob_dip + haul))
 	var hand := angler.rod_hand()
 	var bend := (hand + tip) / 2.0 + Vector2(-2, -6 + pull * 6.0 + haul)
-	_line.draw_polyline(_curve(hand, bend, tip), ROD, 2.0)
+	var rod := _curve(hand, bend, tip)
+	_line.draw_polyline(rod, ROD, 2.0)
+	# Its lit top edge, so it shows against the night.
+	for i in rod.size():
+		rod[i] += Vector2(0, -1)
+	_line.draw_polyline(rod, Palette.ROD_LIT, 1.0)
 	Angler.draw_reel(_line, hand, fight.index if fight else 0)
 	_draw_flights()
 	if not _flights.is_empty():

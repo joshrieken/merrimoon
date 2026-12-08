@@ -2,7 +2,7 @@ extends SceneTree
 ## Plays a first trip by itself and saves frames along the way: OUT=/dir/ Godot --path . --disable-vsync
 ## --audio-driver Dummy --position 9000,9000 -s tools/playthrough.gd (a silent window off the screen; headless and
 ## minimized windows draw nothing). Uses its own save;
-## SPOT=<id> plays at another spot.
+## SPOT=<id> plays at another spot; TOD=day or night picks the time.
 var out_dir := OS.get_environment("OUT") if OS.has_environment("OUT") else "user://play/"
 var main: Node
 
@@ -58,6 +58,10 @@ func _initialize() -> void:
 			var e := InputEventKey.new()
 			e.physical_keycode = long_keys[n]
 			settings.set_key("skill_%d" % (n + 1), e)
+	# TOD=day or night to see one (else the clock's).
+	if OS.get_environment("TOD") != "":
+		root.get_node("Settings").time_of_day = OS.get_environment("TOD")
+		root.get_node("DayNight").refresh(false)
 	main = load("res://scenes/main.tscn").instantiate()
 	main.set("pause_on_blur", false)
 	root.add_child(main)
