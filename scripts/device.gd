@@ -244,6 +244,8 @@ func open() -> void:
 	reset_size()
 	position = Vector2(roundf(160.0 - size.x / 2.0), 180.0 - size.y - 6.0)
 	Sfx.play("devOpen")
+	# Always back on Contacts (owner, 2026-12-08), whatever page it was put away on.
+	_tab("contacts", true)
 	_tabs["contacts"].grab_focus.call_deferred()
 
 
@@ -275,6 +277,26 @@ func _tab(which: String, quiet := false) -> void:
 		_tell_text.text = Odile.markup(RegEx.create_from_string("^\\{[^}]*\\}\\s*").sub(said, ""))
 		UiBits.type_in(_tell_text, _tell_face)
 	_paint_install()
+
+
+## Once the app's in, Odile's note switches off like an old TV (owner, 2026-12-08; Comm switches on the same way):
+## squashed to a bright line, the line pulled in to a dot, gone; the spaces take back their room.
+func _switch_off_tell() -> void:
+	if not _tell.visible:
+		return
+	_tell.pivot_offset = _tell.size / 2.0
+	var tw := create_tween()
+	tw.tween_interval(0.35)
+	tw.tween_property(_tell, "modulate", Color(1.6, 1.6, 1.6), 0.06)
+	tw.tween_property(_tell, "scale:y", 0.06, 0.14).set_ease(Tween.EASE_IN)
+	tw.tween_property(_tell, "scale:x", 0.0, 0.12).set_ease(Tween.EASE_IN)
+	tw.tween_callback(
+		func() -> void:
+			_tell.visible = false
+			_tell.scale = Vector2.ONE
+			_tell.modulate = Color.WHITE
+			_slots.custom_minimum_size.y = 62.0
+	)
 
 
 ## The next app to install, or {}.
@@ -323,6 +345,7 @@ func _input(event: InputEvent) -> void:
 			Save.write()
 			Sfx.play("cleared")
 			_typed = 0
+			_switch_off_tell()
 	else:
 		_slip = true
 		Sfx.play("devNo")
