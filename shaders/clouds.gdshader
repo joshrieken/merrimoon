@@ -1,29 +1,41 @@
-// The lake's clouds as they drift (scripts/main.gd): each cloud's outer ring (marked by its blue, 70) dotted on
-// the art's pixel grid, or, where it crosses the moon's disc, lit as a silver lining with the cloud's body letting
-// the moon show faintly through. Works in the lake's own coordinates, so the light stays on the moon.
+// The lake's clouds as they drift (scripts/main.gd), by night and day (scripts/day_night.gd: day_tex, its art
+// pixels going over on a 4x4 ordered pattern as the time turns). Each cloud's outer ring (marked by its color:
+// blue 70 by night, red 250 by day) is dotted on the art's pixel grid, or, where it crosses the moon's disc, lit
+// as a silver lining (warm by day) with the cloud's body letting the moon show faintly through. Works in the
+// lake's own coordinates, so the light stays on the moon.
 shader_type canvas_item;
 
+uniform float day = 0.0;
+uniform sampler2D day_tex : filter_nearest;
 uniform vec2 moon = vec2(248.5, 38.5);
 uniform float moon_r = 17.5;
 uniform vec4 rim : source_color = vec4(0.502, 0.478, 0.769, 1.0);
+uniform vec4 rim_day : source_color = vec4(1.0, 0.863, 0.478, 1.0);
 varying vec2 world;
+// The node's modulate (in fragment(), COLOR already holds the texture's pixel times it).
+varying vec4 tint;
+
+const float BAYER[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	tint = COLOR;
 }
 
 void fragment() {
-	vec4 c = texture(TEXTURE, UV);
 	vec2 px = floor(world);
-	bool ring = c.a > 0.0 && abs(c.b * 255.0 - 70.0) < 0.5;
+	float b = BAYER[int(mod(px.y, 4.0)) * 4 + int(mod(px.x, 4.0))] / 16.0;
+	bool lit_day = day >= 1.0 || (day > 0.0 && day > b * 0.5 + 0.45);
+	vec4 c = lit_day ? texture(day_tex, UV) : texture(TEXTURE, UV);
+	bool ring = c.a > 0.0 && (lit_day ? abs(c.r * 255.0 - 250.0) < 0.5 : abs(c.b * 255.0 - 70.0) < 0.5);
 	if (distance(px + 0.5, moon) < moon_r + 0.5) {
 		if (ring) {
-			c = vec4(rim.rgb, 0.9);
+			c = vec4(lit_day ? rim_day.rgb : rim.rgb, 0.9);
 		} else {
 			c.a = min(c.a, 0.86);
 		}
 	} else if (ring && mod(px.x + px.y, 2.0) > 0.5) {
 		c.a = 0.0;
 	}
-	COLOR = c * COLOR;
+	COLOR = c * tint;
 }

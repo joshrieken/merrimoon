@@ -1,9 +1,13 @@
 class_name Critters
 extends Node2D
-## Night critters on the lake (the prototype's hooks.js critters): fireflies over the reeds and the pier, up to
-## five, one more now and then (a chance each second), each drifting between a few points and glowing on and
+## Critters on the lake (the prototype's hooks.js critters). By night: fireflies over the reeds and the pier, up
+## to five, one more now and then (a chance each second), each drifting between a few points and glowing on and
 ## off before it goes out; about one in twelve rises slowly up past the hills and stays a while as one more
-## star. Two moths loop round the pier lantern on wobbly circles. Their own clock, so the pause menu stops them.
+## star. Two moths loop round the pier lantern on wobbly circles. By day (DayNight): now and then a flock of
+## three to five birds crosses the sky (swifts, Stillglass's pale ribbon-tails with their streamers, or lamp
+## finches with a glowing heart), flapping and gliding each on its own rhythm along a level, swooping, climbing
+## or waving path, now and then a loop; and a duck paddles slowly across far out. Their own clock, so the pause
+## menu stops them; none set off with reduced motion.
 
 const HUES := {
 	"": [Palette.FIREFLY, Color(Palette.FIREFLY_GLOW, 0.35)],
@@ -15,8 +19,23 @@ const LANTERN := Vector2(91, 99)
 ## A fly's glow: the four pixels round it.
 const AROUND: Array[Vector2] = [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]
 
+## A bird's three frames (art pixels, facing right): wings up, wings down, held flat.
+const UP: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 1), Vector2i(2, 2), Vector2i(3, 1), Vector2i(4, 0)]
+const DOWN: Array[Vector2i] = [
+	Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(1, 3), Vector2i(3, 3)
+]
+const FLAT: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 2), Vector2i(3, 1), Vector2i(4, 1)]
+const TAIL: Array[Vector2i] = [Vector2i(-1, 3), Vector2i(-2, 3), Vector2i(-3, 4), Vector2i(-4, 4), Vector2i(-5, 5)]
+## A flock's whole flight stays above the hills.
+const HILLS := 72.0
+const SPREAD := 11.0
+
 var _flies: Array = []
 var _moths: Array = []
+var _flocks: Array = []
+var _ducks: Array = []
+var _next_flock := randf_range(4.0, 9.0)
+var _next_duck := randf_range(15.0, 40.0)
 var _t := 0.0
 var _tick := 0.0
 
@@ -41,8 +60,22 @@ func _process(delta: float) -> void:
 	if _tick >= 1.0:
 		_tick -= 1.0
 		# (None drifting about with reduced motion.)
-		if _flies.size() < 5 and randf() < 0.35 and Settings.motion_ok():
+		if _flies.size() < 5 and randf() < 0.35 and Settings.motion_ok() and not DayNight.day:
 			_flies.append(_new_fly())
+	if DayNight.day and Settings.motion_ok():
+		_next_flock -= delta
+		_next_duck -= delta
+		if _next_flock <= 0.0:
+			_next_flock = randf_range(12.0, 28.0)
+			_flocks.append(_new_flock())
+		if _next_duck <= 0.0:
+			_next_duck = randf_range(40.0, 90.0)
+			var ltr := randf() < 0.5
+			_ducks.append({"age": 0.0, "ms": randf_range(55.0, 80.0), "ltr": ltr, "y": float(randi_range(103, 109))})
+	for f: Dictionary in _flocks + _ducks:
+		f["age"] += delta
+	_flocks = _flocks.filter(func(f: Dictionary) -> bool: return f["age"] < f["ms"])
+	_ducks = _ducks.filter(func(f: Dictionary) -> bool: return f["age"] < f["ms"])
 	for f: Dictionary in _flies:
 		f["age"] += delta
 	_flies = _flies.filter(func(f: Dictionary) -> bool: return f["age"] < f["ms"])
@@ -73,6 +106,77 @@ func _new_fly() -> Dictionary:
 
 
 ## Along evenly spaced keyframes, eased in and out between each pair (the Web Animations `ease-in-out`).
+## The way a flock crosses: its rise or dip at t (0 to 1) along the way, and a sideways step in a loop.
+static func _path(kind: String, t: float) -> Vector2:
+	match kind:
+		"swoop":
+			return Vector2(0, sin(t * PI) * 22.0)
+		"climb":
+			return Vector2(0, -t * 30.0 + sin(t * PI * 4.0) * 1.5)
+		"wave":
+			return Vector2(0, sin(t * TAU) * 9.0)
+		"loop":
+			if t > 0.42 and t < 0.62:
+				var ang := (t - 0.42) / 0.2 * TAU
+				return Vector2(sin(ang) * 26.0, -(1.0 - cos(ang)) * 14.0)
+	return Vector2(0, sin(t * PI * 3.0) * 2.0)
+
+
+func _new_flock() -> Dictionary:
+	var kind: String = "loop" if randf() < 0.12 else ["level", "swoop", "climb", "wave"].pick_random()
+	# Flattened to fit between the top of the sky and the hills.
+	var lo := 0.0
+	var hi := 0.0
+	for k in 41:
+		var dy := _path(kind, k / 40.0).y
+		lo = minf(lo, dy)
+		hi = maxf(hi, dy)
+	var top := 8.0
+	var fit := clampf((HILLS - top) / (hi - lo + SPREAD * 2.0), 0.2, 1.0)
+	var y_min := top - (lo - SPREAD) * fit
+	var y_max := maxf(y_min, HILLS - (hi + SPREAD) * fit)
+	var r := randf()
+	var species := "swift" if r < 0.55 else ("ribbon" if r < 0.775 else "finch")
+	var birds: Array = []
+	var n := randi_range(3, 5)
+	for i in mini(n, 3) if species == "ribbon" else n:
+		var half := randf_range(0.17, 0.26)
+		var slots: Array = []
+		for j in randi_range(3, 9):
+			slots.append_array([UP, DOWN])
+		for j in randi_range(3, 9):
+			slots.append(FLAT)
+		var wander: Array = [Vector2.ZERO]
+		for j in 3:
+			wander.append(Vector2(randf_range(-2.5, 2.5), randf_range(-2.0, 2.0)))
+		wander.append(Vector2.ZERO)
+		(
+			birds
+			. append(
+				{
+					"at":
+					Vector2(-i * randf_range(7.0, 10.0), (1 if i % 2 else -1) * ceili(i / 2.0) * randf_range(3.0, 5.0)),
+					"half": half,
+					"slots": slots,
+					"phase": randf() * slots.size() * half,
+					"wander": wander,
+					"wms": randf_range(4.0, 7.0),
+					"tail_ms": randf_range(0.9, 1.3),
+				}
+			)
+		)
+	return {
+		"age": 0.0,
+		"ms": randf_range(16.0, 26.0),
+		"ltr": randf() < 0.5,
+		"kind": kind,
+		"fit": fit,
+		"y0": randf_range(y_min, y_max),
+		"species": species,
+		"birds": birds
+	}
+
+
 static func _along(keys: Array, k: float) -> Variant:
 	var n := keys.size() - 1
 	var at := clampf(k, 0.0, 1.0) * n
@@ -93,6 +197,25 @@ func _draw() -> void:
 		for d: Vector2 in AROUND:
 			draw_rect(Rect2(p + d, Vector2.ONE), glow)
 		draw_rect(Rect2(p, Vector2.ONE), Color(c[0], a))
+	for fl: Dictionary in _flocks:
+		_draw_flock(fl)
+	for d: Dictionary in _ducks:
+		var k: float = d["age"] / d["ms"]
+		var x := roundf(lerpf(-12.0, 332.0, k) if d["ltr"] else lerpf(332.0, -12.0, k))
+		var s := 1.0 if d["ltr"] else -1.0
+		var at := Vector2(x, d["y"])
+		for part: Array in [
+			[-6, 3, 4, 1, Color(Palette.WHITE, 0.55)],
+			[-3, 2, 2, 1, Color(Palette.WHITE, 0.55)],
+			[0, 1, 5, 2, Palette.DUCK_BODY],
+			[0, 0, 1, 1, Palette.DUCK_TAIL],
+			[4, -1, 2, 2, Palette.DUCK_HEAD],
+			[6, 0, 1, 1, Palette.DUCK_BEAK]
+		]:
+			var px := float(part[0]) if s > 0.0 else -float(part[0]) - float(part[2]) + 1.0
+			draw_rect(Rect2(at + Vector2(px, part[1]), Vector2(part[2], part[3])), part[4])
+	if DayNight.k >= 0.5:
+		return
 	for m: Dictionary in _moths:
 		var k: float = fmod(_t, m["ms"]) / m["ms"]
 		var pts: Array = m["pts"]
@@ -100,3 +223,34 @@ func _draw() -> void:
 		var i := mini(int(at), 11)
 		var p: Vector2 = (pts[i] as Vector2).lerp(pts[i + 1], at - i).round()
 		draw_rect(Rect2(p, Vector2.ONE), Palette.CREAM)
+
+
+func _draw_flock(fl: Dictionary) -> void:
+	var t: float = fl["age"] / fl["ms"]
+	var ltr: bool = fl["ltr"]
+	var step := _path(fl["kind"], t) * Vector2(1.0, fl["fit"])
+	var lead := Vector2((-20.0 + t * 360.0 + step.x) if ltr else (340.0 - t * 360.0 - step.x), fl["y0"] + step.y)
+	var species: String = fl["species"]
+	var col: Color = {"swift": Palette.BIRD, "ribbon": Palette.BIRD_RIBBON, "finch": Palette.FINCH}[species]
+	for b: Dictionary in fl["birds"]:
+		var slots: Array = b["slots"]
+		var half: float = b["half"]
+		var slot := int(fmod(fl["age"] + b["phase"], slots.size() * half) / half) % slots.size()
+		var frame: Array = slots[slot]
+		var wob: Vector2 = _along(b["wander"], fmod(fl["age"], b["wms"]) / b["wms"])
+		var off: Vector2 = b["at"] + wob
+		var at := (lead + Vector2(off.x if ltr else -off.x, off.y)).round()
+		var dots: Array = frame.duplicate()
+		if species == "ribbon":
+			var bob := roundf(lerpf(1.0, -1.5, (1.0 - cos(fmod(fl["age"], b["tail_ms"]) / b["tail_ms"] * TAU)) / 2.0))
+			for p: Vector2i in TAIL:
+				_dot(at, p + Vector2i(0, int(bob)), ltr, Color(Palette.BIRD_TAIL, 0.85))
+		for p: Vector2i in dots:
+			_dot(at, p, ltr, col)
+		if species == "finch":
+			_dot(at, Vector2i(2, 2), ltr, Palette.FINCH_HEART)
+
+
+## One of a bird's pixels, mirrored when it flies left.
+func _dot(at: Vector2, p: Vector2i, ltr: bool, col: Color) -> void:
+	draw_rect(Rect2(at + Vector2(p.x if ltr else 4 - p.x, p.y), Vector2.ONE), col)

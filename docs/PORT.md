@@ -75,7 +75,8 @@ change their mind.
 - **Cloud saves**: Steam Cloud for the save file; our server's merge only for leaderboard players, later.
 - **No telemetry.** Crash logs stay on the device; the player may choose to send one.
 - **Spots are single painted screens**, no scrolling; a bigger place is several screens joined.
-- **Day and night** follow the device's local clock (day 7:00-19:00), with Auto/Day/Night in settings.
+- **Day and night** follow the device's local clock (the prototype's theme.js rule: day from a rough sunrise to
+  sunset for the date), with Auto/Day/Night in settings (`DayNight`; a change while playing turns as time sped up).
 - **Screen changes**: a 0.25 s fade through ink everywhere; the opening and trips keep their own moves.
 - **Button prompts** follow the last device used (keyboard, Xbox, PlayStation, Switch), one free 16 px pixel
   icon set.

@@ -6,7 +6,7 @@ Godot side is merrimoon/scripts or screens. Every item below was grepped in Godo
 
 ## Top 10 (most noticeable first)
 ~~1. Idle moves of the standing angler: stretch, shuffle, stargaze + streak, bucket peek, toss/stone skim, hands clasped/rub, plus the five cloak bits (fish peeks out, moth to lantern, biscuit, airing the cloak, checking the comm). Only blink exists. [large]~~ (done)
-~~2. Night ambience (breeze, pines, crickets, frog, owl; birds by day) under/between the music. Godot has only the opening's space hum. [large]~~ (done: recorded night loops, calm and open; no day birds, the game is night)
+~~2. Night ambience (breeze, pines, crickets, frog, owl; birds by day) under/between the music. Godot has only the opening's space hum. [large]~~ (done: recorded night and day loops, calm and open; day birds by day)
 ~~3. Trip countdown 3-2-1 with "count" sound, rod stowed/readied, cast on "1" (H:3326, 3220-3258). Godot casts, then you type at once. [medium]~~ (done)
 ~~4. Live trip counters WPM / Accuracy / Fish (trip_live.ex:150-153). Godot shows only passage, Line meter, Spares. [small]~~ (done)
 ~~5. Report: SUCCESS!/OUT OF LINE! banner, count-up of each number with "tick" sound, total XP row, "Your pace: N words a minute (up from M)", "Level N!" line (H:4286-4357, L/trip_live.ex:200-310). Godot report is static text; level-up is only a sound. [medium]~~ (done; the body scrolls when it would be taller than the screen)
@@ -29,7 +29,7 @@ the hop up after a trip, the turn's eye slide, boarding the shuttle and being se
 
 ## Odile's calls (comm.gd, odile_face.gd)
 - ~~Text speed setting (Slow/Normal/Fast/Fastest/Instant) and its menu switch (H:2353-2395; layouts.ex:200). Godot fixed at "normal" (comm.gd:18). [small]~~ (done)
-- ~~Spoken hello is a recorded file per hello (hello_N.ogg), fine; the day/night-only hello filter (H:5150) unverified in comm.gd:229 (it picks any index). [small]~~ (done: day hellos never picked, the game is night)
+- ~~Spoken hello is a recorded file per hello (hello_N.ogg), fine; the day/night-only hello filter (H:5150) unverified in comm.gd:229 (it picks any index). [small]~~ (done: hellos picked by the time of day)
 
 ## Home between trips (home.gd, hud.gd)
 - ~~Idle moves (Top 10 #1); idle sounds idleStretch/Step/Star/Blub/Rub/Cloak/CloakShut/Moth/Crunch/Flap/Comm/Skip* exist as .ogg but are never played. [large]~~ (done)

@@ -32,6 +32,9 @@ var pointer_size := "medium"
 ## The CRT filter (owner, 2026-12-08): off, soft or strong.
 const CRTS := ["off", "soft", "strong"]
 var crt := "soft"
+## Day or night (docs/PORT.md; owner, 2026-12-08): "auto" follows the local clock (DayNight), or one chosen.
+const TIMES := ["auto", "day", "night"]
+var time_of_day := "auto"
 ## Motion: "auto" follows the device's reduce-motion setting, "full" or "reduced" choose (the prototype's
 ## prefers-reduced-motion). Reduced keeps fades but drops big movement: the opening and the shuttle trips, the
 ## report's count, the fish riding the line, idle moves, leaps, shakes, pops.
@@ -119,6 +122,9 @@ func _ready() -> void:
 		crt = str(cfg.get_value("display", "crt", "soft"))
 		if not crt in CRTS:
 			crt = "soft"
+		time_of_day = str(cfg.get_value("display", "time_of_day", "auto"))
+		if not time_of_day in TIMES:
+			time_of_day = "auto"
 	for a: String in KEYS:
 		_bind(a)
 	for bus: String in BUSES:
@@ -156,6 +162,7 @@ func reset_all() -> void:
 	text_speed = "normal"
 	pointer_size = "medium"
 	crt = "soft"
+	time_of_day = "auto"
 	motion = "auto"
 	pull = 100
 	safe_colors = false
@@ -212,6 +219,11 @@ func is_skip_key(event: InputEvent) -> bool:
 
 func next_crt() -> void:
 	crt = CRTS[(CRTS.find(crt) + 1) % CRTS.size()]
+	_write()
+
+
+func next_time_of_day() -> void:
+	time_of_day = TIMES[(TIMES.find(time_of_day) + 1) % TIMES.size()]
 	_write()
 
 
@@ -317,6 +329,7 @@ func _write() -> void:
 	cfg.set_value("text", "speed", text_speed)
 	cfg.set_value("display", "pointer_size", pointer_size)
 	cfg.set_value("display", "crt", crt)
+	cfg.set_value("display", "time_of_day", time_of_day)
 	cfg.set_value("play", "pull", pull)
 	cfg.set_value("display", "safe_colors", safe_colors)
 	for a: String in KEYS:

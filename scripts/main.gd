@@ -56,14 +56,16 @@ var _flights: Array = []
 var _sky: Node2D
 var _stars_up: Sprite2D
 var _galaxy_up: Sprite2D
+const DAY_NIGHT := preload("res://shaders/day_night.gdshader")
 ## The clouds drifting (owner, 2026-12-08): each cloud cut from the clouds layer (left, top, width, height) and
 ## how many seconds it takes to move a pixel right; they come round again past the screen's edge.
 const CLOUDS := [[35, 19, 50, 12, 2.6], [152, 10, 36, 9, 1.9], [240, 16, 44, 11, 3.3]]
 var _clouds: Node2D
 var _cloud_t := 0.0
 var _cloud_steps := []
-var _sky_color := Palette.SHADOW
-var _water_color := Palette.SHADOW
+## The sky above the picture and the water under it, by night and by day ([night, day]).
+var _sky_colors := [Palette.SHADOW, Palette.SHADOW]
+var _water_colors := [Palette.SHADOW, Palette.SHADOW]
 ## Drops thrown up at the bobber: the drops as a fish leaves the water, the splash (style.css drop, splash).
 var _drops: Array = []
 ## The quick cast back out after a catch: how far along (1 = the bobber is on the water).
@@ -126,6 +128,12 @@ func _ready() -> void:
 		var s := Sprite2D.new()
 		s.texture = load("res://art/stillglass/%s.png" % name)
 		s.centered = false
+		# Night or day (its day art set by _dress_spot; DayNight turns between them).
+		var dm := ShaderMaterial.new()
+		dm.shader = DAY_NIGHT
+		dm.set_shader_parameter("wrap", name == "stars")
+		DayNight.follow(dm)
+		s.material = dm
 		add_child(s)
 		_layer[name] = s
 	# The clouds layer stays as the art; what's drawn is _clouds, the same pieces drifting, lit where they cross
@@ -134,12 +142,14 @@ func _ready() -> void:
 	_clouds = Node2D.new()
 	var cm := ShaderMaterial.new()
 	cm.shader = preload("res://shaders/clouds.gdshader")
+	DayNight.follow(cm)
 	_clouds.material = cm
 	_clouds.draw.connect(_draw_clouds)
 	add_child(_clouds)
 	move_child(_clouds, _layer["clouds"].get_index() + 1)
 	_sky = Node2D.new()
 	_sky.draw.connect(_draw_sky)
+	DayNight.shown.connect(func(_k: float) -> void: _sky.queue_redraw())
 	add_child(_sky)
 	# Over the sky layer (its fill sits above the picture and fades down over its top rows), under the galaxy,
 	# which carries on above the picture over a taller screen (_galaxy_up, the band's next 180 rows, a child of
@@ -149,13 +159,18 @@ func _ready() -> void:
 	_galaxy_up.texture = load("res://art/stillglass/galaxy_up.png")
 	_galaxy_up.centered = false
 	_galaxy_up.region_enabled = true
+	var gm := ShaderMaterial.new()
+	gm.shader = DAY_NIGHT
+	gm.set_shader_parameter("day_tex", load("res://art/stillglass/galaxy_up_day.png"))
+	DayNight.follow(gm)
+	_galaxy_up.material = gm
 	_sky.add_child(_galaxy_up)
 	# The lily pads, over the water and its glints, under its shimmer: each bobs on its own slow swell.
 	_lilies = Node2D.new()
 	_lilies.draw.connect(_draw_lilies)
 	add_child(_lilies)
 	move_child(_lilies, _layer["shimmer"].get_index())
-	# Fireflies and the lantern's moths, over the water and under the pier.
+	# Fireflies and the lantern's moths by night, birds and a duck by day: over the water, under the pier.
 	var critters := Critters.new()
 	add_child(critters)
 	move_child(critters, _layer["pier"].get_index())
@@ -383,6 +398,16 @@ func set_spot(id: int) -> void:
 	_dress_spot()
 
 
+## A lake layer's art as it's drawn: AS_DRAWN and the stars as the file, the rest with their edges smoothed
+## (that reads every row of the image: once a file, kept for the next spot or trip).
+func _lake_tex(name: String, file: String) -> Texture2D:
+	if name in AS_DRAWN or name == "stars":
+		return load(file)
+	if not _safe_cache.has(file):
+		_safe_cache[file] = _edge_safe(load(file))
+	return _safe_cache[file]
+
+
 ## The lake as this spot: its own version of any layer (`<layer>_<id>.png`) and its features.
 func _dress_spot() -> void:
 	var id := int(spot["id"])
@@ -390,15 +415,16 @@ func _dress_spot() -> void:
 		var path := "res://art/stillglass/%s.png" % name
 		var own := "res://art/stillglass/%s_%d.png" % [name, id]
 		var file := own if ResourceLoader.exists(own) else path
-		if name in AS_DRAWN or name == "stars":
-			_layer[name].texture = load(file)
-			continue
-		# Smoothing the edges reads every row of the image: once a file, kept for the next spot or trip.
-		if not _safe_cache.has(file):
-			_safe_cache[file] = _edge_safe(load(file))
-		_layer[name].texture = _safe_cache[file]
-	_sky_color = _row_color(_layer["sky"].texture, 0)
-	_water_color = _row_color(_layer["water"].texture, 179)
+		var day_file := file.replace(".png", "_day.png")
+		if not ResourceLoader.exists(day_file):
+			day_file = file
+		_layer[name].texture = _lake_tex(name, file)
+		(_layer[name].material as ShaderMaterial).set_shader_parameter("day_tex", _lake_tex(name, day_file))
+	var sky_day: Texture2D = (_layer["sky"].material as ShaderMaterial).get_shader_parameter("day_tex")
+	var water_day: Texture2D = (_layer["water"].material as ShaderMaterial).get_shader_parameter("day_tex")
+	_sky_colors = [_row_color(_layer["sky"].texture, 0), _row_color(sky_day, 0)]
+	_water_colors = [_row_color(_layer["water"].texture, 179), _row_color(water_day, 179)]
+	(_clouds.material as ShaderMaterial).set_shader_parameter("day_tex", load("res://art/stillglass/clouds_day.png"))
 	_sky.queue_redraw()
 	_features.spot_id = id
 	_features.queue_redraw()
@@ -430,6 +456,7 @@ func _fit_screen() -> void:
 		_stars_up.flip_v = true
 		_stars_up.region_enabled = true
 		_stars_up.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		_stars_up.use_parent_material = true
 		stars.add_child(_stars_up)
 	var up := -r.position.y
 	_stars_up.visible = up > 0.0
@@ -471,14 +498,16 @@ func _draw_clouds() -> void:
 ## fading into them so no line shows.
 func _draw_sky() -> void:
 	var r := Screen.rect()
+	var sky_c: Color = _sky_colors[0].lerp(_sky_colors[1], DayNight.k)
+	var water_c: Color = _water_colors[0].lerp(_water_colors[1], DayNight.k)
 	var x0 := r.position.x
 	var x1 := r.end.x
 	if r.position.y < 0.0:
-		_sky.draw_rect(Rect2(x0, r.position.y, r.size.x, -r.position.y), _sky_color)
-		_fade(x0, x1, 0.0, 24.0, _sky_color)
+		_sky.draw_rect(Rect2(x0, r.position.y, r.size.x, -r.position.y), sky_c)
+		_fade(x0, x1, 0.0, 24.0, sky_c)
 	if r.end.y > 180.0:
-		_sky.draw_rect(Rect2(x0, 180, r.size.x, r.end.y - 180.0), _water_color)
-		_fade(x0, x1, 180.0, 156.0, _water_color)
+		_sky.draw_rect(Rect2(x0, 180, r.size.x, r.end.y - 180.0), water_c)
+		_fade(x0, x1, 180.0, 156.0, water_c)
 
 
 ## A band from `from` (solid) to `to` (clear) across the view.

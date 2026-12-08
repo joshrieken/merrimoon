@@ -80,6 +80,10 @@ func _init(main_node: Node2D) -> void:
 
 
 func _ready() -> void:
+	# Always night out in space and on the way down; once on the pier, day comes on as time sped up if it's day
+	# (DayNight).
+	DayNight.held = true
+	finished.connect(func() -> void: DayNight.held = false)
 	_big = minf(ARK_PX, floorf(minf(0.8 * 320.0 / ARK_BB.size.x, 0.4 * 180.0 / ARK_BB.size.y)))
 	# Space, above the lake: the dark, the far stars, the galaxy's glow (the lake's own stars are main's layer).
 	for n: String in ["base", "far", "glow"]:
@@ -708,3 +712,7 @@ static func _ease(k: float) -> float:
 
 static func _io(k: float) -> float:
 	return k * k * (3.0 - 2.0 * k)
+
+
+func _exit_tree() -> void:
+	DayNight.held = false

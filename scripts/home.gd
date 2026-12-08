@@ -956,11 +956,17 @@ func _build_ui() -> void:
 			var w := float(title_tex.get_width())
 			var x := roundf(160.0 - w / 2.0)
 			var top := 25.0
-			# Lettering with depth, as the prototype's: a faint ghost below, then a 3-pixel purple extrusion.
-			_title.draw_texture(title_tex, Vector2(x, top + 4), Color(Palette.TITLE_GLOW, 0.12))
+			# Lettering with depth, as the prototype's: a faint ghost below, then a 3-pixel purple extrusion. By day
+			# (style.css light), deep violet letters over a pale extrusion.
+			var day := DayNight.k >= 0.5
+			if not day:
+				_title.draw_texture(title_tex, Vector2(x, top + 4), Color(Palette.TITLE_GLOW, 0.12))
 			for dy: int in [3, 2, 1]:
-				_title.draw_texture(title_tex, Vector2(x, top + dy), Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW)
-			_title.draw_texture(title_tex, Vector2(x, top), Palette.INK)
+				var ex := Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW
+				if day:
+					ex = Color(Palette.WHITE, 0.75 if dy < 3 else 0.4)
+				_title.draw_texture(title_tex, Vector2(x, top + dy), ex)
+			_title.draw_texture(title_tex, Vector2(x, top), Palette.DAY_TITLE if day else Palette.INK)
 			# The band of moonlight: the letters lit gold as it passes, left to right (style.css title-shimmer), in
 			# three steps out from its middle, two pixels at a time.
 			if _shine >= 0.0:
@@ -996,7 +1002,8 @@ func _build_ui() -> void:
 			var sw := sub_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 			for i in 4:
 				_title.draw_rect(
-					Rect2(160 - sw / 2.0 - 8 + i * 2, 63 + i, sw + 16 - i * 4, 11 - i * 2), Color(Palette.VEIL, 0.14)
+					Rect2(160 - sw / 2.0 - 8 + i * 2, 63 + i, sw + 16 - i * 4, 11 - i * 2),
+					Color(Palette.WHITE if day else Palette.VEIL, 0.14)
 				)
 			_title.draw_string(
 				sub_font,
@@ -1005,12 +1012,19 @@ func _build_ui() -> void:
 				HORIZONTAL_ALIGNMENT_LEFT,
 				-1,
 				10,
-				Color(Palette.SUB_SHADOW, 0.8)
+				Color(Palette.WHITE, 0.7) if day else Color(Palette.SUB_SHADOW, 0.8)
 			)
 			_title.draw_string(
-				sub_font, Vector2(160 - sw / 2.0, 71), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.INK
+				sub_font,
+				Vector2(160 - sw / 2.0, 71),
+				sub,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				10,
+				Palette.DAY_SUB if day else Palette.INK
 			)
 	)
+	DayNight.shown.connect(func(_k: float) -> void: _title.queue_redraw())
 	ui.add_child(_title)
 	# The tackle box's window.
 	_tackle_window = PanelContainer.new()

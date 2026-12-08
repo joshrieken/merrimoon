@@ -1,7 +1,7 @@
 # Turns tools/port/ambience.js's recordings into seamless OGG loops in audio/ambience: levelled by one gain so the
 # recorded `click` matches audio/sfx/click.ogg (the ambience then sits against the other sounds as in the
 # prototype), the first seconds (settling) dropped, and the end crossfaded into the start.
-# python3 -I tools/port/ambience.py [wav dir]
+# TIME=day writes day_*.ogg (from TIME=day recordings). python3 -I tools/port/ambience.py [wav dir]
 import os, re, subprocess, sys
 import numpy as np
 
@@ -42,7 +42,7 @@ for name in ["calm", "open"]:
     import wave
     with wave.open(tmp, "wb") as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(rate); w.writeframes(pcm.tobytes())
-    dst = os.path.join(OUT, f"night_{name}.ogg")
+    dst = os.path.join(OUT, f"{os.environ.get('TIME', 'night')}_{name}.ogg")
     subprocess.run(["oggenc", "-Q", "-q", "4", tmp, "-o", dst], check=True)
     os.remove(tmp)
     print(name, f"{len(body) / rate:.1f} s", f"peak {20 * np.log10(np.abs(body).max() + 1e-9):.1f} dB",

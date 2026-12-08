@@ -88,6 +88,9 @@ Rules for this repo:
 - **Nothing moves when values change** (the menus, pages, report): give a control whose text changes the width of its
   longest text (`ScreenWindow.even_widths`, a measured `custom_minimum_size`), `clip_text` free text, dim rather
   than hide a row, keep a removed row's space while the page is open, and make a panel's pages one size.
+- **Day and night**: every lake layer has a `<layer>_day` layer in `art/src/stillglass.aseprite`; a layer's
+  `shaders/day_night.gdshader` shows one or the other by `DayNight.follow`'s `day` parameter (in a canvas
+  fragment(), COLOR already holds the texture pixel times modulate: multiply by the vertex COLOR, not it).
 - **Art from the prototype**: `tools/port/render_*.js` (Playwright against the typecast dev server on
   localhost:4999) render its scene a group per PNG; to split baked art into layers that still add up to the old
   picture, composite the rendered layers and solve the leftover per pixel into the right layer (the reflection

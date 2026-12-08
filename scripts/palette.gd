@@ -93,6 +93,19 @@ const FIREFLY := Color("f6ffa8")
 
 ## Firefly glow: the plain critter's halo.
 const FIREFLY_GLOW := Color("d6ff6a")
+## Bird: a swift crossing the day sky (style.css .bird-px).
+const BIRD := Color("3a3258")
+## Ribbon-tail: Stillglass's pale bird and its streamer (style.css .ribbon).
+const BIRD_RIBBON := Color("f4f0ff")
+const BIRD_TAIL := Color("fbe2ff")
+## Lamp finch: the dark finch with a glowing heart (style.css .finch, .bird-heart).
+const FINCH := Color("2a2a50")
+const FINCH_HEART := Color("ffcf6a")
+## The duck far out by day (style.css .duck-*).
+const DUCK_BODY := Color("7a6550")
+const DUCK_TAIL := Color("4a3c30")
+const DUCK_HEAD := Color("2e6a52")
+const DUCK_BEAK := Color("e6a13a")
 
 ## Cream: sparks and cream bits in the scenes.
 const CREAM := Color("fff3d6")
@@ -159,6 +172,10 @@ const TITLE_GLOW := Color("8c80e6")
 const VEIL := Color("050314")
 ## Sub shadow: the shadow under the title's subtitle.
 const SUB_SHADOW := Color("0d0a26")
+## Day title: the title's letters by day, deep violet on the pale sky (style.css light --title).
+const DAY_TITLE := Color("4528b0")
+## Day subtitle: the subtitle by day (style.css light --subtitle).
+const DAY_SUB := Color("2a2058")
 ## Lily sheen: the pale line under a lily pad.
 const LILY_SHEEN := Color("bfd1ff")
 ## Icon dim: an unaffordable or locked icon's tint.

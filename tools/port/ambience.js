@@ -1,17 +1,20 @@
 // Records the prototype's night around the lake (hooks.js Ambient) to WAV (float): a calm place (home, area-home)
 // and an open one (area-7: more wind, water, crickets and frogs), each SECS long, plus the `click` sound recorded
 // the same way, so tools/port/ambience.py can level the ambience against the sounds already in audio/sfx.
-// Start the prototype on port 4999 first. SECS=200 OUT=dir node tools/port/ambience.js
+// TIME=day records the day instead (the light theme: birds for crickets). Start the prototype on port 4999
+// first. SECS=200 OUT=dir [TIME=day] node tools/port/ambience.js
 const { chromium } = require('/Users/facto/.npm/_npx/e41f203b7505f1fb/node_modules/playwright');
 const fs = require('fs');
 const OUT = process.env.OUT || __dirname + '/wav';
 const SECS = Number(process.env.SECS || 200);
+const DAY = process.env.TIME === 'day';
 fs.mkdirSync(OUT, { recursive: true });
 
 const tap = () => {
   try {
     localStorage.setItem('typecast:volume', JSON.stringify({ master: 100, music: 0, sounds: 100, ambience: 100 }));
     localStorage.setItem('typecast:music', 'off');
+    if (window.__day) localStorage.setItem('typecast:theme', 'light');
   } catch (e) {}
   const Native = window.AudioContext;
   window.__rec = { on: false, L: [], R: [], rate: 44100 };
@@ -50,14 +53,15 @@ const grab = () => {
 };
 
 async function one(browser, name, area, secs) {
-  // Night: the dark theme follows the device.
-  const ctx = await browser.newContext({ acceptDownloads: true, colorScheme: 'dark' });
+  // Night: the dark theme follows the device; day: the light theme, chosen.
+  const ctx = await browser.newContext({ acceptDownloads: true, colorScheme: DAY ? 'light' : 'dark' });
   const p = await ctx.newPage();
   await p.route('**/hooks.js*', async (route) => {
     const resp = await route.fetch();
     const body = (await resp.text()).replace('window.TypecastHooks = {', 'window.__Sfx = Sfx; window.TypecastHooks = {');
     await route.fulfill({ response: resp, body, headers: { ...resp.headers(), 'content-type': 'application/javascript' } });
   });
+  if (DAY) await p.addInitScript(() => { window.__day = true; });
   await p.addInitScript(tap);
   await p.goto('http://localhost:4999/login');
   await p.evaluate(() => { const f = document.querySelector('form[action$="/dev/sign-in"]'); f.querySelector('input[name=name]').value = 'Recorder'; f.submit(); });

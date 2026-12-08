@@ -22,6 +22,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 GameData="*res://scripts/game_data.gd"
 Save="*res://scripts/save.gd"
 Settings="*res://scripts/settings.gd"
+DayNight="*res://scripts/day_night.gd"
 Sfx="*res://scripts/sfx.gd"
 Music="*res://scripts/music.gd"
 Ambience="*res://scripts/ambience.gd"

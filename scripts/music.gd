@@ -43,6 +43,9 @@ var _fading := false
 var _wanted := false
 var _now_id := "the-ark"
 var _t := 0.0
+## While the time of day turns (DayNight), the song runs fast, as if time were sped up.
+const HURRY := 1.25
+var _pitch_to := 1.0
 
 
 func _ready() -> void:
@@ -60,6 +63,8 @@ func _ready() -> void:
 	_rest.one_shot = true
 	_rest.timeout.connect(_next)
 	add_child(_rest)
+	DayNight.turning.connect(func(_d: bool) -> void: _pitch_to = HURRY)
+	DayNight.turned.connect(func(_d: bool) -> void: _pitch_to = 1.0)
 
 
 ## What the trip adds: 0 nothing, 1 a fish on, 2 the line tight too.
@@ -128,10 +133,12 @@ func _process(delta: float) -> void:
 		target = 0.6
 	_duck = lerpf(_duck, target, 1.0 - exp(-delta / (0.03 if target < 1.0 else 0.5)))
 	_player.volume_db = _level_db + linear_to_db(_duck)
+	_player.pitch_scale = lerpf(_player.pitch_scale, _pitch_to, 1.0 - exp(-delta / 0.6))
 	var want := {"m1": _mood >= 1, "m2": _mood >= 2, "rush": _rush}
 	for l: String in LAYERS:
 		_layer_k[l] = move_toward(_layer_k[l], 1.0 if want[l] else 0.0, delta / LAYER_FADE)
 		var p: AudioStreamPlayer = _layers[l]
+		p.pitch_scale = _player.pitch_scale
 		if p.playing:
 			p.volume_db = _player.volume_db + linear_to_db(maxf(_layer_k[l], 0.0001))
 
