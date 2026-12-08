@@ -80,9 +80,6 @@ func _init(main_node: Node2D) -> void:
 
 
 func _ready() -> void:
-	# Always night out in space and on the way down; arriving over the lake, day comes on as time sped up if it's
-	# day (DayNight).
-	DayNight.held = true
 	_big = minf(ARK_PX, floorf(minf(0.8 * 320.0 / ARK_BB.size.x, 0.4 * 180.0 / ARK_BB.size.y)))
 	# Space, above the lake: the dark, the far stars, the galaxy's glow (the lake's own stars are main's layer).
 	for n: String in ["base", "far", "glow"]:
@@ -299,7 +296,6 @@ func _space_step() -> void:
 	# The lake's sky fill (over a taller screen, above the picture) would cover the space coming down: it comes in
 	# only as the view settles.
 	main._sky.modulate.a = clampf((k - 0.8) / 0.2, 0.0, 1.0)
-	_seam.modulate.a = 1.0 - clampf((k - 0.75) / 0.25, 0.0, 1.0)
 	# The ark leads the way down, a little ahead of the view, on a wide arc out and back, banked into it.
 	var e := _ease(minf(1.0, k * 1.08)) * 0.85 + _ease(k) * 0.15
 	var settle := 1.0 - _ease(k)
@@ -356,9 +352,11 @@ func _look(k: float) -> void:
 func _draw_seam() -> void:
 	var r := Screen.rect()
 	var clear := Color(_seam_color, 0.0)
+	# Further down into a pale day sky, which has more to blend.
+	var depth := 90.0 if DayNight.day else 40.0
 	_seam.draw_polygon(
 		PackedVector2Array(
-			[Vector2(r.position.x, 0), Vector2(r.end.x, 0), Vector2(r.end.x, 40), Vector2(r.position.x, 40)]
+			[Vector2(r.position.x, 0), Vector2(r.end.x, 0), Vector2(r.end.x, depth), Vector2(r.position.x, depth)]
 		),
 		PackedColorArray([_seam_color, _seam_color, clear, clear])
 	)
@@ -372,8 +370,14 @@ func _end_space(skipped: bool) -> void:
 		_space[n].modulate.a = 1.0
 	main._layer["stars"].modulate.a = 1.0
 	main._sky.modulate.a = 1.0
-	_seam.queue_free()
-	DayNight.held = false
+	# The blend of space into the lake's sky stays all the way down, then clears once the view has settled.
+	var seam := _seam
+	if skipped:
+		seam.queue_free()
+	else:
+		var fade := create_tween()
+		fade.tween_property(seam, "modulate:a", 0.0, 1.4)
+		fade.tween_callback(seam.queue_free)
 	_ark.visible = false
 	main._layer["ark"].visible = true
 	create_tween().tween_property(_hum, "volume_db", -60.0, 0.6 if skipped else 2.0)
@@ -712,7 +716,3 @@ static func _ease(k: float) -> float:
 
 static func _io(k: float) -> float:
 	return k * k * (3.0 - 2.0 * k)
-
-
-func _exit_tree() -> void:
-	DayNight.held = false

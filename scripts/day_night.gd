@@ -7,8 +7,8 @@ extends Node
 ## sped up: the light sweeps up from the horizon, the night or day sounds pause and come back as the other, the
 ## music runs a little fast), and jumps when the game starts. Each material that `follow`s it gets it as its
 ## shader parameter `day` (shaders/day_night.gdshader), paused or not. (A global shader parameter never reached
-## the shaders on the Compatibility renderer.) The opening holds the night (`held`)
-## and lets go as the view arrives at the lake. The clock's own changes (Auto) wait for a calm moment: not
+## the shaders on the Compatibility renderer.) The opening comes down into whichever it is (owner,
+## 2026-12-08: no turn there). The clock's own changes (Auto) wait for a calm moment: not
 ## during a trip, the tuning, a call or the opening (`calm`, set by main); a change chosen in the menu happens
 ## at once.
 
@@ -21,11 +21,6 @@ const TURN := 6.0
 
 var day := false
 var k := 0.0
-var held := false:
-	set(v):
-		held = v
-		# Taking hold drops into the night at once; letting go turns to day, if it's day, as time sped up.
-		refresh(not v)
 var _check := 0.0
 ## Whether now is a good moment for the clock to turn the time (main sets it); until it is, it checks every few
 ## seconds.
@@ -64,7 +59,7 @@ func wants_day() -> bool:
 
 ## Whether it should be day now; a change turns the time over TURN seconds (or at once, `animate` false).
 func refresh(animate := true) -> void:
-	var want := wants_day() and not held
+	var want := wants_day()
 	if want == day:
 		return
 	day = want
@@ -79,7 +74,7 @@ func _process(delta: float) -> void:
 	_check += delta
 	if _check >= (3.0 if _waiting else 60.0):
 		_check = 0.0
-		_waiting = wants_day() != day and not held and not calm.call()
+		_waiting = wants_day() != day and not calm.call()
 		if not _waiting:
 			refresh()
 	var target := 1.0 if day else 0.0
