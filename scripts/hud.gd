@@ -344,10 +344,12 @@ func _count_xp(delta: float) -> void:
 			_shown_xp = _xp_to
 
 
-## Three short lines on the button's face, centered on it (rows 1 to h-4), sunk a pixel while pressed.
+## Three short lines centered on the whole inside of the button (rows 1 to h-2: on a button this small and dark
+## its shade rows read as part of the face, and lines on the face alone looked high; owner, 2026-12-08), sunk a
+## pixel while pressed.
 func _draw_menu_button() -> void:
 	var b := _menu_button
-	var mid := roundf((1.0 + b.size.y - 4.0) / 2.0) + (1.0 if b.button_pressed or b.is_pressed() else 0.0)
+	var mid := roundf((1.0 + b.size.y - 2.0) / 2.0) + (1.0 if b.button_pressed or b.is_pressed() else 0.0)
 	for dy: float in [-2.0, 0.0, 2.0]:
 		b.draw_rect(Rect2(roundf(b.size.x / 2.0) - 4.0, mid + dy, 8, 1), GOLD if b.is_hovered() else DIM)
 
