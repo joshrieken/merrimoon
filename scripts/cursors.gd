@@ -4,9 +4,10 @@ extends CanvasLayer
 ## and the cast ring over a shimmer on the water (anything in the "cast_target" group with a `hovered()` that says
 ## the mouse is on it). An autoload.
 ##
-## Drawn by the game, a sprite over everything at art scale, with the system pointer hidden inside the window: the
+## Drawn by the game, a sprite over everything (its size Settings.pointer_size: a third, half or all of the art's
+## scale, in whole screen pixels), with the system pointer hidden inside the window: the
 ## system draws a custom pointer at its own size and, on a Mac, not where it points (2026-12-08: the hand came on
-## only in Begin's lower half). This way it's the size of the art pixels and points exactly where it's drawn. It
+## only in Begin's lower half). This way it points exactly where it's drawn. It
 ## hides while typing, when a touch comes in, and when the mouse leaves the window; it comes back when it moves.
 
 ## Each pointer: its picture and its hot spot (the art pixel that points).
@@ -68,8 +69,11 @@ func _process(_delta: float) -> void:
 		_shape = want
 		_sprite.texture = load(POINTERS[want][0])
 		_sprite.offset = -POINTERS[want][1]
-	# On whole screen pixels, so each art pixel keeps its width as it moves.
+	# On whole screen pixels, so each art pixel keeps its width as it moves; at the chosen size, each of its
+	# pixels a whole number of screen pixels.
 	var step := get_viewport().get_final_transform().x.x
+	var f: float = {"small": 1.0 / 3.0, "medium": 0.5, "large": 1.0}[Settings.pointer_size]
+	_sprite.scale = Vector2.ONE * maxf(1.0, roundf(step * f)) / step
 	_sprite.position = (at * step).round() / step
 
 

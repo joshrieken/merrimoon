@@ -24,6 +24,7 @@ var _over: Button
 var _motion: Button
 var _pull: Button
 var _colors: Button
+var _pointer: Button
 var _access: VBoxContainer
 var _access_btn: Button
 var _key_rows := {}
@@ -144,8 +145,8 @@ func build(base: Theme) -> void:
 	root.add_child(_cursor)
 
 
-## The Accessibility page, in the same panel: Motion, Odile's text, Fish pull, Colors, then a row per key (Enter
-## or a click, then the new key), Default keys and Back.
+## The Accessibility page, in the same panel: Motion, Odile's text, Fish pull, Colors, Pointer, then a row per key
+## (Enter or a click, then the new key), Default keys and Back.
 func _build_access() -> void:
 	_access = VBoxContainer.new()
 	_access.add_theme_constant_override("separation", 0)
@@ -184,6 +185,13 @@ func _build_access() -> void:
 		"",
 		func() -> void:
 			Settings.set_safe_colors(not Settings.safe_colors)
+			_label_speed(),
+		_access
+	)
+	_pointer = _button(
+		"",
+		func() -> void:
+			Settings.next_pointer_size()
 			_label_speed(),
 		_access
 	)
@@ -429,6 +437,10 @@ func _label_speed() -> void:
 	)
 	_pull.text = tr("Fish pull       %d%%") % Settings.pull
 	_colors.text = tr("Colors          %s") % (tr("Colorblind-safe") if Settings.safe_colors else tr("Standard"))
+	_pointer.text = (
+		tr("Pointer         %s")
+		% {"small": tr("Small"), "medium": tr("Medium"), "large": tr("Large")}[Settings.pointer_size]
+	)
 
 
 ## Each key row: the action and its key, "press a key" while it waits, or why the last key was turned down.

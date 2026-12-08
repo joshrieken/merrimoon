@@ -68,6 +68,7 @@ func test_every_setting_comes_back_after_a_restart() -> void:
 		"text_speed": Settings.text_speed,
 		"motion": Settings.motion,
 		"safe_colors": Settings.safe_colors,
+		"pointer_size": Settings.pointer_size,
 	}
 	Settings.volume["Music"] = 30
 	Settings.music_on = false
@@ -75,6 +76,7 @@ func test_every_setting_comes_back_after_a_restart() -> void:
 	Settings.motion = "reduced"
 	Settings.pull = 60
 	Settings.safe_colors = true
+	Settings.pointer_size = "small"
 	Settings.keys["comm_back"] = KEY_BACKSPACE
 	Settings._write()
 	var fresh: Node = load("res://scripts/settings.gd").new()
@@ -86,6 +88,7 @@ func test_every_setting_comes_back_after_a_restart() -> void:
 	assert_eq(fresh.motion, "reduced")
 	assert_eq(fresh.pull, 60)
 	assert_true(fresh.safe_colors)
+	assert_eq(fresh.pointer_size, "small")
 	assert_eq(fresh.keys["comm_back"], int(KEY_BACKSPACE))
 	fresh.free()
 	Settings.volume = was["volume"]
@@ -93,6 +96,7 @@ func test_every_setting_comes_back_after_a_restart() -> void:
 	Settings.text_speed = was["text_speed"]
 	Settings.motion = was["motion"]
 	Settings.safe_colors = was["safe_colors"]
+	Settings.pointer_size = was["pointer_size"]
 	for bus: String in Settings.BUSES:
 		Settings._apply_volume(bus)
 

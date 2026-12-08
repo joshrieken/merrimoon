@@ -26,6 +26,9 @@ var music_on := true
 ## How fast Odile's lines type out (the prototype's text speed): slow, normal, fast, fastest or instant.
 const TEXT_SPEEDS := ["slow", "normal", "fast", "fastest", "instant"]
 var text_speed := "normal"
+## The mouse pointer's size (owner, 2026-12-08): small, medium or large, a third, half or all of the art's scale.
+const POINTER_SIZES := ["small", "medium", "large"]
+var pointer_size := "medium"
 ## Motion: "auto" follows the device's reduce-motion setting, "full" or "reduced" choose (the prototype's
 ## prefers-reduced-motion). Reduced keeps fades but drops big movement: the opening and the shuttle trips, the
 ## report's count, the fish riding the line, idle moves, leaps, shakes, pops.
@@ -107,6 +110,9 @@ func _ready() -> void:
 			motion = "auto"
 		if not text_speed in TEXT_SPEEDS:
 			text_speed = "normal"
+		pointer_size = str(cfg.get_value("display", "pointer_size", "medium"))
+		if not pointer_size in POINTER_SIZES:
+			pointer_size = "medium"
 	for a: String in KEYS:
 		_bind(a)
 	for bus: String in BUSES:
@@ -142,6 +148,7 @@ func reset_all() -> void:
 		_apply_volume(bus)
 	music_on = true
 	text_speed = "normal"
+	pointer_size = "medium"
 	motion = "auto"
 	pull = 100
 	safe_colors = false
@@ -176,6 +183,11 @@ func next_motion() -> void:
 
 func next_text_speed() -> void:
 	text_speed = TEXT_SPEEDS[(TEXT_SPEEDS.find(text_speed) + 1) % TEXT_SPEEDS.size()]
+	_write()
+
+
+func next_pointer_size() -> void:
+	pointer_size = POINTER_SIZES[(POINTER_SIZES.find(pointer_size) + 1) % POINTER_SIZES.size()]
 	_write()
 
 
@@ -274,6 +286,7 @@ func _write() -> void:
 	cfg.set_value("display", "motion", motion)
 	cfg.set_value("audio", "music_on", music_on)
 	cfg.set_value("text", "speed", text_speed)
+	cfg.set_value("display", "pointer_size", pointer_size)
 	cfg.set_value("play", "pull", pull)
 	cfg.set_value("display", "safe_colors", safe_colors)
 	for a: String in KEYS:
