@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cr0f4y7jvy4vn"
-path="res://.godot/imported/back.png-e532286a7a44128a85dee27e6a1dbcbb.ctex"
+uid="uid://dj8tys4o36aof"
+path="res://.godot/imported/reflection.png-7b5d98a066ca3cfb13e86f469dd4e097.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stillglass/back.png"
-dest_files=["res://.godot/imported/back.png-e532286a7a44128a85dee27e6a1dbcbb.ctex"]
+source_file="res://art/stillglass/reflection.png"
+dest_files=["res://.godot/imported/reflection.png-7b5d98a066ca3cfb13e86f469dd4e097.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://buatffeouxr35"
-path="res://.godot/imported/back_7.png-73e2dd6ca52060f8e77074a319c2797a.ctex"
+uid="uid://12x5svturnjn"
+path="res://.godot/imported/clouds.png-443a13745945f238cfa7b93000973f68.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stillglass/back_7.png"
-dest_files=["res://.godot/imported/back_7.png-73e2dd6ca52060f8e77074a319c2797a.ctex"]
+source_file="res://art/stillglass/clouds.png"
+dest_files=["res://.godot/imported/clouds.png-443a13745945f238cfa7b93000973f68.ctex"]
 
 [params]
 

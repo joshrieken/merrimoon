@@ -8,7 +8,31 @@ extends Node2D
 
 enum State { OPENING, CALL, LOOK, MAP, PAGE, TUNE, PICK, CARD, CASTING, TRIP, LANDING, REPORT, TRAVEL }
 
-const LAYERS := ["back", "stars", "shimmer", "ark", "pier", "bucket"]
+## The lake's art, back to front (art/src/stillglass.aseprite, one layer each; tools/export_art.sh). A spot with
+## its own version of a layer has `<layer>_<id>.png` (the Reedbed's reflection).
+const LAYERS := [
+	"sky",
+	"galaxy",
+	"moon",
+	"ark",
+	"clouds",
+	"stars",
+	"hills",
+	"trees",
+	"near_hills",
+	"water",
+	"reflection",
+	"ripples",
+	"star_glints",
+	"glitter",
+	"lantern_glow",
+	"reeds",
+	"shimmer",
+	"pier",
+	"bucket"
+]
+## Drawn where they are, never carried on sideways over a wider screen: they move, or stand alone in the sky.
+const AS_DRAWN := ["moon", "ark", "clouds", "glitter", "lantern_glow", "reeds", "bucket"]
 const ROD := Palette.DEEP_NIGHT
 const LINE := Palette.LINE
 const PATCH_Y := 131.0
@@ -99,13 +123,14 @@ func _ready() -> void:
 	_sky = Node2D.new()
 	_sky.draw.connect(_draw_sky)
 	add_child(_sky)
-	# Over the back (its fill sits above the picture, where the back isn't), under the stars.
-	move_child(_sky, _layer["back"].get_index() + 1)
-	# The lily pads, over the water and under its shimmer: each bobs on its own slow swell.
+	# Over the sky, moon and clouds (its fill sits above the picture and fades down over their top rows), under the
+	# stars (none of them falls on the moon or a cloud).
+	move_child(_sky, _layer["stars"].get_index())
+	# The lily pads, over the water and its glints, under its shimmer: each bobs on its own slow swell.
 	_lilies = Node2D.new()
 	_lilies.draw.connect(_draw_lilies)
 	add_child(_lilies)
-	move_child(_lilies, LAYERS.find("stars") + 1)
+	move_child(_lilies, _layer["shimmer"].get_index())
 	# Fireflies and the lantern's moths, over the water and under the pier.
 	var critters := Critters.new()
 	add_child(critters)
@@ -116,7 +141,7 @@ func _ready() -> void:
 	move_child(_features, _layer["pier"].get_index())
 	_patches_root = Node2D.new()
 	add_child(_patches_root)
-	move_child(_patches_root, LAYERS.find("pier"))
+	move_child(_patches_root, _layer["pier"].get_index())
 	angler = Angler.new()
 	add_child(angler)
 	angler.position.x = Angler.HOME_X
@@ -128,7 +153,7 @@ func _ready() -> void:
 	camera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
 	add_child(camera)
 	camera.make_current()
-	# The picture sits on Screen.frame; past it the back's edge pixels carry on, so a wide or tall screen shows
+	# The picture sits on Screen.frame; past it each layer's edge pixels carry on, so a wide or tall screen shows
 	# more sky and water instead of bars (until the art is drawn wider).
 	_fit_screen()
 	Screen.changed.connect(_fit_screen)
@@ -334,13 +359,16 @@ func set_spot(id: int) -> void:
 	_dress_spot()
 
 
-## The lake as this spot: its water (`back_<id>`, if it has its own) and its features.
+## The lake as this spot: its own version of any layer (`<layer>_<id>.png`) and its features.
 func _dress_spot() -> void:
 	var id := int(spot["id"])
-	var own := "res://art/stillglass/back_%d.png" % id
-	_layer["back"].texture = _edge_safe(load(own if ResourceLoader.exists(own) else "res://art/stillglass/back.png"))
-	_sky_color = _row_color(_layer["back"].texture, 0)
-	_water_color = _row_color(_layer["back"].texture, 179)
+	for name: String in LAYERS:
+		var path := "res://art/stillglass/%s.png" % name
+		var own := "res://art/stillglass/%s_%d.png" % [name, id]
+		var tex: Texture2D = load(own if ResourceLoader.exists(own) else path)
+		_layer[name].texture = tex if name in AS_DRAWN or name == "stars" else _edge_safe(tex)
+	_sky_color = _row_color(_layer["sky"].texture, 0)
+	_water_color = _row_color(_layer["water"].texture, 179)
 	_sky.queue_redraw()
 	_features.spot_id = id
 	_features.queue_redraw()
@@ -348,12 +376,14 @@ func _dress_spot() -> void:
 
 ## The lake on the screen: the camera puts the picture on Screen.frame and the layers cover the whole view, until
 ## the art is drawn wider: each layer's edge columns carried on sideways, the sky above filled with the color of
-## the back's top row (its median, so the ark's beam doesn't streak up) and the water below with its bottom row's,
-## the stars repeated sideways and mirrored upward. The ark and the bucket stay as drawn.
+## the sky layer's top row (its median) and the water below with the water layer's bottom row, the stars repeated
+## sideways and mirrored upward. AS_DRAWN stay as drawn.
 func _fit_screen() -> void:
 	camera.offset = -Screen.frame.position
 	var r := Screen.rect()
-	for name: String in ["back", "stars", "shimmer", "pier"]:
+	for name: String in LAYERS:
+		if name in AS_DRAWN:
+			continue
 		var s: Sprite2D = _layer[name]
 		s.region_enabled = true
 		s.region_rect = Rect2(r.position.x, 0, r.size.x, 180)
@@ -378,7 +408,7 @@ func _fit_screen() -> void:
 	_sky.queue_redraw()
 
 
-## The sky over the back on a taller screen and the water under it (a phone held upright), the back's edges
+## The sky over the picture on a taller screen and the water under it (a phone held upright), the layers' edges
 ## fading into them so no line shows.
 func _draw_sky() -> void:
 	var r := Screen.rect()
