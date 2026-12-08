@@ -260,7 +260,7 @@ func _open_plain() -> void:
 
 
 func _greet() -> void:
-	var hellos: Array = GameData.odile.get("hellos", [["👋", "HIIII!!!!"]])
+	var hellos: Array = GameData.odile.get("hellos", [[Icons.swap("👋"), "HIIII!!!!"]])
 	# Any but the day's (the game is always night; hooks.js picks by the theme), said out loud as hello_<i>.
 	var fits: Array = range(hellos.size()).filter(
 		func(k: int) -> bool: return hellos[k].size() < 3 or hellos[k][2] != "day"

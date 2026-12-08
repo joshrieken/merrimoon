@@ -74,6 +74,14 @@ Rules for this repo:
   own thing (moon, clouds, a ship): its own layer, in the prototype's stacking order. Soft glows from the
   prototype's blur filters are still soft (the owner hasn't decided on stepped glows). Whole-pixel steps
   read as choppy (the owner noticed Begin's bob at once): place static things on whole pixels, let moving ones glide.
+- **Icons, not emoji** (owner, 2026-12-08: the same on every platform, pixel art like the rest): every emoji the
+  game writes draws as its pixel icon. Add one as a layer `<hex>-<word>` (hex: the emoji's code, no FE0F; 9 rows,
+  up to 10 wide, sitting on row 8) in `art/src/icons.aseprite`, then `tools/export_art.sh icons` and
+  `python3 -I tools/build_icons.py` (packs `fonts/icons.ttf`, a color font behind VT323, and `data/icons.json`),
+  then `--import`. `Icons.swap()` writes them in: GameData swaps all its text; code writing an emoji goes through
+  it. `tests/test_icons.gd` fails on any emoji with no icon. Pointers: `Cursors` (`art/src/cursors.aseprite`;
+  a button gets the hand, a `cast_target` the cast ring, typing hides it). `ui/theme.tres` is also the project
+  theme (`gui/theme/custom`), so a tooltip or a control outside the UI tree still gets VT323.
 - **Nothing moves when values change** (the menus, pages, report): give a control whose text changes the width of its
   longest text (`ScreenWindow.even_widths`, a measured `custom_minimum_size`), `clip_text` free text, dim rather
   than hide a row, keep a removed row's space while the page is open, and make a panel's pages one size.

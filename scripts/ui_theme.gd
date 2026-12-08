@@ -15,16 +15,6 @@ static func make() -> Theme:
 	return load("res://ui/theme.tres")
 
 
-## Lays out an emoji once, so the system's emoji font is found and loaded now, at launch, and not in the middle of
-## play the first time Odile's emote or a fish's emoji shows (a ~70 ms hitch on a Mac, more on a phone).
-static func warm_emoji() -> void:
-	var l := Label.new()
-	l.theme = make()
-	l.text = "🌙🍪🐟"
-	l.get_minimum_size()
-	l.free()
-
-
 ## VT323 with its ligatures off ("fi" stays two letters).
 static func font() -> FontVariation:
 	var f := FontVariation.new()

@@ -10,8 +10,19 @@ var main: Node
 var _t := randf() * 10.0
 
 
+func _ready() -> void:
+	# (Cursors shows the cast ring while the mouse is on it.)
+	add_to_group("cast_target")
+
+
 func _process(delta: float) -> void:
 	_t += delta
+
+
+## Whether the mouse is on it (where a click picks it).
+func hovered() -> bool:
+	var d := get_local_mouse_position()
+	return (d.x / 18.0) ** 2 + (d.y / 7.0) ** 2 <= 1.0
 
 
 func _draw() -> void:
@@ -38,7 +49,6 @@ func _draw() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var d := get_local_mouse_position()
-		if (d.x / 18.0) ** 2 + (d.y / 7.0) ** 2 <= 1.0:
+		if hovered():
 			get_viewport().set_input_as_handled()
 			main.pick_patch(n)

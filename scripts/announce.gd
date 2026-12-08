@@ -32,5 +32,7 @@ func last() -> String:
 
 
 func _show(text: String) -> void:
+	# (Icons back as their emoji, which a screen reader can name.)
+	text = Icons.plain(text)
 	_label.text = text
 	said.emit(text)

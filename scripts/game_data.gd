@@ -12,12 +12,14 @@ var _passages: Dictionary = {}
 
 
 func _init() -> void:
-	fish = _load("fish")
-	spots = _load("spots")
-	upgrades = _load("upgrades")
+	# The text's emoji as the game's pixel icons (Icons); the passages are plain ASCII.
+	Icons.setup()
+	fish = Icons.swap_all(_load("fish"))
+	spots = Icons.swap_all(_load("spots"))
+	upgrades = Icons.swap_all(_load("upgrades"))
 	constants = _load("constants")
-	odile = _load("odile")
-	home = _load("home")
+	odile = Icons.swap_all(_load("odile"))
+	home = Icons.swap_all(_load("home"))
 	_passages = _load("passages")
 
 

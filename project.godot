@@ -28,6 +28,7 @@ Ambience="*res://scripts/ambience.gd"
 Announce="*res://scripts/announce.gd"
 Screen="*res://scripts/screen.gd"
 Ink="*res://scripts/ink.gd"
+Cursors="*res://scripts/cursors.gd"
 
 [display]
 
@@ -37,6 +38,10 @@ window/stretch/mode="canvas_items"
 window/stretch/scale_mode="integer"
 window/stretch/aspect="expand"
 window/handheld/orientation=6
+
+[gui]
+
+theme/custom="res://ui/theme.tres"
 
 [rendering]
 

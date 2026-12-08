@@ -73,7 +73,7 @@ func _ready() -> void:
 	_dots.draw.connect(_draw_dots)
 	_ui.add_child(_dots)
 	_call = Button.new()
-	_call.text = "📟"
+	_call.text = Icons.swap("📟")
 	_call.tooltip_text = "Call Odile"
 	_call.focus_mode = Control.FOCUS_NONE
 	_call.pressed.connect(_show_odile)

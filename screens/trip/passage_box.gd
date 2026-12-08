@@ -209,7 +209,7 @@ func paint_line(trip: Trip, hot: bool) -> void:
 	)
 	if trip.params["snap"] != false:
 		var left := maxi(0, int(trip.params["snaps"]) - fight.snaps)
-		spares.text = tr("Spares ") + "🧵".repeat(left)
+		spares.text = tr("Spares ") + Icons.swap("🧵").repeat(left)
 		# As wide as with every spare left (the most it shows): using one doesn't pull the row in.
 		spares.custom_minimum_size.x = maxf(spares.custom_minimum_size.x, spares.get_combined_minimum_size().x)
 	if not _fitted:

@@ -51,7 +51,7 @@ func _slot(u: Dictionary) -> Control:
 	row.add_child(col)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 4)
-	top.add_child(label("%s %s" % [u.get("icon", GEAR_ICONS.get(u["id"], "")), u["name"]], 11, INK))
+	top.add_child(label("%s %s" % [u.get("icon", Icons.swap(GEAR_ICONS.get(u["id"], ""))), u["name"]], 11, INK))
 	if int(u["max"]) > 1:
 		var pips := Control.new()
 		pips.custom_minimum_size = Vector2(int(u["max"]) * 4, 8)

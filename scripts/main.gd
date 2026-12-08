@@ -112,7 +112,6 @@ var _clock := 0.0
 
 func _ready() -> void:
 	_fit_window()
-	UiTheme.warm_emoji()
 	spot = GameData.spot(int(Save.data.get("spot", 0)))
 	if spot.is_empty() or not Rules.in_build(spot) or not Rules.is_open(Save.data, spot):
 		spot = GameData.spot(0)
