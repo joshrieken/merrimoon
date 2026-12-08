@@ -649,6 +649,10 @@ func _process(delta: float) -> void:
 	# (Row r of the ark's picture shows at 200 - r: mirrored about the horizon at y 100.)
 	var ark: Sprite2D = _layer["ark"]
 	_ark_refl.visible = ark.visible
+	# (Its material is its own copy, made before the spot's day art was set: keep that in step, or by day it
+	# drew the whole picture faintly white.)
+	var rm := _ark_refl.material as ShaderMaterial
+	rm.set_shader_parameter("day_tex", (ark.material as ShaderMaterial).get_shader_parameter("day_tex"))
 	_ark_refl.region_enabled = ark.region_enabled
 	_ark_refl.region_rect = ark.region_rect
 	_ark_refl.position = Vector2(ark.position.x, 21.0 - ark.position.y)
