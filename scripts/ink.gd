@@ -36,3 +36,21 @@ func through(change: Callable) -> void:
 			busy = false
 			_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	)
+
+
+## The scene reloaded under full ink (Start over): already dark, `reload` is called, and the ink stays a few frames
+## until the new scene has laid itself out (its buttons sit at the top left for a frame first), then lifts.
+func reload_dark(reload: Callable) -> void:
+	busy = true
+	_veil.color.a = 1.0
+	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	reload.call()
+	for i in 6:
+		await get_tree().process_frame
+	var tw := create_tween()
+	tw.tween_property(_veil, "color:a", 0.0, 0.4)
+	tw.tween_callback(
+		func() -> void:
+			busy = false
+			_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	)

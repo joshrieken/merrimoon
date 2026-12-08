@@ -448,7 +448,8 @@ func _start_over() -> void:
 			Sfx.cut()
 			Save.start_over()
 			get_tree().paused = false
-			get_tree().reload_current_scene()
+			# (Ink holds the dark over the reload: the curtain here goes with the old scene.)
+			Ink.reload_dark(get_tree().reload_current_scene)
 	)
 
 
