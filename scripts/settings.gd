@@ -47,6 +47,28 @@ const KEYS := {
 	"comm_next": ["Odile next", KEY_ENTER],
 	"comm_back": ["Odile back", KEY_LEFT],
 }
+## Shorter names for keys whose names are long (short_key_name).
+const SHORT_KEYS := {
+	"Escape": "Esc",
+	"Backspace": "Bksp",
+	"Delete": "Del",
+	"Insert": "Ins",
+	"PageUp": "PgUp",
+	"PageDown": "PgDn",
+	"CapsLock": "Caps",
+	"NumLock": "NumLk",
+	"ScrollLock": "ScrLk",
+	"Print": "PrtSc",
+	"VolumeDown": "Vol -",
+	"VolumeUp": "Vol +",
+	"VolumeMute": "Mute",
+	"MediaPlay": "Play",
+	"MediaStop": "Stop",
+	"MediaNext": "Next",
+	"MediaPrevious": "Prev",
+	"MediaRecord": "Rec",
+}
+const KP_MARKS := {"Multiply": "*", "Divide": "/", "Subtract": "-", "Add": "+", "Period": ".", "Enter": "Enter"}
 const ALSO := {"comm_next": [KEY_KP_ENTER, KEY_SPACE, KEY_RIGHT]}
 ## Actions used while typing a passage: their keys can't be ones that type its letters.
 const WHILE_TYPING := ["pause", "skill_1", "skill_2", "skill_3"]
@@ -194,7 +216,18 @@ func key_label(action: String) -> String:
 	# A key that types a mark shows the mark ("[", not "BracketLeft").
 	if code > 32 and code < 127:
 		return String.chr(code)
-	return OS.get_keycode_string(code as Key)
+	return short_key_name(OS.get_keycode_string(code as Key))
+
+
+## Godot's name for a key, shortened where it's long or odd (owner, 2026-12-08): "Kp Multiply" is "Num *",
+## "LaunchMail" "Mail"; any other stays as Godot names it.
+static func short_key_name(name: String) -> String:
+	if name.begins_with("Kp "):
+		var rest := name.substr(3)
+		return "Num " + str(KP_MARKS.get(rest, rest))
+	if name.begins_with("Launch"):
+		return "App" if name.length() <= 7 else name.substr(6)
+	return str(SHORT_KEYS.get(name, name))
 
 
 ## Puts an action on the key pressed in `event`. Returns why not, or "": a key another action is on, or one
