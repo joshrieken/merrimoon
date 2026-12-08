@@ -978,10 +978,10 @@ func _countdown() -> void:
 				)
 				tw.tween_property(_passage_box.count, "modulate:a", 1.0, 0.28)
 		)
-	get_tree().create_timer(1.76).timeout.connect(
+	get_tree().create_timer(1.76 - Angler.CAST_RELEASE + 0.1).timeout.connect(
 		func() -> void:
 			angler.cast()
-			get_tree().create_timer(0.1).timeout.connect(
+			get_tree().create_timer(Angler.CAST_RELEASE).timeout.connect(
 				func() -> void:
 					var tip := angler.rod_tip()
 					bob = tip
@@ -1242,6 +1242,7 @@ func _on_finished(report: Dictionary) -> void:
 	else:
 		angler.slump()
 	await get_tree().create_timer(1.4 if extra.is_empty() else 2.2).timeout
+	angler.put_away()
 	line_out = false
 	_passage_box.visible = false
 	state = State.REPORT
@@ -1305,8 +1306,9 @@ func _catch_step(delta: float) -> void:
 			angler.nod()
 			# A quick cast back out, the bobber away until it lands (not once the trip is over).
 			if state == State.TRIP and fight and fight.active:
-				Sfx.play("cast")
-				_recast = 0.001
+				angler.flick()
+				get_tree().create_timer(Angler.FLICK_RELEASE).timeout.connect(Sfx.play.bind("cast"))
+				get_tree().create_timer(Angler.FLICK_RELEASE).timeout.connect(func() -> void: _recast = 0.001)
 			else:
 				_recast = 1.0
 	if _flights.is_empty() and _recast > 0.0 and _recast < 1.0:

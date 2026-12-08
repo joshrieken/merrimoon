@@ -128,6 +128,7 @@ func _pivot(s: Sprite2D, at: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_flex(delta)
 	# (No blinking with reduced motion: hooks.js only blinks when motionOk.)
 	if _t >= _blink_at and Settings.motion_ok():
 		_blink_until = _t + 0.12
@@ -492,17 +493,56 @@ func sit() -> Tween:
 	return sw
 
 
-## The cast: lean back with the rod swung back over the shoulder, then forward, the rod whipping out past level as
-## the line goes, and settling (owner, 2026-12-08: a natural cast, back then forward).
+## The cast, as PracticeRod's (owner, 2026-12-08: realistic, the fishing the same as the practice): leaning back
+## with the rod lifted, quicker as it goes, to just past upright; a moment's pause; driven forward and stopped short
+## (the line let go at the stop, CAST_RELEASE in); the tip following the line down, then back to rest. The rod
+## bends against its swing and quivers after the stop (`rod_flex`).
+const CAST_RELEASE := 0.4
+## The rod upright and just past it (degrees of rod_drop from rest: rest is TIP - HAND, about 35 degrees up).
+const ROD_UP := -50.0
+const ROD_BACK := -73.0
+
+
 func cast() -> void:
 	var tw := create_tween()
-	tw.tween_method(_lean, 0.0, -6.0, 0.25).set_ease(Tween.EASE_OUT)
-	tw.tween_method(_lean, -6.0, 5.0, 0.15).set_ease(Tween.EASE_IN)
-	tw.tween_method(_lean, 5.0, 0.0, 0.3).set_ease(Tween.EASE_OUT)
+	tw.tween_method(_lean, 0.0, -6.0, 0.3).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(_lean, -6.0, 5.0, 0.1).set_ease(Tween.EASE_IN)
+	tw.tween_method(_lean, 5.0, 0.0, 0.4).set_ease(Tween.EASE_OUT)
 	var swing := create_tween()
-	swing.tween_property(self, "rod_drop", -55.0, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
-	swing.tween_property(self, "rod_drop", 14.0, 0.15).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	swing.tween_property(self, "rod_drop", 0.0, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	swing.tween_property(self, "rod_drop", ROD_BACK, 0.25).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	swing.tween_property(self, "rod_drop", ROD_BACK - 2.0, 0.05)
+	swing.tween_property(self, "rod_drop", 3.0, 0.1).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	swing.tween_callback(func() -> void: _stop_at = _t)
+	swing.tween_property(self, "rod_drop", 18.0, 0.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	swing.tween_property(self, "rod_drop", 0.0, 0.35).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+
+
+## The quick cast back out after a catch: a short flick back and forward, the line going at FLICK_RELEASE.
+const FLICK_RELEASE := 0.2
+
+
+func flick() -> void:
+	var swing := create_tween()
+	swing.tween_property(self, "rod_drop", -40.0, 0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	swing.tween_property(self, "rod_drop", 4.0, 0.08).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	swing.tween_callback(func() -> void: _stop_at = _t)
+	swing.tween_property(self, "rod_drop", 0.0, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+
+
+## How far the rod's tip lags its swing (degrees, added to rod_drop at the tip): against how fast it turns, and a
+## quiver after a cast's stop.
+var rod_flex := 0.0
+var _stop_at := -9.0
+var _last_drop := 0.0
+
+
+func _flex(delta: float) -> void:
+	var speed := (rod_drop - _last_drop) / maxf(delta, 0.001)
+	_last_drop = rod_drop
+	rod_flex = clampf(-speed * 0.02, -25.0, 25.0)
+	var since := _t - _stop_at
+	if since < 0.6:
+		rod_flex += 10.0 * exp(-since * 14.0) * sin(since * 45.0)
 
 
 func _lean(deg: float) -> void:
@@ -516,14 +556,24 @@ func stow_rod() -> void:
 	_parts["sit_arm"].visible = false
 
 
-## The rod comes out (hooks.js readyRod, 1.5 s): extending from the hand held low, then raised into place.
+## The rod taken out (hooks.js readyRod, 1.5 s; as PracticeRod's): slid up out of the cloak upright, then tipped
+## forward to rest.
 func ready_rod() -> Tween:
 	_parts["sit_arm"].visible = true
-	rod_reach = 0.15
-	rod_drop = 35.0
+	rod_reach = 0.0
+	rod_drop = ROD_UP
 	var tw := create_tween()
-	tw.tween_property(self, "rod_reach", 1.0, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(self, "rod_drop", 0.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(self, "rod_reach", 1.0, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "rod_drop", 0.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return tw
+
+
+## Put away after a trip (as PracticeRod's): raised upright, then slid down into the cloak.
+func put_away() -> Tween:
+	var tw := create_tween()
+	tw.tween_property(self, "rod_drop", ROD_UP, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(self, "rod_reach", 0.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(stow_rod)
 	return tw
 
 
@@ -598,7 +648,7 @@ func rod_hand() -> Vector2:
 
 
 func rod_tip(dip: float = 0.0) -> Vector2:
-	return HAND + (TIP - HAND).rotated(deg_to_rad(rod_drop)) * rod_reach + position + Vector2(0, dip)
+	return HAND + (TIP - HAND).rotated(deg_to_rad(rod_drop + rod_flex)) * rod_reach + position + Vector2(0, dip)
 
 
 # --- standing about: the idle moves ---------------------------------------------------------------------
