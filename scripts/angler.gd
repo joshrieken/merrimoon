@@ -20,6 +20,8 @@ const HIPS := Vector2(70, 110)
 const HAND := Vector2(83, 101)
 const TIP := Vector2(128, 70)
 const EYES := [Vector2(69, 91), Vector2(72, 91)]
+## The dark of the face inside the hood (art/angler/head.png): the eyes never go outside it, whatever their glance.
+const FACE := Rect2(67, 88, 7, 7)
 ## Where the angler stands between trips: at the edge, just past the bucket, where they sit to cast (the
 ## prototype's --stand-x, -2 there, is 0 here). walk_to still moves them, for the opening.
 const HOME_X := 0.0
@@ -220,7 +222,12 @@ const RX_MARKS := {
 
 func _draw_eyes() -> void:
 	var head: Sprite2D = _parts["head"]
-	var at := func(p: Vector2) -> Vector2: return head.position + (p - NECK).rotated(head.rotation) + _eye_off
+	# An eye (or the hood's glow) at `p` in the art, moved by the glance, kept inside the face, riding on the head:
+	# its place and its turn about the neck. Not rounded: it glides with the head (owner, 2026-12-08: the eyes
+	# slipped onto the hood when rounded apart from it).
+	var at := func(p: Vector2, sz := Vector2.ONE) -> Vector2:
+		var q := (p + _eye_off).clamp(FACE.position, FACE.end - sz)
+		return head.position + (q - NECK).rotated(head.rotation)
 	var standing := not seated
 	var off := STAND_OFFSET if standing else Vector2.ZERO
 	if seated and rod_reach <= 0.0:
@@ -240,7 +247,7 @@ func _draw_eyes() -> void:
 		# The Earshell's screen lighting the hood, flickering a little (style.css ft-flicker).
 		var k := fmod(_t, 2.8) / 2.8
 		var a := 0.16 if k < 0.4 else (0.22 if k < 0.7 else 0.12)
-		_eyes.draw_rect(Rect2(at.call(Vector2(67, 88)).round(), Vector2(7, 7)), Color(C_HS_LIT, a))
+		_eyes.draw_rect(Rect2(at.call(Vector2(67, 88), Vector2(7, 7)), Vector2(7, 7)), Color(C_HS_LIT, a))
 	var col := EYE_CHEER if mood == "cheer" or rush or _thrill >= 0.0 else EYE
 	if strain == "danger":
 		col = Palette.WHITE
@@ -259,11 +266,11 @@ func _draw_eyes() -> void:
 	if rx_eyes != "":
 		var c := Color(col, 0.6) if rx_eyes == "shut" else col
 		for rc: Rect2 in RX_EYES[rx_eyes]:
-			_eyes.draw_rect(Rect2(at.call(rc.position).round(), rc.size), c)
+			_eyes.draw_rect(Rect2(at.call(rc.position, rc.size), rc.size), c)
 	elif _t >= _blink_until:
 		for e: Vector2 in EYES:
 			# The eyes ride on the head: its place and its turn about the neck.
-			_eyes.draw_rect(Rect2(at.call(e).round(), Vector2(1, 1)), col)
+			_eyes.draw_rect(Rect2(at.call(e), Vector2(1, 1)), col)
 	if rx_mark != "":
 		for rc: Rect2 in RX_MARKS[rx_mark]:
 			var p: Vector2 = rc.position + off
