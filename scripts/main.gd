@@ -338,7 +338,7 @@ func set_spot(id: int) -> void:
 func _dress_spot() -> void:
 	var id := int(spot["id"])
 	var own := "res://art/stillglass/back_%d.png" % id
-	_layer["back"].texture = load(own if ResourceLoader.exists(own) else "res://art/stillglass/back.png")
+	_layer["back"].texture = _edge_safe(load(own if ResourceLoader.exists(own) else "res://art/stillglass/back.png"))
 	_sky_color = _row_color(_layer["back"].texture, 0)
 	_water_color = _row_color(_layer["back"].texture, 179)
 	_sky.queue_redraw()
@@ -402,6 +402,23 @@ func _fade(x0: float, x1: float, from: float, to: float, col: Color) -> void:
 
 
 ## The median color of a row of a back (Rec. 601 brightness).
+## The back with its two edge columns smoothed (each row's median of the 8 columns beside it): on a screen wider
+## than the picture those columns are carried on sideways, and a speck in one would stretch into a line.
+static func _edge_safe(tex: Texture2D) -> Texture2D:
+	var img := tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var w := img.get_width()
+	for y in img.get_height():
+		for side: int in [0, w - 8]:
+			var cols: Array[Color] = []
+			for x in range(side, side + 8):
+				cols.append(img.get_pixel(x, y))
+			cols.sort_custom(func(a: Color, b: Color) -> bool: return a.get_luminance() < b.get_luminance())
+			img.set_pixel(0 if side == 0 else w - 1, y, cols[4])
+	return ImageTexture.create_from_image(img)
+
+
 static func _row_color(tex: Texture2D, y: int) -> Color:
 	var img := tex.get_image()
 	if img.is_compressed():

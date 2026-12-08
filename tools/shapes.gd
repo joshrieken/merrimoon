@@ -1,6 +1,7 @@
 extends SceneTree
 ## The screens that aren't on a trip, one frame each, for tools/shapes.sh: the lake, the shop, the bag, the
-## log, the map, the menu, Odile's call and a busy trip report. OUT=/dir/ is where the frames go; on its own save.
+## log, the map, the menu and its Accessibility page, Odile's call, the Earshell, a busy trip report and the
+## shuttle on its way to another spot. OUT=/dir/ is where the frames go; on its own save.
 ## Run by tools/shapes.sh (with MERRIMOON_DEVICE and a --resolution), or by hand with the quiet flags.
 @warning_ignore_start("untyped_declaration", "inferred_declaration", "unsafe_method_access", "unsafe_property_access")
 
@@ -17,7 +18,7 @@ func wait(s: float) -> void:
 
 
 func _initialize() -> void:
-	create_timer(90, true, false, true).timeout.connect(quit)
+	create_timer(120, true, false, true).timeout.connect(quit)
 	await process_frame
 	# Its own settings file: a run never changes the owner's (volumes, keys, colors).
 	root.get_node("Settings").path = "user://tool_settings.cfg"
@@ -61,14 +62,26 @@ func _initialize() -> void:
 	main._menu.open()
 	await wait(0.4)
 	await shot("d_menu")
+	main._menu._access_btn.pressed.emit()
+	await wait(0.3)
+	await shot("d_menu_access")
 	main._menu.close()
 	await wait(0.4)
 	main._start_call("again")
 	await wait(4.0)
 	await shot("e_call")
+	# Cut the call short as its end would: the Earshell put away.
 	if main.comm:
 		main.comm.queue_free()
+		main.comm = null
+	main.angler.call_pose = ""
+	main._show_patches()
 	await wait(0.3)
+	main.home.open_earshell()
+	await wait(1.5)
+	await shot("e_earshell")
+	main.home._device.close()
+	await wait(0.5)
 	var score := {
 		"cleared": true,
 		"haul": ["Sardine", "Sardine", "Bass"],
@@ -99,4 +112,19 @@ func _initialize() -> void:
 	main._report.show_score(score)
 	await wait(5.0)
 	await shot("f_report")
+	main._close_report()
+	await wait(0.5)
+	main._on_dock("fish")
+	await wait(0.6)
+	for m in main.get_children():
+		if m.has_signal("cast_here"):
+			m.step(1)
+			if m._go:
+				m._go.pressed.emit()
+			else:
+				print("SHAPES the next spot isn't open: no travel")
+	await wait(3.0)
+	await shot("g_travel")
+	await wait(9.0)
+	await shot("g_travel_landed")
 	quit()
