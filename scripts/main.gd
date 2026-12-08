@@ -602,10 +602,11 @@ func _process(delta: float) -> void:
 	Screen.want_keyboard(
 		(state == State.TRIP and fight != null and fight.active) or (state == State.TUNE and not _tuning.done)
 	)
-	# The night's slow loops: the stars and the water's shimmer breathing, the ark bobbing (all still with reduced
-	# motion, as the prototype's style.css stops every animation).
+	# The night's slow loops: the stars and their glints twinkling, the water's shimmer breathing, the ark bobbing
+	# (all still with reduced motion, as the prototype's style.css stops every animation).
+	for n: String in ["stars", "star_glints"]:
+		(_layer[n].material as ShaderMaterial).set_shader_parameter("twinkle", Settings.motion_ok())
 	if Settings.motion_ok():
-		_layer["stars"].modulate.a = 0.75 + 0.25 * sin(_t * 1.3)
 		_layer["shimmer"].modulate.a = 0.7 + 0.3 * sin(_t * 2.1)
 		_layer["ark"].position.y = sin(_t * 0.5) * 1.0
 	for m in _patches_root.get_children():

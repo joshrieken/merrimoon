@@ -97,7 +97,15 @@ func _ready() -> void:
 			m.set_shader_parameter("day_tex", load("res://art/opening/space_base_day.png"))
 			DayNight.follow(m)
 			s.material = m
-		elif n != "dusk":
+		if n == "far":
+			# The far stars twinkle as the lake's do (the same art by day).
+			var fm := ShaderMaterial.new()
+			fm.shader = DAY_NIGHT
+			fm.set_shader_parameter("day_tex", s.texture)
+			fm.set_shader_parameter("wrap", true)
+			fm.set_shader_parameter("twinkle", Settings.motion_ok())
+			s.material = fm
+		if n != "base" and n != "dusk":
 			s.modulate.a = 0.0
 		add_child(s)
 		_space[n] = s
@@ -225,6 +233,7 @@ func _fit_space() -> void:
 				_far_up.flip_v = true
 				_far_up.region_enabled = true
 				_far_up.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+				_far_up.use_parent_material = true
 				s.add_child(_far_up)
 			_far_up.visible = top < 0.0
 			_far_up.region_rect = Rect2(r.position.x, 0, r.size.x, -top)
