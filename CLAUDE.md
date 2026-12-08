@@ -80,8 +80,9 @@ Rules for this repo:
   up to 10 wide, sitting on row 8) in `art/src/icons.aseprite`, then `tools/export_art.sh icons` and
   `python3 -I tools/build_icons.py` (packs `fonts/icons.ttf`, a color font behind VT323, and `data/icons.json`),
   then `--import`. `Icons.swap()` writes them in: GameData swaps all its text; code writing an emoji goes through
-  it. `tests/test_icons.gd` fails on any emoji with no icon. Pointers: `Cursors` (`art/src/cursors.aseprite`;
-  a button gets the hand, a `cast_target` the cast ring, typing hides it). `ui/theme.tres` is also the project
+  it. `tests/test_icons.gd` fails on any emoji with no icon. Pointers: `Cursors` (`art/src/cursors.aseprite`),
+  drawn by the game over everything with the system pointer hidden (a custom system pointer is sized and placed
+  wrong on a Mac); a button gets the hand, a `cast_target` the cast ring, typing hides it. `ui/theme.tres` is also the project
   theme (`gui/theme/custom`), so a tooltip or a control outside the UI tree still gets VT323.
 - **Nothing moves when values change** (the menus, pages, report): give a control whose text changes the width of its
   longest text (`ScreenWindow.even_widths`, a measured `custom_minimum_size`), `clip_text` free text, dim rather
