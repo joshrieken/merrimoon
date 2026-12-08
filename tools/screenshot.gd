@@ -10,6 +10,8 @@ func _initialize() -> void:
 	root.add_child(main)
 	for i in 30:
 		await process_frame
+	# Its own settings file: a run never changes the owner's (volumes, keys, colors).
+	root.get_node("Settings").path = "user://tool_settings.cfg"
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(
 		OS.get_environment("SHOT") if OS.has_environment("SHOT") else "user://shot.png"

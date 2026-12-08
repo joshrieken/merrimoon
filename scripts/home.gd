@@ -639,6 +639,9 @@ func type_char(ch: String) -> bool:
 	if _word == "":
 		_secret_key(ch)
 		return false
+	# Typed out: the cast is on its way and the word drops in a moment; letters till then go nowhere.
+	if _word_at >= _word.length():
+		return true
 	if ch.to_lower() != _word[_word_at]:
 		Sfx.play("pokeWood")
 		_word_miss = _t

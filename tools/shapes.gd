@@ -19,6 +19,8 @@ func wait(s: float) -> void:
 func _initialize() -> void:
 	create_timer(90, true, false, true).timeout.connect(quit)
 	await process_frame
+	# Its own settings file: a run never changes the owner's (volumes, keys, colors).
+	root.get_node("Settings").path = "user://tool_settings.cfg"
 	var save = root.get_node("Save")
 	save.path = "user://shapes_save.json"
 	save.reset()
