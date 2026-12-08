@@ -113,6 +113,11 @@ Rules for this repo:
 - **Theme lookups before the tree**: a control not yet in the tree gets an empty stylebox from
   `get_theme_stylebox()`; take it from `UiTheme.make().get_stylebox(name, variation)` instead (the caller card's
   name lost its box that way).
+- **The typing box is introduced by showing** (owner, 2026-12-08): the tuning is the player's first typing box and
+  looks exactly like a trip's (`PassageBox`: the text, then a 23 px row); a `KeyHint` keycap taps out the first
+  letter at the start of the row until it's typed (every tuning, the first trip); on the first trip the passage
+  writes itself in as the angler sits; Odile's notes sit under the box with a small gold arrow up to it. No words
+  telling the player what to do where a picture can show it.
 - **Odile's words type in** everywhere (`UiBits.type_in`: laid out whole first, so the box has room for all of it),
   and windows ease in (`UiBits.fade_in`). Keys pressed right after typing ends go nowhere for a moment (the
   tuning's `_cool`), so a word still being typed can't press the next button.

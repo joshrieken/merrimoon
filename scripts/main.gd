@@ -113,8 +113,6 @@ var _brief: TripBrief
 var _brief_at := 0
 var _cast_target := Vector2.ZERO
 ## The countdown over the passage (the prototype's .countdown): a dark veil and a big gold number.
-var _tip: PanelContainer
-var _tip_text: RichTextLabel
 var _report: Report
 var _tuning: Tuning
 var _menu: Menu
@@ -904,6 +902,9 @@ func _cast() -> void:
 	_passage_box.modulate.a = 0.0
 	create_tween().tween_property(_passage_box, "modulate:a", 1.0, 0.6)
 	_paint_passage()
+	# The first trip: the passage writes itself in as the angler sits, so the eye goes to the box first.
+	if int(Save.data["trips"]) == 0:
+		_passage_box.write_in()
 	_paint_tension()
 	await angler.sit().finished
 	angler.stow_rod()
@@ -938,7 +939,6 @@ func _end_brief() -> void:
 ## 3, 2, 1 over the passage, a tick each (0.8 s apart); the rod comes out as it starts and the cast goes as "1"
 ## ends, so the bobber lands on the water as the trip begins.
 func _countdown() -> void:
-	_tip.visible = false
 	angler.ready_rod()
 	_passage_box.count_box.visible = true
 	for i in 3:
@@ -1017,22 +1017,11 @@ func _begin_trip() -> void:
 	_paint_tension()
 
 
-## On the very first trip, the guide tip under the passage until the first few letters are in.
+## On the very first trip, the keycap in the box's row showing the first letter until it's typed.
 func _show_guide() -> void:
-	_tip.visible = guiding
-	# Over the water; under the passage box on a portrait screen, or where a phone's keyboard would cover the water.
-	_tip.position = (
-		Vector2(40, 140)
-		if not (Screen.portrait or Screen.on_screen_keyboard())
-		else Vector2(40, _passage_box.position.y + _passage_box.size.y + 8)
-	)
+	# (Shown, not told: the keycap tapping out the first letter in the box's row, until it's typed.)
 	if guiding:
-		_tip_text.text = (
-			tr("[center]Type the [color=#%s]glowing letter[/color] to reel. Keep going, word by word.[/center]")
-			% C_GOLD.to_html(false)
-		)
-		UiBits.type_in(_tip_text, null, false)
-		UiBits.fade_in(_tip)
+		_passage_box.key.show_key(fight.text[0])
 
 
 func _now() -> int:
@@ -1084,7 +1073,6 @@ func _input(event: InputEvent) -> void:
 		Sfx.play("reelClick")
 	if guiding and fight.index >= 4:
 		guiding = false
-		_tip.visible = false
 	_paint_passage()
 
 
@@ -1233,7 +1221,6 @@ func _on_finished(report: Dictionary) -> void:
 	await get_tree().create_timer(1.4 if extra.is_empty() else 2.2).timeout
 	line_out = false
 	_passage_box.visible = false
-	_tip.visible = false
 	state = State.REPORT
 	_report.show_score(score)
 
@@ -1363,6 +1350,8 @@ func _flash_box(col: Color) -> void:
 func _paint_passage() -> void:
 	if fight:
 		_passage_box.paint_text(slip_ms >= 0 and _now() - slip_ms < 400)
+		if fight.index > 0:
+			_passage_box.key.hide_key()
 
 
 func _use_skill(i: int) -> void:
@@ -1406,7 +1395,6 @@ func _leave_trip() -> void:
 	guiding = false
 	line_out = false
 	_passage_box.visible = false
-	_tip.visible = false
 	angler.get_up()
 	angler.walk_to(Angler.HOME_X)
 	_show_patches()
@@ -1468,17 +1456,6 @@ func _build_ui() -> void:
 
 	_brief = TripBrief.new()
 	_ui.add_child(_brief)
-
-	_tip = PanelContainer.new()
-	_tip.position = Vector2(40, 140)
-	_tip.custom_minimum_size = Vector2(240, 0)
-	_tip_text = RichTextLabel.new()
-	_tip_text.bbcode_enabled = true
-	_tip_text.fit_content = true
-	_tip_text.add_theme_font_size_override("normal_font_size", 10)
-	_tip.add_child(_tip_text)
-	_tip.visible = false
-	_ui.add_child(_tip)
 
 	_report = Report.new()
 	_report.closed.connect(_close_report)

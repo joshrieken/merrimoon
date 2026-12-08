@@ -34,6 +34,12 @@ func _init() -> void:
 	_text.add_theme_font_size_override("normal_font_size", 10)
 	_text.add_theme_font_size_override("italics_font_size", 10)
 	bh.add_child(_text)
+	# A small gold arrow from her note up to the box above (owner, 2026-12-08: show, don't tell).
+	draw.connect(
+		func() -> void:
+			for row in 3:
+				draw_rect(Rect2(14 - row, -4 + row, 1 + row * 2, 1), Palette.GOLD)
+	)
 
 
 ## Shows her lines at `at`, faded in, and tells a screen reader.

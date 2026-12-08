@@ -29,6 +29,8 @@ var _line: ProgressBar
 var _stats: Label
 var _skills: HBoxContainer
 var _land_flash: Panel
+## The key to press first, tapping at the start of the row on the first trip (main shows and hides it).
+var key: KeyHint
 
 
 func _init() -> void:
@@ -53,6 +55,8 @@ func _init() -> void:
 	_line.custom_minimum_size = Vector2(LINE_W, 4)
 	_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_line.theme_type_variation = "TensionBar"
+	key = KeyHint.new()
+	row.add_child(key)
 	row.add_child(UiBits.label(tr("Line"), 10, Palette.DIM))
 	row.add_child(_line)
 	spares = UiBits.label("", 10, Palette.DIM)
@@ -96,6 +100,12 @@ func _overlay(variation: String) -> Panel:
 
 ## The passage: typed letters dimmed, the next one lit (pink for a moment after a typo), the fight's words
 ## underlined; the box tinted while the line is locked.
+## The passage writing itself in, a letter at a time, before anything is typed (the first trip: owner, 2026-12-08,
+## the box arrives on its own so the eye goes there).
+func write_in() -> void:
+	UiBits.type_in(_text, null, false)
+
+
 func paint_text(slip: bool) -> void:
 	var text := fight.text
 	var fight_from := -1
