@@ -169,7 +169,11 @@ func _ready() -> void:
 	_galaxy_up.material = gm
 	_sky.add_child(_galaxy_up)
 	_ark_refl.texture = _layer["ark"].texture
-	_ark_refl.material = _layer["ark"].material
+	# Its own copy of the ark's material, to ripple (shaders/day_night.gdshader).
+	var rm := _layer["ark"].material.duplicate() as ShaderMaterial
+	rm.set_shader_parameter("ripple", 1.5)
+	DayNight.follow(rm)
+	_ark_refl.material = rm
 	_ark_refl.centered = false
 	_ark_refl.flip_v = true
 	_ark_refl.modulate.a = 0.22
@@ -623,6 +627,9 @@ func _process(delta: float) -> void:
 	# (all still with reduced motion, as the prototype's style.css stops every animation).
 	for n: String in ["stars", "star_glints"]:
 		(_layer[n].material as ShaderMaterial).set_shader_parameter("twinkle", Settings.motion_ok())
+	for n: String in ["reflection", "glitter"]:
+		(_layer[n].material as ShaderMaterial).set_shader_parameter("ripple", 1.5 if Settings.motion_ok() else 0.0)
+	(_layer["glitter"].material as ShaderMaterial).set_shader_parameter("sparkle", Settings.motion_ok())
 	# Under cloud (rain, a storm, fog, snow) the stars, the galaxy and the moon or sun fade, and their light on the
 	# water with them.
 	var overcast := (
