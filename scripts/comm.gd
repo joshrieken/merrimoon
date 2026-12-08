@@ -703,6 +703,8 @@ func _build() -> void:
 	var holder := Node2D.new()
 	_panel.add_child(holder)
 	holder.add_child(_emote)
+	# (A theme passes down through controls only: past the Node2D it needs its own.)
+	_emote.theme = main._theme
 	_text = RichTextLabel.new()
 	_text.bbcode_enabled = true
 	_text.scroll_active = false

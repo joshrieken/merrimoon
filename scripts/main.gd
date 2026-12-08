@@ -1233,6 +1233,8 @@ func _float_text(text: String, color: Color, fish_name := "") -> void:
 	var holder := Node2D.new()
 	_ui.add_child(holder)
 	holder.add_child(l)
+	# (A theme passes down through controls only: past the Node2D it needs its own.)
+	l.theme = _theme
 	l.reset_size()
 	l.position = Vector2(clampf(bob.x - l.size.x / 2.0, 2, 318 - l.size.x), bob.y - 22)
 	var tw := holder.create_tween()

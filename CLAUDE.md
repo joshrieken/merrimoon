@@ -8,7 +8,7 @@ The web prototype and the future online server live in `../typecast` (Phoenix; i
 `DEVELOPING.md` hold what the prototype taught). Port from it; don't add features there.
 
 Rules for this repo:
-- **The look**: 320x180 viewport, integer scaling, nearest filtering (`project.godot`). Sprites and drawing are not snapped to whole art pixels (2026-12-07), so motion glides a screen pixel at a time; controls are (`gui_snap_controls_to_pixels`), so anything that floats or slides slowly sits in a Node2D holder that moves (the opening's buttons, Odile's emote, the catch label); never `round()` a bob or drift. Any screen
+- **The look**: 320x180 viewport, integer scaling, nearest filtering (`project.godot`). Sprites and drawing are not snapped to whole art pixels (2026-12-07), so motion glides a screen pixel at a time; controls are (`gui_snap_controls_to_pixels`), so anything that floats or slides slowly sits in a Node2D holder that moves (the opening's buttons, Odile's emote, the catch label; a theme doesn't pass through a Node2D, so the control under it gets `theme` set itself); never `round()` a bob or drift. Any screen
   shape, no black bars (stretch aspect expand; PORT.md "Every screen shape"): `Screen.frame` is where the 320x180
   picture sits; a layer laid out at 320x180 calls `Screen.attach(layer)`, a veil `Screen.cover(control)`, anything
   pinned to the real edges uses `Screen.size`/`Screen.rect()`/`Screen.safe` and `Screen.follow()`. On a portrait

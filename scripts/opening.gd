@@ -589,6 +589,8 @@ func _gate_button(text: String, on_press: Callable) -> Button:
 	var holder := Node2D.new()
 	_ui.add_child(holder)
 	holder.add_child(b)
+	# (A theme passes down through controls only: the Node2D breaks the chain, so it's given its own.)
+	b.theme = main._theme
 	b.size = b.get_combined_minimum_size()
 	return b
 
