@@ -1,7 +1,11 @@
 class_name DebugOverlay
 extends CanvasLayer
-## F1 in a debug build: the frame rate, the screen's state, the spot and the save's main numbers, top right.
-## Not added at all in a release build.
+## F1 in a debug build: the frame rate, the screen's state, the spot and the save's main numbers, top right, and
+## test keys while it shows (F5 $500, F6 every gear a level up, F7 this spot mastered, F8 every spot in the build
+## open, F9 straight to fishing: the opening, Odile's hello and the tuning done). Not added at all in a release
+## build. (F3 and F4 are DeviceSim's.)
+
+const HELP := "F5 +$500  F6 gear+1\nF7 master spot\nF8 open spots\nF9 skip to fishing"
 
 var main: Node
 var _label: Label
@@ -20,15 +24,73 @@ func _ready() -> void:
 	_label.add_theme_font_size_override("font_size", 10)
 	_label.add_theme_color_override("font_shadow_color", Color.BLACK)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_label.position = Vector2(180, 2)
-	_label.size = Vector2(136, 60)
 	add_child(_label)
+	Screen.follow(
+		self,
+		func() -> void:
+			_label.size = Vector2(150, 100)
+			_label.position = Vector2(Screen.safe.end.x - 154, Screen.safe.position.y + 2)
+	)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
 		visible = not visible
 		get_viewport().set_input_as_handled()
+	elif visible and event is InputEventKey and event.pressed and not event.echo:
+		var tool: Callable = (
+			{KEY_F5: _money, KEY_F6: _gear, KEY_F7: _master, KEY_F8: _open_spots, KEY_F9: _skip_to_fishing}
+			. get(event.keycode, Callable())
+		)
+		if tool.is_valid():
+			get_viewport().set_input_as_handled()
+			tool.call()
+			Save.write()
+			if main.state in [main.State.PICK, main.State.LOOK]:
+				main._show_patches()
+
+
+func _money() -> void:
+	Save.data["gold"] = int(Save.data["gold"]) + 500
+
+
+func _gear() -> void:
+	var ups: Dictionary = Save.data["upgrades"]
+	for u: Dictionary in GameData.upgrades:
+		if u["kind"] == "gear":
+			ups[u["id"]] = mini(int(ups.get(u["id"], 0)) + 1, int(u["max"]))
+
+
+func _master() -> void:
+	var spot: Dictionary = main.spot
+	Save.data["stars"][str(int(spot["id"]))] = range(spot["goals"].size())
+	for n: String in Rules.spot_fish(spot):
+		if not n in Save.data["collection"]:
+			Save.data["collection"].append(n)
+
+
+func _open_spots() -> void:
+	for s: Dictionary in GameData.spots:
+		if not Rules.in_build(s):
+			continue
+		if s["path"] == null:
+			if not int(s["id"]) in Save.data["permits"]:
+				Save.data["permits"].append(int(s["id"]))
+		elif Save.data["stars"].get(str(int(s["id"])), []).is_empty():
+			Save.data["stars"][str(int(s["id"]))] = [0]
+
+
+func _skip_to_fishing() -> void:
+	var d: Dictionary = Save.data
+	d["opened"] = true
+	d["tutorial_done"] = true
+	if not "hello" in d["notes_seen"]:
+		d["notes_seen"].append("hello")
+	if not Save.tuned():
+		d["pace"] = {"key": {"wpm": 40, "tuned": 40, "best": 40, "samples": []}}
+	Save.write()
+	get_tree().paused = false
+	get_tree().reload_current_scene.call_deferred()
 
 
 func _process(_delta: float) -> void:
@@ -36,7 +98,7 @@ func _process(_delta: float) -> void:
 		return
 	var d: Dictionary = Save.data
 	_label.text = (
-		"%d fps\n%s  spot %d\ntrips %d  $%d  lv %d\npace %d wpm"
+		"%d fps\n%s  spot %d\ntrips %d  $%d  lv %d\npace %d wpm%s\n%s"
 		% [
 			Engine.get_frames_per_second(),
 			main.State.keys()[main.state],
@@ -44,6 +106,8 @@ func _process(_delta: float) -> void:
 			int(d["trips"]),
 			int(d["gold"]),
 			int(d["level"]),
-			Save.pace()
+			Save.pace(),
+			"  mastered" if Rules.mastered(d, main.spot) else "",
+			HELP
 		]
 	)
