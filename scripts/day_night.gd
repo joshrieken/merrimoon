@@ -131,7 +131,7 @@ func refresh(animate := true) -> void:
 ## How fast the lake runs while the time turns (owner, 2026-12-08: a time-lapse: clouds, birds, the water all
 ## hurrying), at a calm moment only (never mid-trip); the music keeps its own pace.
 const LAPSE := 4.0
-var _lapsing := false
+var lapsing := false
 
 
 func _process(delta: float) -> void:
@@ -139,8 +139,8 @@ func _process(delta: float) -> void:
 	delta /= Engine.time_scale
 	var turning_now := k != (1.0 if day else 0.0) or _lk < 1.0
 	var lapse: bool = turning_now and not Settings.scripted and not get_tree().paused and calm.call()
-	if lapse != _lapsing:
-		_lapsing = lapse
+	if lapse != lapsing:
+		lapsing = lapse
 		Engine.time_scale = LAPSE if lapse else 1.0
 	_check += delta
 	if _check >= (3.0 if _waiting else 60.0):
