@@ -120,7 +120,7 @@ func _process(_delta: float) -> void:
 	)
 
 
-## The next weather, at once (Weather.KINDS in turn).
+## The next weather (Weather.KINDS in turn), easing in as it would.
 func _next_weather() -> void:
 	var i := Weather.KINDS.find(Weather.kind)
-	Weather.set_weather(Weather.KINDS[(i + 1) % Weather.KINDS.size()], true)
+	Settings.weather = Weather.KINDS[(i + 1) % Weather.KINDS.size()]

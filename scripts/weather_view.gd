@@ -20,6 +20,13 @@ var _t := 0.0
 var _flash := -1.0
 var _thunder_in := -1.0
 var _next_bolt := 6.0
+## Drops splashing up off the pier's deck in the rain: [x, age].
+var _splashes: Array = []
+## How much snow has settled on the pier (0..1): building while it snows, melting after.
+var _settled := 0.0
+## The pier's deck top (art/stillglass pier: x 0 to 93 at row 113), its mooring post's cap and the lantern's roof.
+const DECK := Rect2(0, 113, 94, 1)
+const LANTERN := Vector2(91, 100)
 
 ## The fog banks and the cloud deck: rectangles over the screen drawn by shaders/fog.gdshader (the deck high in
 ## the sky, wide billows, more solid).
@@ -88,6 +95,16 @@ func _process(delta: float) -> void:
 			if f.y > r.end.y:
 				f = Vector3(r.position.x + randf() * (r.size.x + 20.0) - 10.0, r.position.y - 4.0, randf())
 			_flakes[i] = f
+	# Splashes on the deck in the rain, more in a storm.
+	if moving and wet > 0.05:
+		for i in int(randf() < wet * 0.3) + int(randf() < storm * 0.4):
+			_splashes.append([randf() * DECK.size.x, 0.0])
+	for sp: Array in _splashes:
+		sp[1] += delta
+	_splashes = _splashes.filter(func(sp: Array) -> bool: return sp[1] < 0.25)
+	# Snow settles on the pier over about a minute and melts over about forty seconds.
+	var snowing := Weather.amount("snow")
+	_settled = move_toward(_settled, snowing, delta / (60.0 if snowing > _settled else 40.0))
 	# Lightning in a storm, every 8 to 20 seconds once it's fully in.
 	if storm >= 0.9:
 		_next_bolt -= delta
@@ -163,6 +180,22 @@ func _draw() -> void:
 			var f: Vector3 = _flakes[i]
 			var s := 2.0 if f.z > 0.85 else 1.0
 			draw_rect(Rect2(Vector2(f.x, f.y), Vector2(s, s)), Color(flake, 0.8))
+	# The lantern's light spread wider by fog and rain, in three soft steps.
+	var spread := 0.6 * fog + 0.4 * wet
+	if spread > 0.0:
+		for ring: Array in [[11.0, 0.05], [8.0, 0.07], [5.0, 0.09]]:
+			draw_circle(LANTERN, ring[0], Color(Palette.GOLD, ring[1] * spread))
+	for sp: Array in _splashes:
+		var k: float = sp[1] / 0.25
+		var x: float = sp[0]
+		draw_rect(
+			Rect2(x - 1.0 - k * 2.0, DECK.position.y - 1.0 - k * 2.0, 1, 1), Color(Palette.WHITE, 0.5 * (1.0 - k))
+		)
+		draw_rect(
+			Rect2(x + 1.0 + k * 2.0, DECK.position.y - 1.0 - k * 2.0, 1, 1), Color(Palette.WHITE, 0.5 * (1.0 - k))
+		)
+	if _settled > 0.0:
+		_draw_settled()
 	if _flash >= 0.0:
 		# Twice, softly: a bright moment, a gap, a smaller one.
 		var fa := 0.0
@@ -172,3 +205,26 @@ func _draw() -> void:
 			fa = 0.16
 		if fa > 0.0:
 			draw_rect(r, Color(Palette.WHITE, fa * storm))
+
+
+## Snow lying on the pier: along the deck's top, thicker as it builds (a dotted line first, then solid, then a
+## second row in places), on the mooring post's cap and the lantern's roof.
+func _draw_settled() -> void:
+	var col := Color(Palette.SNOW_VEIL.lerp(Palette.WHITE, 0.6), 0.85)
+	var y := DECK.position.y
+	# (Not where the angler stands: their feet are in it.)
+	var angler: Node2D = get_parent().get("angler")
+	var feet := angler.position.x + 62.0 if angler else -100.0
+	for x in int(DECK.size.x):
+		if x >= feet and x < feet + 14.0:
+			continue
+		# Uneven: drifts here and there, thin between.
+		var drift := 0.5 + 0.5 * sin(x * 0.37) * sin(x * 0.11 + 1.3)
+		var b := fposmod(x * 7.0, 5.0) / 5.0
+		if _settled > b * (1.2 - drift):
+			draw_rect(Rect2(x, y - 1, 1, 1), col)
+		if _settled > 0.75 and drift > 0.75 and b < 0.6:
+			draw_rect(Rect2(x, y - 2, 1, 1), col)
+	if _settled > 0.3:
+		draw_rect(Rect2(5, 106, 7, 1), col)
+		draw_rect(Rect2(88, 95, 7, 1), col)

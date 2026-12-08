@@ -635,6 +635,10 @@ func _process(delta: float) -> void:
 	# Under cloud (rain, a storm, fog, snow) the stars, the galaxy and the moon or sun fade, and their light on the
 	# water with them.
 	var overcast := Weather.overcast()
+	# The drifting clouds gray as the weather worsens and fade into fog.
+	_clouds.modulate = Color(1, 1, 1, 1.0 - 0.6 * Weather.amount("fog")).lerp(
+		Color(0.6, 0.6, 0.68, 1.0), overcast * 0.8
+	)
 	for n: String in ["stars", "galaxy", "moon", "star_glints", "glitter"]:
 		_layer[n].self_modulate.a = 1.0 - 0.85 * overcast
 	# The sun lower in the morning and evening (DayNight.sun), the clouds' silver lining following it.
