@@ -14,7 +14,7 @@ extends Node2D
 signal finished
 
 # The prototype's timings (hooks.js), in seconds.
-const STARS := 6.0
+const STARS := 8.0
 const DRIFT := 16.0
 const PAN := 16.0
 const PAN_AT := STARS + DRIFT + 0.4
@@ -32,6 +32,11 @@ const ARK_SCALE := 0.5
 const ARK_LIGHT := Vector2(88, 54)
 # The shuttle's frame: art at twice size with its origin at (18, 38); the ship turns about its middle.
 const C_TEXT := Palette.INK
+const ARK_SHADER := preload("res://shaders/ark.gdshader")
+## Coming out of the dark: from black to a silhouette over SILHOUETTE s after the stars, then the sunlight
+## sweeping across it over SUNRISE s.
+const SILHOUETTE := 4.0
+const SUNRISE := 10.0
 
 var main: Node2D
 var phase := "begin"
@@ -98,12 +103,16 @@ func _ready() -> void:
 		s.offset = Vector2(-5, -25)
 		s.scale = Vector2.ONE / ARK_PX
 		s.position = -(ARK_BB.position + ARK_BB.size / 2.0)
+		var m := ShaderMaterial.new()
+		m.shader = ARK_SHADER
+		s.material = m
 		_ark.add_child(s)
 		if look == "space":
 			_ark_space = s
 		else:
 			_ark_night = s
 	_ark.modulate = Color.BLACK
+	_sun(0.0)
 	main.move_child(_trail, main.get_children().find(main._layer["ark"]) + 1)
 	main.move_child(_ark, main.get_children().find(_trail) + 1)
 	main._layer["ark"].visible = false
@@ -216,9 +225,10 @@ func _on_begin() -> void:
 	_begin.visible = false
 	_hum.play()
 	create_tween().tween_property(_hum, "volume_db", linear_to_db(0.5), 6.0)
-	_fade(_space["far"], 0.4, 5.0)
-	_fade(main._layer["stars"], 1.8, 5.0, true)
-	_fade(_space["glow"], 3.5, 7.0)
+	# The stars come out slowly (owner, 2026-12-08: twice the prototype's), still coming as the ark drifts in.
+	_fade(_space["far"], 0.8, 10.0)
+	_fade(main._layer["stars"], 3.0, 10.0, true)
+	_fade(_space["glow"], 6.0, 13.0)
 	_cue(
 		STARS,
 		func() -> void:
@@ -249,10 +259,10 @@ func _show_line() -> void:
 
 
 func _space_step() -> void:
-	# Out of the dark: the ark brightens from black to its own colors from 6 s to 18 s.
-	var b := clampf((t - STARS) / 12.0, 0.0, 1.0)
-	b = _io(b)
+	# Out of the dark: from black to a dark silhouette, then into sunlight, the light sweeping across it.
+	var b := _io(clampf((t - STARS + 1.0) / SILHOUETTE, 0.0, 1.0))
 	_ark.modulate = Color(b, b, b)
+	_sun(_io(clampf((t - STARS - SILHOUETTE + 1.5) / SUNRISE, 0.0, 1.0)))
 	if t < STARS:
 		return
 	if t < PAN_AT:
@@ -309,6 +319,12 @@ func _ark_at(e: float, view_y: float, d: float, off: Vector2, tilt: float) -> Ve
 
 func _bob() -> float:
 	return sin(t / 3.4 * TAU) * 0.06 * ARK_BB.size.y * _big
+
+
+## How lit the ark is: 0 in shadow, 1 in full light.
+func _sun(k: float) -> void:
+	for s: Sprite2D in [_ark_night, _ark_space]:
+		(s.material as ShaderMaterial).set_shader_parameter("sun", k)
 
 
 ## How much of the space look the ark still has (1 out in space, 0 its own).
@@ -612,21 +628,21 @@ func _draw_hint() -> void:
 	if _hint_k <= 0.0 and _hold_since < 0.0:
 		return
 	var font: Font = main._theme.default_font
+	# Small and faint in the corner, out of the way (owner, 2026-12-08); brighter while a hold is filling it.
 	# (Holding before the hint is up still skips, and shows it.)
-	var a := maxf(_hint_k, 1.0 if _hold_since >= 0.0 else 0.0) * 0.8
-	var c := Vector2(232, 172)
-	_hint.draw_arc(c, 4.0, 0.0, TAU, 20, Color(1, 1, 1, 0.25 * a), 1.0)
+	var a := maxf(_hint_k * 0.45, 0.8 if _hold_since >= 0.0 else 0.0)
+	var label := tr("Hold any key to skip")
+	var size := 8
+	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var r := Screen.rect()
+	var right := r.end.x - 3.0
+	var c := Vector2(right - w - 5.0, r.end.y - 5.0)
+	_hint.draw_arc(c, 2.5, 0.0, TAU, 12, Color(Palette.FRAME_DIM, a), 1.0)
 	if _hold_since >= 0.0:
 		var k := clampf((t - _hold_since) / HOLD, 0.0, 1.0)
-		_hint.draw_arc(c, 4.0, -PI / 2.0, -PI / 2.0 + TAU * k, 20, Color(Palette.GOOD, a), 1.0)
+		_hint.draw_arc(c, 2.5, -PI / 2.0, -PI / 2.0 + TAU * k, 12, Color(Palette.GOOD, a), 1.0)
 	_hint.draw_string(
-		font,
-		Vector2(240, 175),
-		tr("Hold any key to skip"),
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		10,
-		Color(Palette.WORD_PALE, a)
+		font, Vector2(right - w, r.end.y - 3.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(Palette.FRAME_DIM, a)
 	)
 
 
