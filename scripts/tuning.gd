@@ -103,6 +103,7 @@ func start(short := false) -> void:
 	Announce.say(tr("Type the passage. The clock starts on your first key and runs for 30 seconds."))
 	_typing.visible = true
 	_buttons.visible = false
+	_odile.visible = true
 	var said: Dictionary = GameData.odile["tuning"]
 	var ask: String = said["ask"]
 	if short:
@@ -136,6 +137,9 @@ func _input(event: InputEvent) -> void:
 	if not timing:
 		timing = true
 		elapsed_ms = 0.0
+		# Sideways with a phone's keyboard up there's room only for the notes: her ask (read by now) goes.
+		_odile.visible = Screen.portrait or Screen.keyboard <= 0.0
+		reset_size.call_deferred()
 		_hint.text = "Keep going: normal speed."
 	if char(code) == text[index]:
 		index += 1
@@ -161,6 +165,8 @@ func _finish() -> void:
 	Save.write()
 	_typing.visible = false
 	_buttons.visible = true
+	_odile.visible = true
+	reset_size()
 	_say(String(GameData.odile["tuning"]["result"]) % [r["wpm"], r["accuracy"], r["pace"]])
 	_go.grab_focus.call_deferred()
 

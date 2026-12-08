@@ -23,6 +23,11 @@ var safe := Rect2(Vector2.ZERO, BASE)
 var portrait := false
 ## How much of the bottom of the view a phone's on-screen keyboard covers (0 when it's down or there is none).
 var keyboard := 0.0
+## A device a debug build is pretending to be (DeviceSim, F3): its screen in points, safe-area insets and keyboard
+## height in points. Empty: the real device.
+var sim := {}
+## F4 in DeviceSim: the pretend keyboard up even when nothing takes typing.
+var sim_keyboard := false
 ## Whether typing is on, so the on-screen keyboard is wanted (`want_keyboard`).
 var _typing := false
 
@@ -30,6 +35,13 @@ var _typing := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().root.size_changed.connect(_update)
+	if OS.is_debug_build() and OS.has_feature("pc") and DisplayServer.get_name() != "headless":
+		add_child(DeviceSim.new())
+	_update()
+
+
+## Works the layout out again (after `sim` changes).
+func refresh() -> void:
 	_update()
 
 
@@ -37,8 +49,12 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if not on_screen_keyboard():
 		return
-	var win := float(DisplayServer.window_get_size().y)
-	var got := 0.0 if win <= 0.0 else floorf(DisplayServer.virtual_keyboard_get_height() * size.y / win)
+	var got := 0.0
+	if not sim.is_empty():
+		got = floorf(float(sim["kb"]) * size.x / float(sim["pts"].x)) if _typing or sim_keyboard else 0.0
+	else:
+		var win := float(DisplayServer.window_get_size().y)
+		got = 0.0 if win <= 0.0 else floorf(DisplayServer.virtual_keyboard_get_height() * size.y / win)
 	if got != keyboard:
 		keyboard = got
 		changed.emit()
@@ -49,7 +65,7 @@ func want_keyboard(on: bool) -> void:
 	if on == _typing:
 		return
 	_typing = on
-	if not on_screen_keyboard():
+	if not on_screen_keyboard() or not sim.is_empty():
 		return
 	if on:
 		DisplayServer.virtual_keyboard_show("")
@@ -59,18 +75,21 @@ func want_keyboard(on: bool) -> void:
 
 ## A tap while typing: the keyboard back up if it was put away.
 func keyboard_again() -> void:
-	if _typing and on_screen_keyboard() and keyboard <= 0.0:
+	if _typing and on_screen_keyboard() and sim.is_empty() and keyboard <= 0.0:
 		DisplayServer.virtual_keyboard_show("")
 
 
 ## Whether this device types on a keyboard drawn on its screen (a phone or a tablet).
 func on_screen_keyboard() -> bool:
+	if not sim.is_empty():
+		return sim.has("kb")
 	return (
 		DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) and DisplayServer.is_touchscreen_available()
 	)
 
 
 func _update() -> void:
+	_fit_view()
 	size = get_tree().root.get_visible_rect().size.floor()
 	safe = _safe_rect()
 	portrait = size.y > size.x
@@ -78,13 +97,33 @@ func _update() -> void:
 	if portrait:
 		frame = Rect2(Vector2(x, safe.position.y), BASE)
 	else:
-		frame = Rect2(Vector2(x, safe.end.y - BASE.y), BASE)
+		# (Never above the top edge: on a short screen the bottom water goes under a home bar instead.)
+		frame = Rect2(Vector2(x, maxf(0.0, safe.end.y - BASE.y)), BASE)
 	changed.emit()
+
+
+## The view as the window divided by the scale step, so the picture fills the window (Godot's integer scaling grows
+## the view only to the window's shape and leaves the remainder as bars).
+func _fit_view() -> void:
+	var root := get_tree().root
+	var win := Vector2(root.size)
+	if win.x < BASE.x or win.y < BASE.y:
+		return
+	var step := maxf(1.0, floorf(minf(win.x / BASE.x, win.y / BASE.y)))
+	var want := Vector2i((win / step).floor())
+	if root.content_scale_size != want:
+		root.content_scale_size = want
 
 
 ## The safe area in view pixels (a phone's; a desktop window is all safe).
 func _safe_rect() -> Rect2:
 	var all := Rect2(Vector2.ZERO, size)
+	if not sim.is_empty():
+		var k := size.x / float(sim["pts"].x)
+		var ins: Array = sim.get("insets", [0, 0, 0, 0])
+		var lt := (Vector2(ins[0], ins[1]) * k).ceil()
+		var rb := (Vector2(ins[2], ins[3]) * k).ceil()
+		return Rect2(lt, size - lt - rb)
 	if not OS.has_feature("mobile"):
 		return all
 	var win := Vector2(DisplayServer.window_get_size())
@@ -115,6 +154,11 @@ func under_at(width: float, down := 4.0) -> Vector2:
 ## The whole view in the coordinates of a layer placed on the frame (its left edge is at -frame.position.x).
 func rect() -> Rect2:
 	return Rect2(-frame.position, size)
+
+
+## The safe area in the coordinates of a layer placed on the frame (where a page or a centered box goes).
+func safe_local() -> Rect2:
+	return Rect2(safe.position - frame.position, safe.size)
 
 
 ## Places a CanvasLayer on the frame, so what it lays out at 320x180 sits over the picture, and keeps it there.

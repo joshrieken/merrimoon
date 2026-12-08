@@ -35,3 +35,23 @@ func test_the_home_bar_takes_room_too() -> void:
 	_portrait(692)
 	Screen.safe = Rect2(0, 16, 320, 660)
 	assert_eq(Screen.under().size.y, 676.0 - 180.0)
+
+
+func test_a_pretend_phone_gives_its_safe_area_in_view_pixels() -> void:
+	Screen.sim = {"pts": Vector2(393, 852), "insets": [0, 59, 0, 34], "kb": 336}
+	Screen.size = Vector2(393, 852)
+	assert_eq(Screen._safe_rect(), Rect2(0, 59, 393, 852 - 59 - 34))
+	assert_true(Screen.on_screen_keyboard())
+	Screen.sim = {}
+
+
+func test_a_pretend_keyboard_comes_up_while_typing() -> void:
+	Screen.sim = {"pts": Vector2(393, 852), "kb": 336}
+	Screen.size = Vector2(393, 852)
+	Screen.want_keyboard(true)
+	Screen._process(0.0)
+	assert_eq(Screen.keyboard, 336.0)
+	Screen.want_keyboard(false)
+	Screen._process(0.0)
+	assert_eq(Screen.keyboard, 0.0)
+	Screen.sim = {}

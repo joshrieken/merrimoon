@@ -166,12 +166,12 @@ func show_score(score: Dictionary) -> void:
 	visible = true
 	await get_tree().process_frame
 	var inner := body.get_combined_minimum_size()
-	var room := Screen.size.y - 4.0 - (get_combined_minimum_size().y - scroll.get_combined_minimum_size().y)
+	var room := Screen.safe.size.y - 4.0 - (get_combined_minimum_size().y - scroll.get_combined_minimum_size().y)
 	scroll.custom_minimum_size = Vector2(inner.x, minf(inner.y, room))
 	reset_size()
 	await get_tree().process_frame
 	# Centered on the whole view (its layer sits on the picture's frame).
-	var at := (Screen.rect().position + (Screen.size - size) / 2.0).round()
+	var at := (Screen.safe_local().get_center() - size / 2.0).round()
 	# Reduced motion: all of it at once, faded in (hooks.js Report: finish()).
 	var still := not Settings.motion_ok()
 	if still:
@@ -303,5 +303,5 @@ func _demo_done() -> void:
 	get_parent().add_child(card)
 	card.reset_size()
 	await get_tree().process_frame
-	card.position = (Screen.rect().position + (Screen.size - card.size) / 2.0).round()
+	card.position = (Screen.safe_local().get_center() - card.size / 2.0).round()
 	keep.grab_focus()

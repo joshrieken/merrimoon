@@ -48,12 +48,12 @@ func _ready() -> void:
 	_ui.add_child(x)
 	var panel := PanelContainer.new()
 	_ui.add_child(panel)
-	# The whole view: the title under the purse, x in the top right corner, the list down to just over the dock
+	# The whole safe area: the title under the purse, x in the top right corner, the list down to just over the dock
 	# (a bigger screen shows more of it before it scrolls).
 	Screen.follow(
 		panel,
 		func() -> void:
-			var r := Screen.rect()
+			var r := Screen.safe_local()
 			head.position = r.position + Vector2(10, 12)
 			x.position = Vector2(r.end.x - 20, r.position.y + 15)
 			panel.position = r.position + Vector2(10, 31)

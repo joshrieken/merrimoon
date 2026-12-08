@@ -1,0 +1,100 @@
+extends SceneTree
+## The screens that aren't on a trip, one frame each, for tools/shapes.sh: the lake, the shop, the bag, the
+## log, the map, the menu, Odile's call and a busy trip report. OUT=/dir/ is where the frames go; on its own save.
+## Run by tools/shapes.sh (with MERRIMOON_DEVICE and a --resolution), or by hand with the quiet flags.
+@warning_ignore_start("untyped_declaration", "inferred_declaration", "unsafe_method_access", "unsafe_property_access")
+
+var out_dir := OS.get_environment("OUT") if OS.has_environment("OUT") else "user://shapes/"
+
+
+func shot(tag: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(out_dir + tag + ".png")
+
+
+func wait(s: float) -> void:
+	await create_timer(s, true, false, true).timeout
+
+
+func _initialize() -> void:
+	create_timer(90, true, false, true).timeout.connect(quit)
+	await process_frame
+	var save = root.get_node("Save")
+	save.path = "user://shapes_save.json"
+	save.reset()
+	var d: Dictionary = save.data
+	d["opened"] = true
+	d["tutorial_done"] = true
+	d["notes_seen"].append("hello")
+	d["pace"] = {"key": {"wpm": 42, "tuned": 40, "best": 45, "samples": []}}
+	d["stars"] = {"0": [0, 1]}
+	d["trips"] = 9
+	d["gold"] = 180
+	d["xp"] = 140
+	d["fish_caught"] = 9
+	d["best_wpm"] = 61
+	d["money_earned"] = 220
+	d["collection"] = ["Minnow", "Sardine", "Bass"]
+	d["inventory"] = {"Minnow": 4, "Sardine": 2, "Bass": 1}
+	d["read"] = {"0": 3}
+	d["upgrades"] = {"reel": 1}
+	d["log"] = [
+		{"at": 1765100000, "spot": 0, "wpm": 58, "accuracy": 97, "fish": 2, "best": "Sardine", "cleared": true},
+		{"at": 1765090000, "spot": 0, "wpm": 51, "accuracy": 92, "fish": 0, "best": "", "cleared": false}
+	]
+	var main = load("res://scenes/main.tscn").instantiate()
+	main.set("pause_on_blur", false)
+	root.add_child(main)
+	await wait(1.5)
+	await shot("a_lake")
+	for page in ["shop", "bag", "log"]:
+		main._on_dock(page)
+		await wait(0.5)
+		await shot("b_" + page)
+	main._on_dock("fish")
+	await wait(0.6)
+	await shot("c_map")
+	main._on_dock("home")
+	await wait(0.5)
+	main._menu.open()
+	await wait(0.4)
+	await shot("d_menu")
+	main._menu.close()
+	await wait(0.4)
+	main._start_call("again")
+	await wait(4.0)
+	await shot("e_call")
+	if main.comm:
+		main.comm.queue_free()
+	await wait(0.3)
+	var score := {
+		"cleared": true,
+		"haul": ["Sardine", "Sardine", "Bass"],
+		"wpm": 41,
+		"accuracy": 96,
+		"lines": [["Fish", 17], ["Form", 40], ["Passage cleared", 30]],
+		"xp": 87,
+		"goals":
+		[
+			{"text": "Land a fish", "met": true, "new": true},
+			{"text": "Clear it at 90% accuracy or better", "met": true, "new": true},
+			{"text": "Clear it at your pace", "met": false, "new": false}
+		],
+		"pace": {"before": 38, "after": 41},
+		"opened": "The Reedbed",
+		"demo_end": false,
+		"odile": ["Your first one's on the bucket! I've written it in your Log as Gerald. Hope that's all right."],
+		"catch_list":
+		[
+			{"name": "Sardine", "lb": 0.3, "rarity": "common"},
+			{"name": "Sardine", "lb": 0.4, "rarity": "common"},
+			{"name": "Bass", "lb": 0.2, "rarity": "rare"}
+		],
+		"level_up": true,
+		"demo_done": false
+	}
+	main.state = 11
+	main._report.show_score(score)
+	await wait(5.0)
+	await shot("f_report")
+	quit()

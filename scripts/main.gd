@@ -907,6 +907,9 @@ func _input(event: InputEvent) -> void:
 func _fit_window() -> void:
 	if not OS.has_feature("pc") or DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
 		return
+	# A debug build pretending to be another device (DeviceSim) sizes the window itself.
+	if not Screen.sim.is_empty():
+		return
 	# A window sized on the command line (--resolution; test runs, small and off the screen) is left as it was put.
 	var start := DisplayServer.window_get_size()
 	var base := Vector2i(320, 180)

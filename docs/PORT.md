@@ -57,7 +57,8 @@ change their mind.
   device is held (`handheld/orientation` sensor). Landscape with a phone keyboard up leaves ~190 points: the
   passage box stays at the top and the guide tip moves under it, but portrait is the better way to type on a
   phone. Not yet: the prototype's phone rules (punctuation fills in, capitals ignored; PORT "Mobile"), Android and
-  iOS export presets, and a try on a real phone (the keyboard can't be shown on the Mac).
+  iOS export presets, and a try on a real phone (the keyboard can't be shown on the Mac). Until then `DeviceSim` (debug builds, F3/F4) and
+  `tools/shapes.sh` stand in for devices: their sizes, notches, safe areas and keyboard heights.
 - **Godot owns `data/`** from now on: edited here, no more `mix typecast.export`.
 - **Passages are plain ASCII**: curly quotes and dashes normalized on load, no accented letters (any keyboard
   layout can type them).

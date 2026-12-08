@@ -137,7 +137,7 @@ func _show_odile() -> void:
 	holder.add_child(_odile)
 	_odile.tree_exited.connect(top.queue_free)
 	_odile.reset_size()
-	_odile.position = Vector2(round(160 - _odile.size.x / 2.0), 2)
+	_odile.position = Vector2(round(160 - _odile.size.x / 2.0), maxf(2.0, Screen.safe_local().position.y + 2.0))
 	_odile.modulate.a = 0.0
 	_odile.create_tween().tween_property(_odile, "modulate:a", 1.0, 0.3)
 	_odile.get_meta("pop").call()

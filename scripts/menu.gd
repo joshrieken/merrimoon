@@ -42,7 +42,7 @@ func _init() -> void:
 
 
 func _center_panel() -> void:
-	_panel.position = ((Screen.size - _panel.size) / 2).round()
+	_panel.position = (Screen.safe.get_center() - _panel.size / 2).round()
 
 
 func build(base: Theme) -> void:
@@ -240,7 +240,7 @@ func _ask_start_over() -> void:
 	go.pressed.connect(_start_over)
 	row.add_child(go)
 	_confirm.reset_size()
-	_confirm.position = ((Screen.size - _confirm.size) / 2).round()
+	_confirm.position = (Screen.safe.get_center() - _confirm.size / 2).round()
 	Sfx.play("click")
 	keep.grab_focus()
 
