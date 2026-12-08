@@ -864,13 +864,12 @@ func type_char(ch: String) -> bool:
 ## out of the cloak, swung back over the shoulder, whipped forward as the lure flies to the word, a splash, the catch
 ## hooked and reeled back across the water, the far hand cranking (a click a turn), its name rising from the rod tip
 ## as it lands, and the rod tucked away again.
-const CAST_ARM := 0.35
-const CAST_BACK := 0.6
-const CAST_FLY := 0.75
-const CAST_SPLASH := 1.4
-const CAST_REEL := 1.85
-const CAST_LAND := 3.35
-const CAST_END := 3.95
+const CAST_ARM := PracticeRod.ARM
+const CAST_FLY := PracticeRod.FLY
+const CAST_SPLASH := PracticeRod.SPLASH
+const CAST_REEL := PracticeRod.REEL
+const CAST_LAND := PracticeRod.LAND
+const CAST_END := PracticeRod.END
 
 
 func _cast_step(delta: float) -> void:
@@ -919,56 +918,19 @@ func _cast_step(delta: float) -> void:
 		angler.toss_driven = false
 
 
-## The arm's swing from the shoulder through the cast: back as the rod goes back, through as it goes forward.
+## The arm's swing with the rod (PracticeRod).
 func _arm_turn() -> float:
-	var t := _cast_t
-	if t < CAST_ARM or t >= CAST_LAND:
-		return 0.0
-	if t < CAST_BACK:
-		return deg_to_rad(-30.0 * smoothstep(CAST_ARM, CAST_BACK, t))
-	if t < CAST_FLY + 0.05:
-		return deg_to_rad(lerpf(-30.0, 15.0, smoothstep(CAST_BACK, CAST_FLY + 0.05, t)))
-	return deg_to_rad(15.0 * (1.0 - smoothstep(CAST_FLY + 0.05, CAST_SPLASH, t)))
+	return PracticeRod.arm_turn(_cast_t)
 
 
-## The rod's angle (degrees from pointing right, up negative) and how much of it is out.
-func _rod_pose() -> Vector2:
-	var rest := rad_to_deg(atan2(-11.0, 13.0))
-	var t := _cast_t
-	if t < CAST_ARM:
-		var k := smoothstep(0.0, CAST_ARM, t)
-		return Vector2(lerpf(60.0, rest, k), k)
-	if t < CAST_BACK:
-		return Vector2(lerpf(rest, -125.0, smoothstep(CAST_ARM, CAST_BACK, t)), 1.0)
-	if t < CAST_FLY + 0.03:
-		return Vector2(lerpf(-125.0, -20.0, smoothstep(CAST_BACK, CAST_FLY + 0.03, t)), 1.0)
-	if t < CAST_SPLASH:
-		return Vector2(lerpf(-20.0, rest, smoothstep(CAST_FLY + 0.03, CAST_SPLASH, t)), 1.0)
-	if t < CAST_LAND:
-		return Vector2(rest, 1.0)
-	var k := smoothstep(CAST_LAND, CAST_END, t)
-	return Vector2(lerpf(rest, 60.0, k), 1.0 - k)
-
-
-## The hand holding the rod: at the cloak while the rod comes out and goes back, on the swinging arm between.
-func _hand() -> Vector2:
-	var angler: Angler = main.angler
-	var base := angler.position + Angler.STAND_OFFSET
-	var arm := Vector2(74, 100) + (Vector2(80, 97) - Vector2(74, 100)).rotated(_arm_turn())
-	var cloak := Vector2(75, 101)
-	if _cast_t >= 0.0 and _cast_t < CAST_ARM:
-		return base + cloak.lerp(arm, smoothstep(0.0, CAST_ARM, _cast_t))
-	if _cast_t >= CAST_LAND:
-		return base + arm.lerp(cloak, smoothstep(CAST_LAND, CAST_END, _cast_t))
-	return base + arm
+func _rod_base() -> Vector2:
+	return main.angler.position + Angler.STAND_OFFSET
 
 
 func _tip() -> Vector2:
 	if _cast_t < 0.0:
-		var angler: Angler = main.angler
-		return angler.position + Angler.STAND_OFFSET + Vector2(93, 86)
-	var pose := _rod_pose()
-	return _hand() + Vector2(17, 0).rotated(deg_to_rad(pose.x)) * pose.y
+		return _rod_base() + Vector2(93, 86)
+	return PracticeRod.tip(_cast_t, _rod_base())
 
 
 const LEAPER_PARTS := [
@@ -1154,24 +1116,27 @@ func _draw_fx() -> void:
 			)
 	# The practice rod, its line and lure.
 	if _cast_t >= 0.0 and _cast_t < CAST_END:
-		var h := _hand()
-		var tip := _tip()
-		# The rod: dark, with its lit top edge so it shows at night.
-		_fx.draw_line(h + Vector2(0, 1), tip + Vector2(0, 1), Palette.CLOAK, 1.0)
-		_fx.draw_line(h, tip, Palette.ROD_LIT, 1.0)
-		_fx.draw_rect(Rect2(h + Vector2(1, -1), Vector2(2, 2)), Palette.STONE)
+		var h := PracticeRod.hand(_cast_t, _rod_base())
+		var tip := PracticeRod.draw(_fx, _cast_t, _rod_base())
 		# Reeling in: the far hand on the reel's crank, a turn a click.
 		if _cast_t >= CAST_REEL and _cast_t < CAST_LAND:
 			var a := (_cast_t - CAST_REEL) / 0.32 * TAU
 			var reel := h + Vector2(2, -1)
 			_fx.draw_rect(Rect2(reel + Vector2(cos(a), sin(a)) * 2.0 - Vector2(1, 1), Vector2(2, 2)), Palette.DIM)
+		# Before the cast: the lure on a short line under the tip, trailing it.
 		if _cast_t < CAST_FLY:
+			var hang := PracticeRod.lure_before(_cast_t, _rod_base())
+			_fx.draw_line(tip, hang, Color(Palette.LINE, 0.7), 1.0)
+			_fx.draw_rect(Rect2(hang, Vector2(1, 1)), Palette.PINK)
 			return
 		var lure := tip
 		var sag := 0.0
 		var k := (_cast_t - CAST_FLY) / (CAST_SPLASH - CAST_FLY)
 		if k < 1.0:
-			lure = tip.lerp(_cast_to, k) + Vector2(0, -22 * 4 * k * (1.0 - k))
+			# Off the rod fast, slowing as the line drags; up in an arc and down on the word.
+			var from := PracticeRod.lure_before(CAST_FLY, _rod_base())
+			var kx := 1.0 - pow(1.0 - k, 2.0)
+			lure = Vector2(lerpf(from.x, _cast_to.x, kx), lerpf(from.y, _cast_to.y, k) - 22 * 4 * kx * (1.0 - k))
 			sag = -6.0 * (1.0 - k)
 		elif _cast_t < CAST_REEL:
 			lure = _cast_to
