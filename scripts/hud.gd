@@ -16,6 +16,22 @@ const DIM := Palette.DIM
 const INK := Palette.SHADOW
 ## The dock's icons, 12x12 (# the icon's color, + a darker shade).
 const ICONS := {
+	# A notepad, its top bound, lines across it (the Moonpager's Notes app).
+	"notes":
+	[
+		"..########..",
+		".#++++++++#.",
+		".##########.",
+		".#........#.",
+		".#.######.#.",
+		".#........#.",
+		".#.######.#.",
+		".#........#.",
+		".#.####...#.",
+		".#........#.",
+		".##########.",
+		"............"
+	],
 	"home":
 	[
 		".....##.....",

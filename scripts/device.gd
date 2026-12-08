@@ -20,12 +20,16 @@ var _aerial: Node2D
 var _stack: MarginContainer
 ## The apps: what's installed (Save's apps) and what can be, in order; the Apps page's spaces, the line to type
 ## to install the next, the keyboard (how far out, 0..1) and the key last pressed on it.
-const APPS := [{"id": "log", "name": "Logbook", "cmd": "log"}]
+const APPS := [{"id": "log", "name": "Logbook", "cmd": "log"}, {"id": "notes", "name": "Notes", "cmd": "notes"}]
 var _slots: Control
 var _tell: HBoxContainer
 var _tell_face: OdileFace
 var _tell_text: RichTextLabel
 var _install: RichTextLabel
+## The Notes app's page (Notes.entries): the list of them, or one being read.
+var _note_list: VBoxContainer
+var _note_text: RichTextLabel
+var _note_back: Button
 var _keys: Control
 var _typed := 0
 var _slip := false
@@ -216,6 +220,7 @@ func _init() -> void:
 	_tell.add_child(_tell_text)
 	apps.add_child(_tell)
 	_pages["apps"] = apps
+	_pages["notes"] = _build_notes()
 	for p: Control in _pages.values():
 		stack.add_child(p)
 	var tabs := HBoxContainer.new()
@@ -262,6 +267,8 @@ func _tab(which: String, quiet := false) -> void:
 		Sfx.play("devTab")
 	for k: String in _pages:
 		_pages[k].visible = k == which
+	if which == "notes":
+		_fill_notes()
 	_typed = 0
 	# The first time an app waits on the Apps page, Odile says how to install it; the spaces go to one row for it.
 	var tell: bool = which == "apps" and not _available().is_empty() and not Save.data.get("apps_told", false)
@@ -412,7 +419,78 @@ func _slots_input(event: InputEvent) -> void:
 	for i in APPS.size():
 		if _slot_rect(i).has_point(mb.position) and APPS[i]["id"] in Save.data.get("apps", []):
 			Sfx.play("devTab")
-			open_app.emit(APPS[i]["id"])
+			# (Notes opens on the Moonpager itself; the rest are pages over the lake.)
+			if APPS[i]["id"] == "notes":
+				_tab("notes", true)
+				# (Under the Apps tab: that one stays lit.)
+				_tabs["apps"].grab_focus()
+			else:
+				open_app.emit(APPS[i]["id"])
+
+
+## The Notes app: a scrolling list of the notes by title; choosing one shows it whole with a Back above.
+func _build_notes() -> Control:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 2)
+	_note_back = Button.new()
+	_note_back.text = tr("< Notes")
+	_note_back.add_theme_font_size_override("font_size", 10)
+	_note_back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_note_back.pressed.connect(_fill_notes)
+	page.add_child(_note_back)
+	# (A fixed height, scrolling: a long list or note never makes the Moonpager taller.)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 70)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(scroll)
+	var inside := VBoxContainer.new()
+	inside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inside.add_theme_constant_override("separation", 1)
+	scroll.add_child(inside)
+	_note_list = VBoxContainer.new()
+	_note_list.add_theme_constant_override("separation", 1)
+	inside.add_child(_note_list)
+	_note_text = RichTextLabel.new()
+	_note_text.bbcode_enabled = true
+	_note_text.fit_content = true
+	_note_text.scroll_active = false
+	_note_text.add_theme_font_override("normal_font", UiTheme.font())
+	_note_text.add_theme_font_size_override("normal_font_size", 10)
+	_note_text.add_theme_color_override("default_color", INK)
+	_note_text.custom_minimum_size = Vector2(170, 0)
+	inside.add_child(_note_text)
+	return page
+
+
+## The list of notes (or a line saying there are none yet).
+func _fill_notes() -> void:
+	for c: Node in _note_list.get_children():
+		c.queue_free()
+	_note_text.visible = false
+	_note_back.visible = false
+	_note_list.visible = true
+	var notes := Notes.entries()
+	if notes.is_empty():
+		_note_list.add_child(UiBits.label(tr("No notes yet."), 10, Color(INK, 0.7)))
+	for n: Dictionary in notes:
+		var b := Button.new()
+		b.text = "%s: %s" % [n["title"], Odile.plain(String(n["text"]))]
+		b.clip_text = true
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", 10)
+		b.custom_minimum_size = Vector2(170, 0)
+		b.pressed.connect(_read_note.bind(n))
+		_note_list.add_child(b)
+
+
+func _read_note(n: Dictionary) -> void:
+	Sfx.play("devTab")
+	_note_list.visible = false
+	_note_back.visible = true
+	_note_text.visible = true
+	_note_text.text = (
+		"[color=#%s]%s[/color]\n%s" % [Palette.GOLD.to_html(false), n["title"], Odile.markup(String(n["text"]))]
+	)
 
 
 ## The keyboard, risen `_kb` of its height over the bottom of the glass: three rows of little keys, the one just

@@ -361,6 +361,9 @@ func poke(p: Vector2) -> void:
 			_word_at = 0
 			_word_left = 20.0
 			_word_pos = TACKLE.position + Vector2(TACKLE.size.x / 2.0 - 2.0, -4.0)
+			# Her note pops up over it with the code (owner, 2026-12-08); it's in Notes from her hello on.
+			_bits = _bits.filter(func(b: Dictionary) -> bool: return b["kind"] != "note")
+			_bit("note", TACKLE.position + Vector2(TACKLE.size.x / 2.0, -16.0), 5.0)
 			Sfx.play("blip")
 		else:
 			_rattle = _t
@@ -927,7 +930,7 @@ func _cast_step(delta: float) -> void:
 			# Off the hook it dances, three hops and a spin, then dives into the bucket (CatchFx; owner, 2026-12-08).
 			_bit("dance", _tip() + Vector2(0, 2), 1.1)
 			_bits[-1]["junk"] = c["kind"] == "junk"
-			_bit("spark", _tip() + Vector2(0, -6), 0.6)
+			_bit("burst", _tip() + Vector2(0, -6), 0.6)
 			get_tree().create_timer(1.1).timeout.connect(_dance_landed)
 	if _cast_t >= CAST_END:
 		_cast_t = -1.0
@@ -1023,8 +1026,10 @@ func _draw_fx() -> void:
 				_fx.draw_polyline(pts, Color(Palette.STAR_TRAIL, 0.9 * (1.0 - k)), 1.0)
 			"dance":
 				CatchFx.draw_dance(_fx, k, p, main.BUCKET_MOUTH, _t, b["junk"])
-			"spark":
+			"burst":
 				CatchFx.sparkles(_fx, p, k, C_GOLD)
+			"note":
+				Notes.draw_note(_fx, p, b["life"], main._theme.default_font)
 			"wake":
 				var spread := lerpf(1.0, 5.0, 1.0 - pow(1.0 - k, 2.0))
 				var wc := Color(Palette.STAR_TRAIL, 0.7 * (1.0 - k))
@@ -1183,7 +1188,7 @@ func _draw_fx() -> void:
 func _dance_landed() -> void:
 	Sfx.play("catchLand")
 	main._plop = 0.0
-	_bit("spark", main.BUCKET_MOUTH, 0.6)
+	_bit("burst", main.BUCKET_MOUTH, 0.6)
 
 
 ## What's on the end of the line coming in (owner, 2026-12-08): a fish wriggling, tail flicking, or a lump of junk
