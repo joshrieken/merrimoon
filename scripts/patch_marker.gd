@@ -1,7 +1,7 @@
 class_name PatchMarker
 extends Node2D
-## A shimmering patch on the water: a soft glow, rings and glints, brighter when picked. Click or tap it to pick
-## it (the main scene also moves between patches with the arrows or a stick).
+## A shimmering patch on the water: a fish circling under it, a glow, rings, bubbles and glints, brighter when
+## picked. Click or tap it to pick it (the main scene also moves between patches with the arrows or a stick).
 
 var n := 0
 var selected := false
@@ -35,18 +35,37 @@ func _draw() -> void:
 			draw_rect(Rect2(tip.x - row, tip.y - row, 1 + row * 2, 1), Palette.GOLD)
 		draw_rect(Rect2(tip.x - 1, tip.y - 8, 3, 4), Palette.GOLD)
 	var pulse := 0.5 + 0.5 * sin(_t * 2.4)
-	var a := 0.35 if locked else 0.6
+	var a := 0.35 if locked else 0.75
 	if selected:
-		a = 0.95
-	var glow := Color(Palette.GOOD, (0.10 + 0.08 * pulse) * a)
+		a = 1.0
+	# Plainly a place to fish (owner, 2026-12-08: more distinctive): a fish's dark shape circling just under the
+	# surface, a brighter glow, two rings spreading out in turn, bubbles popping up now and then, glints.
+	var lap := _t * 1.3
+	var fish := Vector2(cos(lap) * 7.0, sin(lap) * 2.0)
+	var head := Vector2(-sin(lap), cos(lap) * 0.3).normalized()
+	for i in 4:
+		var p := fish - head * i * 1.6
+		draw_rect(Rect2(p.round() - Vector2(1, 0), Vector2(3 - (i / 2), 1)), Color(Palette.SHADOW, 0.45 * a))
+	var glow := Color(Palette.GOOD, (0.16 + 0.1 * pulse) * a)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.35))
 	draw_circle(Vector2.ZERO, 16, glow)
 	draw_circle(Vector2.ZERO, 9, Color(glow, glow.a * 1.6))
-	var ring := 6.0 + fmod(_t * 6.0, 12.0)
-	draw_arc(Vector2.ZERO, ring, 0, TAU, 24, Color(Palette.PING, (1.0 - ring / 18.0) * 0.5 * a), 1.0)
+	for k in 2:
+		var ring := 5.0 + fmod(_t * 7.0 + k * 7.0, 14.0)
+		draw_arc(Vector2.ZERO, ring, 0, TAU, 28, Color(Palette.PING, (1.0 - ring / 19.0) * 0.85 * a), 1.0)
 	if selected:
 		draw_arc(Vector2.ZERO, 18, 0, TAU, 32, Color(Palette.GOLD, 0.9), 1.0)
 	draw_set_transform(Vector2.ZERO)
+	# A bubble every couple of seconds: rising a few pixels and popping into a dot either side.
+	var b := fmod(_t + n * 0.7, 2.2)
+	if b < 0.6:
+		var bx := roundf(sin(floor((_t + n * 0.7) / 2.2) * 2.7) * 6.0)
+		var by := -roundf(b / 0.5 * 3.0)
+		if b < 0.5:
+			draw_rect(Rect2(Vector2(bx, by), Vector2(1, 1)), Color(1, 1, 1, 0.8 * a))
+		else:
+			draw_rect(Rect2(Vector2(bx - 1, by), Vector2(1, 1)), Color(1, 1, 1, 0.5 * a))
+			draw_rect(Rect2(Vector2(bx + 1, by), Vector2(1, 1)), Color(1, 1, 1, 0.5 * a))
 	for i in 4:
 		var phase := _t * 1.7 + i * 1.9
 		if sin(phase) > 0.4:
