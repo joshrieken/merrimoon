@@ -13,10 +13,10 @@ enum State { OPENING, CALL, LOOK, MAP, PAGE, TUNE, PICK, CARD, CASTING, TRIP, LA
 const LAYERS := [
 	"sky",
 	"galaxy",
+	"stars",
 	"moon",
 	"ark",
 	"clouds",
-	"stars",
 	"hills",
 	"trees",
 	"near_hills",

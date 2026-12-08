@@ -201,7 +201,8 @@ func _draw() -> void:
 		_draw_flock(fl)
 	for d: Dictionary in _ducks:
 		var k: float = d["age"] / d["ms"]
-		var x := roundf(lerpf(-12.0, 332.0, k) if d["ltr"] else lerpf(332.0, -12.0, k))
+		# Gliding, not stepping a whole art pixel at a time (CLAUDE.md "The look").
+		var x := lerpf(-12.0, 332.0, k) if d["ltr"] else lerpf(332.0, -12.0, k)
 		var s := 1.0 if d["ltr"] else -1.0
 		var at := Vector2(x, d["y"])
 		for part: Array in [
@@ -239,7 +240,7 @@ func _draw_flock(fl: Dictionary) -> void:
 		var frame: Array = slots[slot]
 		var wob: Vector2 = _along(b["wander"], fmod(fl["age"], b["wms"]) / b["wms"])
 		var off: Vector2 = b["at"] + wob
-		var at := (lead + Vector2(off.x if ltr else -off.x, off.y)).round()
+		var at := lead + Vector2(off.x if ltr else -off.x, off.y)
 		var dots: Array = frame.duplicate()
 		if species == "ribbon":
 			var bob := roundf(lerpf(1.0, -1.5, (1.0 - cos(fmod(fl["age"], b["tail_ms"]) / b["tail_ms"] * TAU)) / 2.0))
