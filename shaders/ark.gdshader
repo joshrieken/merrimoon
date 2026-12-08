@@ -11,7 +11,8 @@ uniform vec4 shade : source_color = vec4(0.07, 0.06, 0.16, 1.0);
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	vec2 px = floor(UV / TEXTURE_PIXEL_SIZE);
-	if (c.a > 0.0 && c.a < 0.5) {
+	// (Only under the hull, rows 63 on: the faint pixels higher up are its other glows, which stay still.)
+	if (c.a > 0.0 && c.a < 0.5 && px.y >= 63.0) {
 		float step_n = floor(TIME * 7.0);
 		// The checker of the glow scrolling down a row each step, and a slow three-step pulse.
 		float on = mod(px.x + px.y - step_n, 2.0);
