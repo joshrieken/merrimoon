@@ -103,7 +103,8 @@ var opening: Opening
 var home: Home
 var comm: Comm
 var _card: PatchCard
-var _hint: Label
+## Whether the arrow over the picked shimmer may show (PatchMarker.pointed: before the first trip).
+var _hint: Control
 var _passage_box: PassageBox
 ## The trip's skill buttons, in key order ([ ] \\, or Alt+1/2/3).
 ## WPM, accuracy and fish so far (the prototype's trip hud).
@@ -670,7 +671,8 @@ func _process(delta: float) -> void:
 	_go_fish.visible = (
 		lake and Save.data.get("tutorial_done", false) and not Hud.is_open("fish") and Rules.open_spots(Save.data) >= 2
 	)
-	_hint.position.y = 144 if Hud.is_open("home") else BOTTOM_ROW - (_go_fish.size.y + _hint.size.y) / 2.0
+	for m: PatchMarker in _patches_root.get_children():
+		m.pointed = _hint.visible and m.selected and int(Save.data["trips"]) == 0
 	# (Owner, 2026-12-08: once a word on the water has been caught.)
 	home.show_earshell(state in [State.LOOK, State.PICK] and Save.data.get("practiced", false))
 
@@ -1451,10 +1453,8 @@ func _build_ui() -> void:
 	# centered on them.
 	_go_fish.position = Vector2(316 - _go_fish.size.x, BOTTOM_ROW - _go_fish.size.y)
 
-	_hint = UiBits.label(tr("Pick a shimmer on the water to cast there."), 10, Palette.INK)
-	_hint.size = Vector2(320, _hint.get_combined_minimum_size().y)
-	_hint.position = Vector2(0, BOTTOM_ROW - (_go_fish.size.y + _hint.size.y) / 2.0)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint = Control.new()
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_hint)
 
 	_card = PatchCard.new()

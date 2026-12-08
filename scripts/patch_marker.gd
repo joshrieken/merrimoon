@@ -6,6 +6,8 @@ extends Node2D
 var n := 0
 var selected := false
 var locked := false
+## Before the first trip, a gold arrow bobbing over it (owner, 2026-12-08: show, don't tell).
+var pointed := false
 var main: Node
 var _t := randf() * 10.0
 
@@ -26,6 +28,12 @@ func hovered() -> bool:
 
 
 func _draw() -> void:
+	if pointed:
+		var bob := 2.0 * (1.0 - cos(_t * 4.0)) if Settings.motion_ok() else 0.0
+		var tip := Vector2(0, -9.0 - bob)
+		for row in 4:
+			draw_rect(Rect2(tip.x - row, tip.y - row, 1 + row * 2, 1), Palette.GOLD)
+		draw_rect(Rect2(tip.x - 1, tip.y - 8, 3, 4), Palette.GOLD)
 	var pulse := 0.5 + 0.5 * sin(_t * 2.4)
 	var a := 0.35 if locked else 0.6
 	if selected:

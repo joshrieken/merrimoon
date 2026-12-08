@@ -1307,13 +1307,17 @@ func _build_ui() -> void:
 	v.add_child(close)
 	ui.add_child(_tackle_window)
 	_shell_btn = Button.new()
-	# Its icon (📟), twice the text size so it's crisp and reads (owner, 2026-12-08: an icon, not the word).
-	_shell_btn.text = Icons.swap("📟")
+	# Its own picture (art/src/hud.aseprite: the spiral shell, its glowing window, the aerial), not a word or the
+	# pager emoji (owner, 2026-12-08: obvious at a glance).
+	_shell_btn.icon = load("res://art/hud/earshell.png")
 	_shell_btn.tooltip_text = tr("Earshell")
-	_shell_btn.add_theme_font_size_override("font_size", 20)
 	_shell_btn.visible = false
 	_shell_btn.pressed.connect(open_earshell)
 	ui.add_child(_shell_btn)
+	# Room for the 16 px picture with 3 px of face round it (and the two shade rows under), the picture centered.
+	_shell_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_shell_btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	_shell_btn.custom_minimum_size = Vector2(24, 23)
 	_shell_btn.size = _shell_btn.get_combined_minimum_size()
 	_shell_btn.position = Vector2(4, 176.0 - _shell_btn.size.y)  # (on main's bottom row, BOTTOM_ROW)
 	var tip := UiBits.label(tr("Call Odile when you're ready"), 10, Palette.INK)
