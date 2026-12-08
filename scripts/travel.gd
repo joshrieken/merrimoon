@@ -188,6 +188,8 @@ func _arrive() -> void:
 		_land_at = _ark_in + ALARM
 		_cue(_ark_in + 0.2, Sfx.play.bind("bayWarn"))
 		_cue(_ark_in + 1.1, Sfx.play.bind("bayWarn"))
+		# The bay doors part under the ark while it warns (Bay).
+		_cue(_ark_in + 1.2, func() -> void: Bay.of(main).to(1.0, 0.7))
 		_cue(_land_at, Sfx.play.bind("eject"))
 	_cue(
 		_land_at,

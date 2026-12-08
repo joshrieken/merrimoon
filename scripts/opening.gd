@@ -474,6 +474,8 @@ func _on_launch() -> void:
 			Sfx.play("bayWarn")
 	)
 	_cue(2.1, func() -> void: Sfx.play("bayWarn"))
+	# The bay doors part under the ark while it warns (Bay; the shuttle drops out through them).
+	_cue(2.6, func() -> void: Bay.of(main).to(1.0, 0.8))
 	_cue(
 		LAUNCH,
 		func() -> void:

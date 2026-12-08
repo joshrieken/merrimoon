@@ -55,6 +55,7 @@ var _door_r: Sprite2D
 ## How far each half slides to clear the doorway.
 const DOOR_SLIDE := 11.0
 var _ramp := Node2D.new()
+var _main: Node2D
 var _flight := {}
 var _t := 0.0
 var _fly_len := 1.0
@@ -87,6 +88,7 @@ func _init() -> void:
 
 ## Into the lake scene: the ship just behind the pier, its trail above the ark.
 func place_in(main: Node2D) -> void:
+	_main = main
 	main.add_child(self)
 	main.move_child(self, main.get_children().find(main._layer["pier"]))
 	main.add_child(trail)
@@ -106,6 +108,19 @@ func fly(kind: String, quick := false) -> void:
 	if kind == "leave":
 		for c: Array in [[0.0, "ramp"], [0.3, "hatch"], [0.5, "shuttleOut"]]:
 			get_tree().create_timer(c[0]).timeout.connect(Sfx.play.bind(c[1]))
+	# The ark's bay doors (Bay): open as it drops out and shut behind it; open as it comes back and shut once it's
+	# in (owner, 2026-12-08).
+	if _main != null:
+		var bay := Bay.of(_main)
+		var end := float(_flight["delay"]) + _fly_len
+		match kind:
+			"land":
+				bay.pulse(0.0, 1.2)
+			"pick":
+				bay.pulse(0.0, 1.2)
+				get_tree().create_timer(maxf(0.0, end - 1.0)).timeout.connect(bay.pulse.bind(0.0, 0.8))
+			"leave":
+				bay.pulse(maxf(0.0, end - 0.9), 0.8)
 
 
 func _notification(what: int) -> void:
