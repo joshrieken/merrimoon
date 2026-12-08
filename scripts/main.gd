@@ -944,8 +944,16 @@ func _fit_window() -> void:
 	DisplayServer.window_set_position(area.position + (area.size - size) / 2)
 
 
-## Switching away mid-trip or mid-tuning opens the menu, which pauses the clock until the player is back.
+## Switching away mid-trip or mid-tuning opens the menu, which pauses the clock until the player is back; a phone's
+## back button is Esc.
 func _notification(what: int) -> void:
+	# (Instead of quitting the game: project.godot quit_on_go_back is off.)
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		var back := InputEventAction.new()
+		back.action = "pause"
+		back.pressed = true
+		Input.parse_input_event(back)
+		return
 	if (
 		what == NOTIFICATION_APPLICATION_FOCUS_OUT
 		and pause_on_blur

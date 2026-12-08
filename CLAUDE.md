@@ -49,7 +49,9 @@ Rules for this repo:
   use 640x360, the default size, which it would fit too). Every test run with a
   window uses those flags, so it never plays sound or covers the owner's screen. `tools/playthrough.gd` tunes the reel and plays a first
   trip by itself and saves a frame at each stage (`OUT=/dir/`, `SPEED=4` to run it four times faster, `SPOT=7` at another spot, `SKILLS=1` owning skills and using one), on its own save.
-- **Exports**: `export_presets.cfg` has Windows, macOS (universal, ad-hoc signed) and Web (no threads):
+- **Exports**: `export_presets.cfg` has Windows, macOS (universal, ad-hoc signed), Web (no threads) and Android
+  (arm64 APK, `com.lowcalcalzonezone.merrimoon`; needs a JDK 17 and the Android SDK set in Editor Settings, not yet
+  installed, and a release keystore the owner makes; the back button is Esc):
   `Godot --headless --path . --export-release macOS` (or Windows, Web) into `build/` (ignored by git and by
   Godot via `build/.gdignore`). Templates for 4.7.2 are installed on the Mac. A playtest build: `tools/build.sh` (macOS and Windows zips named by `application/config/version` in
   `project.godot`; bump it first). Playtesters send what the pause menu's "Copy a bug report" copies (`BugReport`:
