@@ -236,6 +236,22 @@ It's done when the owner plays it and it feels at least as good as the web game'
   through it), a storm's gale gusts against the line where the spot has no hazard of its own, snow makes a slip
   cost 30% more. Rain and clear leave the typing as it is.
 
+## Decided 2026-12-08: the Moonpager
+
+- **Name**: the angler's handheld is the **Moonpager** (was the Earshell: the angler holds it out in front, not
+  to the ear). Code names (`Device`, save keys) can stay.
+- **Calls on it**: every call with Odile, the first hello too, shows on the Moonpager's screen (her face and words,
+  its case around them), not a separate panel. The Moonpager is bigger in general to fit.
+- **Hello's last line**: "When you want me again, it's the same *Moonpager* you're holding now. Contacts, then
+  me. Bye!"
+- **Tackle box**: her code line "Small thing: I locked your tackle box. I had a lock and nothing to put it on. The
+  code is *penny*." Clicking the locked box after that pops her note with the code beside it, the word floats over
+  the box to type, and the note goes into Notes.
+- **Apps**, each installed with `/install` as Odile brings it, in this order: Logbook, **Notes** (every note Odile
+  gives: codes and secrets, her tips, rules as they're taught, scraps found in the world), Messages, Map, Forecast,
+  Photos; and a **Settings** app with the Ringtone list (each plays a sample when chosen).
+- **Ringtones**: some unlocked by progress, rarer ones bought in the Shop.
+
 ## Still open
 
 - **Times of day**: morning, noon, evening and night (the owner, 2026-12-08: "let's think about"), in place of
