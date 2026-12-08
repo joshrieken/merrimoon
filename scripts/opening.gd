@@ -20,6 +20,9 @@ const PAN := 16.0
 const PAN_AT := STARS + DRIFT + 0.4
 const FROM := -620.0
 const HOLD := 0.7
+## Start fresh: the dark alone this long, then the button fading in over BEGIN_FADE.
+const BEGIN_WAIT := 1.5
+const BEGIN_FADE := 3.0
 const LAUNCH := 3.5
 const LANDING := 9.0
 const FLIGHT := 11.0
@@ -142,7 +145,21 @@ func _ready() -> void:
 	_seam_color = base.get_pixel(base.get_width() / 2, base.get_height() - 1)
 	Screen.follow(self, _fit_space)
 	main._sky.modulate.a = 0.0
-	_begin.grab_focus.call_deferred()
+	# Start fresh: a moment of the dark first, then it fades in slowly (owner, 2026-12-08). It takes no press or
+	# focus until it's half there.
+	var holder := _begin.get_parent() as Node2D
+	holder.modulate.a = 0.0
+	_begin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tw := create_tween()
+	tw.tween_interval(BEGIN_WAIT)
+	tw.tween_property(holder, "modulate:a", 1.0, BEGIN_FADE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_callback(_begin_ready).set_delay(BEGIN_FADE / 2.0)
+
+
+## Start fresh takes presses and focus.
+func _begin_ready() -> void:
+	_begin.mouse_filter = Control.MOUSE_FILTER_STOP
+	_begin.grab_focus()
 
 
 ## Space past the picture (a wide or tall screen): the dark's edge colors carried on sideways and up, the far
