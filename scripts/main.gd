@@ -230,7 +230,6 @@ func _ready() -> void:
 		opening.finished.connect(_after_opening)
 		add_child(opening)
 	else:
-		Music.begin()
 		Ambience.begin()
 		# Back at the lake: the ark glides in and the shuttle sets the angler down on the pier (Travel's arrival;
 		# with reduced motion, straight there).
@@ -263,16 +262,10 @@ func heard_hello() -> bool:
 	return Save.data.get("tutorial_done", false) or "hello" in Save.data["notes_seen"]
 
 
-## The music, as the landing plays out: on a first visit it waits for Odile's hello to end.
-func landing_music() -> void:
-	if heard_hello():
-		Music.begin()
-
-
 ## Home: the tackle box on the pier; before Odile's second call a look around (Call Odile once a practice cast
 ## has landed), else the tuning if the reel isn't tuned yet, else the patches.
 func _arrive() -> void:
-	Music.begin()
+	_music_when_standing()
 	home.show_tackle()
 	if not Save.data.get("tutorial_done", false):
 		state = State.LOOK
@@ -282,6 +275,13 @@ func _arrive() -> void:
 		_show_patches()
 	else:
 		open_tuning()
+
+
+## The music once the angler is standing at their spot, ready (owner, 2026-12-08), not the shuttle's leaving.
+func _music_when_standing() -> void:
+	while angler.walking:
+		await get_tree().process_frame
+	Music.begin()
 
 
 ## Odile on the comm: "hello" (the first visit's first call), "main" (calling her back: the rest of it, then the

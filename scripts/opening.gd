@@ -496,7 +496,6 @@ func _on_launch() -> void:
 	_cue(at.call(5.5), func() -> void: Sfx.play("ramp"))
 	_cue(at.call(5.75), func() -> void: Sfx.play("bucketDown"))
 	_cue(at.call(6.15), func() -> void: Sfx.play("hatch"))
-	_cue(at.call(6.5), func() -> void: main.landing_music())
 	_cue(at.call(7.05), func() -> void: Sfx.play("shuttleOut"))
 	_cue(at.call(LANDING), func() -> void: _end_landing(true))
 	_cue(
@@ -557,7 +556,7 @@ func _end_landing(natural: bool) -> void:
 	angler.carrying = false
 	angler.crouch = 0.0
 	if not natural:
-		# Skipped: the angler and the bucket are in their places, the music starts, and the shuttle draws its ramp in,
+		# Skipped: the angler and the bucket are in their places, and the shuttle draws its ramp in,
 		# shuts its doors and flies back up (owner, 2026-12-08), gone once it's away.
 		_shuttle.fly("leave")
 		var ship := _shuttle
@@ -565,7 +564,6 @@ func _end_landing(natural: bool) -> void:
 		_light_mode = ""
 		main._layer["ark"].offset = Vector2.ZERO
 		_cues.clear()
-		main.landing_music()
 		angler.visible = true
 		angler.crouch = 0.0
 		angler.position.x = Angler.HOME_X
