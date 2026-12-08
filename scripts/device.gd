@@ -18,13 +18,27 @@ var _digits := ""
 var _calling := false
 var _aerial: Node2D
 var _stack: MarginContainer
+## The apps: what's installed (Save's apps) and what can be, in order; the Apps page's spaces, the line to type
+## to install the next, the keyboard (how far out, 0..1) and the key last pressed on it.
+const APPS := [{"id": "log", "name": "Logbook"}]
+var _slots: Control
+var _install: RichTextLabel
+var _keys: Control
+var _typed := 0
+var _slip := false
+var _kb := 0.0
+var _kb_to := 0.0
+var _pressed := ""
+var _pressed_t := 0.0
+signal open_app(id: String)
 
 
 func _init() -> void:
 	# Built like the prototype's (style.css .device): a purple case with an aerial whose tip blinks, a dark glass
 	# screen under scanlines with a glowing bar along its top (Earshell, the signal), Contacts as a row with her
 	# face, and the tabs under the screen.
-	custom_minimum_size = Vector2(128, 0)
+	# (Bigger, owner 2026-12-08: room for its apps, the Logbook first.)
+	custom_minimum_size = Vector2(200, 0)
 	theme_type_variation = "Device"
 	var aerial := Node2D.new()
 	aerial.draw.connect(
@@ -50,7 +64,7 @@ func _init() -> void:
 	v.add_child(top)
 	var screen := PanelContainer.new()
 	screen.theme_type_variation = "DeviceScreen"
-	screen.custom_minimum_size = Vector2(0, 96)
+	screen.custom_minimum_size = Vector2(0, 104)
 	v.add_child(screen)
 	var inside := VBoxContainer.new()
 	inside.add_theme_constant_override("separation", 3)
@@ -73,6 +87,12 @@ func _init() -> void:
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	inside.add_child(stack)
 	_stack = stack
+	# The little keyboard that slides up over the bottom of the glass while there's something to type (just for
+	# show: its keys light as they're typed).
+	_keys = Control.new()
+	_keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_keys.draw.connect(_draw_keys)
+	screen.add_child(_keys)
 	# Scanlines over the glass.
 	var lines := Control.new()
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -144,34 +164,31 @@ func _init() -> void:
 		row.add_child(b)
 	keypad.add_child(row)
 	_pages["keypad"] = keypad
-	# Apps: none yet.
-	# Apps: six dashed spaces for the apps to come (style.css .device-apps), and the word that there are none yet.
+	# Apps (owner, 2026-12-08): six spaces; an app ready to install waits in one as an outline with its name, and
+	# typing "Install <name>" (the line under them, its next letter lit) installs it. The Logbook is the first;
+	# installed, choosing it opens the logbook.
 	var apps := VBoxContainer.new()
-	apps.add_theme_constant_override("separation", 6)
-	var spaces := Control.new()
-	spaces.custom_minimum_size = Vector2(0, 42)
-	spaces.draw.connect(
-		func() -> void:
-			var cell := 18.0
-			var gap := 8.0
-			var x0 := roundf((spaces.size.x - (cell * 3 + gap * 2)) / 2.0)
-			for i in 6:
-				var at := Vector2(x0 + (i % 3) * (cell + gap), 4 + (i / 3) * (cell + gap / 2.0))
-				for d in range(0, int(cell), 3):
-					for e: Rect2 in [
-						Rect2(at.x + d, at.y, 2, 1),
-						Rect2(at.x + d, at.y + cell - 1, 2, 1),
-						Rect2(at.x, at.y + d, 1, 2),
-						Rect2(at.x + cell - 1, at.y + d, 1, 2)
-					]:
-						spaces.draw_rect(e, Color(GLOW, 0.4))
-	)
-	apps.add_child(spaces)
-	var none := Label.new()
-	none.text = "No apps installed"
-	none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	none.add_theme_color_override("font_color", Color(INK, 0.6))
-	apps.add_child(none)
+	apps.add_theme_constant_override("separation", 4)
+	_slots = Control.new()
+	_slots.custom_minimum_size = Vector2(0, 62)
+	_slots.mouse_filter = Control.MOUSE_FILTER_STOP
+	_slots.draw.connect(_draw_slots)
+	_slots.gui_input.connect(_slots_input)
+	apps.add_child(_slots)
+	_install = RichTextLabel.new()
+	_install.bbcode_enabled = true
+	_install.fit_content = true
+	_install.scroll_active = false
+	_install.add_theme_font_override("normal_font", UiTheme.font())
+	_install.add_theme_font_size_override("normal_font_size", 11)
+	_install.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# One line, its width given: measured before it's laid out, a wrapping line takes a letter a row and the page
+	# (and the Earshell) grows far too tall.
+	_install.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_install.custom_minimum_size = Vector2(180, 14)
+	# (Above the spaces: the keyboard rises over the bottom of the glass.)
+	apps.add_child(_install)
+	apps.move_child(_install, 0)
 	_pages["apps"] = apps
 	for p: Control in _pages.values():
 		stack.add_child(p)
@@ -217,6 +234,143 @@ func _tab(which: String, quiet := false) -> void:
 		Sfx.play("devTab")
 	for k: String in _pages:
 		_pages[k].visible = k == which
+	_typed = 0
+	_paint_install()
+
+
+## The next app to install, or {}.
+func _available() -> Dictionary:
+	for a: Dictionary in APPS:
+		if not a["id"] in Save.data.get("apps", []):
+			return a
+	return {}
+
+
+## Typing to install: on the Apps page, while an app waits.
+func _installing() -> bool:
+	return visible and _pages["apps"].visible and not _available().is_empty()
+
+
+func _paint_install() -> void:
+	var a := _available()
+	if a.is_empty():
+		_install.text = "[center]%s[/center]" % tr("No more apps to install")
+		_kb_to = 0.0
+	else:
+		var line := tr("Install %s") % a["name"]
+		_install.text = "[center]%s[/center]" % UiBits.typed_markup(line, _typed, _slip, Color(INK, 0.45), INK)
+		_kb_to = 1.0 if _installing() else 0.0
+	_slots.queue_redraw()
+
+
+func _input(event: InputEvent) -> void:
+	if not _installing() or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	var key := event as InputEventKey
+	if key.unicode < 32 or key.ctrl_pressed or key.meta_pressed:
+		return
+	get_viewport().set_input_as_handled()
+	var line := tr("Install %s") % _available()["name"]
+	var ch := char(key.unicode)
+	_pressed = ch.to_upper()
+	_pressed_t = 0.2
+	if ch.to_lower() == line[_typed].to_lower():
+		_typed += 1
+		_slip = false
+		Sfx.play("devKey%d" % (_typed % 10))
+		if _typed >= line.length():
+			Save.data["apps"].append(_available()["id"])
+			Save.write()
+			Sfx.play("cleared")
+			_typed = 0
+	else:
+		_slip = true
+		Sfx.play("devNo")
+	_paint_install()
+
+
+## The spaces: installed apps solid with their picture, the next to install dashed with its picture faint and its
+## name, the rest empty dashes.
+func _slot_rect(i: int) -> Rect2:
+	var cell := Vector2(36, 26)
+	var gap := 10.0
+	var x0 := roundf((_slots.size.x - (cell.x * 3 + gap * 2)) / 2.0)
+	return Rect2(Vector2(x0 + (i % 3) * (cell.x + gap), 2 + (i / 3) * (cell.y + 6)), cell)
+
+
+func _draw_slots() -> void:
+	var installed: Array = Save.data.get("apps", [])
+	var next := _available()
+	for i in 6:
+		var r := _slot_rect(i)
+		var app: Dictionary = APPS[i] if i < APPS.size() else {}
+		var have: bool = not app.is_empty() and app["id"] in installed
+		if have:
+			_slots.draw_rect(r, Color(GLOW, 0.18))
+			_slots.draw_rect(r, GLOW, false, 1.0)
+		else:
+			for d in range(0, int(r.size.x), 3):
+				_slots.draw_rect(Rect2(r.position.x + d, r.position.y, 2, 1), Color(GLOW, 0.4))
+				_slots.draw_rect(Rect2(r.position.x + d, r.end.y - 1, 2, 1), Color(GLOW, 0.4))
+			for d in range(0, int(r.size.y), 3):
+				_slots.draw_rect(Rect2(r.position.x, r.position.y + d, 1, 2), Color(GLOW, 0.4))
+				_slots.draw_rect(Rect2(r.end.x - 1, r.position.y + d, 1, 2), Color(GLOW, 0.4))
+		if app.is_empty():
+			continue
+		# Its picture (the dock's, Hud.ICONS), and its name under the space while it waits.
+		var icon: Array = Hud.ICONS[app["id"]]
+		var at := r.position + Vector2(roundf((r.size.x - 12) / 2.0), 3)
+		var a := 1.0 if have else 0.35
+		for y in icon.size():
+			for x in String(icon[y]).length():
+				var c: String = icon[y][x]
+				if c == "#" or c == "+":
+					_slots.draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), Color(INK if c == "#" else GLOW, a))
+		if have or app == next:
+			var font := _slots.get_theme_default_font()
+			var w := font.get_string_size(app["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			_slots.draw_string(
+				font,
+				Vector2(r.position.x + (r.size.x - w) / 2.0, r.end.y - 2),
+				app["name"],
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				10,
+				INK
+			)
+
+
+func _slots_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	for i in APPS.size():
+		if _slot_rect(i).has_point(mb.position) and APPS[i]["id"] in Save.data.get("apps", []):
+			Sfx.play("devTab")
+			open_app.emit(APPS[i]["id"])
+
+
+## The keyboard, risen `_kb` of its height over the bottom of the glass: three rows of little keys, the one just
+## typed lit.
+func _draw_keys() -> void:
+	if _kb <= 0.0:
+		return
+	var rows := ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]
+	var h := 30.0
+	var top := _keys.size.y - h * _kb
+	_keys.draw_rect(Rect2(0, top, _keys.size.x, h), Palette.WINDOW_DEEP)
+	_keys.draw_rect(Rect2(0, top, _keys.size.x, 1), Color(GLOW, 0.5))
+	for r in rows.size():
+		var row: String = rows[r]
+		var kw := 9.0
+		var x0 := roundf((_keys.size.x - row.length() * kw) / 2.0)
+		for i in row.length():
+			var lit := _pressed_t > 0.0 and _pressed == row[i]
+			var kr := Rect2(x0 + i * kw, top + 3 + r * 8, kw - 1, 7)
+			_keys.draw_rect(kr, GLOW if lit else Color(GLOW, 0.22))
+	# The space bar.
+	var sp := Rect2(roundf(_keys.size.x / 2.0 - 18), top + 3 + 3 * 8 - 1, 36, 3)
+	_keys.draw_rect(sp, GLOW if _pressed_t > 0.0 and _pressed == " " else Color(GLOW, 0.22))
 
 
 func _key(k: String) -> void:
@@ -256,9 +410,13 @@ func _dial() -> void:
 		_number.text = ""
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if visible:
 		_aerial.queue_redraw()
+		# The keyboard sliding out, or away once the typing's done.
+		_kb = move_toward(_kb, _kb_to if _installing() else 0.0, delta / 0.3)
+		_pressed_t = maxf(0.0, _pressed_t - delta)
+		_keys.queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:

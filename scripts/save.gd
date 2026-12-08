@@ -28,6 +28,8 @@ static func fresh() -> Dictionary:
 		# The shuttle look flown, and the looks bought (those that come with a level are open once it's reached).
 		"shuttle": "patchwork",
 		"shuttles": [],
+		# The Earshell's apps installed (Device.APPS ids).
+		"apps": [],
 		"inventory": {},
 		"permits": [0],
 		"collection": [],

@@ -24,9 +24,9 @@ func test_a_flight_ends_by_itself() -> void:
 	watch_signals(s)
 	s.fly("leave")
 	assert_true(s.visible)
-	# 0.45 s held on its first frame, then 2.52 s of flight.
-	s._process(1.0)
-	assert_signal_not_emitted(s, "flown")
+	# 0.45 s held on its first frame, then 4.2 s of flight (a lift, a pause in the air, away).
 	s._process(2.0)
+	assert_signal_not_emitted(s, "flown")
+	s._process(2.7)
 	assert_signal_emitted(s, "flown")
 	assert_false(s.visible)

@@ -33,13 +33,15 @@ const FLIGHTS := {
 	{
 		"place": "shuttle-leave",
 		"pitch": "shuttle-leave-pitch",
-		"fly": 2.52,
+		# (Slower, owner 2026-12-08: it lifts, holds in the air a moment, then goes.)
+		"fly": 4.2,
 		"delay": 0.45,
+		"stall": true,
 		"doors": [["leave-beam", 0.9], ["leave-hatch", 0.45], ["leave-ramp", 0.35]]
 	},
 }
 ## The drop-off's quick landing (style.css .landing.quick): the flight in 7.35 s, the doors at 70% of their times.
-const QUICK_FLY := 7.35
+const QUICK_FLY := 8.4
 const QUICK_DOORS := 0.7
 
 var trail := Node2D.new()
@@ -149,9 +151,21 @@ func _process(delta: float) -> void:
 func _pose() -> void:
 	# Keyframes fill both ways (CSS `both`): before the delay the first frame holds.
 	var f := clampf((_t - float(_flight["delay"])) / _fly_len, 0.0, 1.0)
+	var hover := 0.0
+	if _flight.get("stall", false):
+		# Up off the pier a little (the first fifth), holding there a moment with a small bob, then away.
+		if f < 0.2:
+			hover = 0.0
+			f = 0.1 * smoothstep(0.0, 1.0, f / 0.2)
+		elif f < 0.42:
+			hover = sin((f - 0.2) / 0.22 * TAU) * 1.0
+			f = 0.1
+		else:
+			var g := (f - 0.42) / 0.58
+			f = 0.1 + 0.9 * g * g
 	var place: String = _flight["place"]
 	var pitch: String = _flight["pitch"]
-	position = Vector2(Keyframes.value(place, "x", f), Keyframes.value(place, "y", f))
+	position = Vector2(Keyframes.value(place, "x", f), Keyframes.value(place, "y", f) + hover)
 	scale = Vector2(Keyframes.value(place, "sx", f), Keyframes.value(place, "sy", f))
 	modulate.a = Keyframes.value(place, "opacity", f)
 	var flip := Keyframes.value(pitch, "sx", f)

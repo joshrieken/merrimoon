@@ -1354,6 +1354,12 @@ func _build_ui() -> void:
 				earshell_call.emit()
 	)
 	_device.closed.connect(_put_away_earshell)
+	# An app chosen on the Earshell: put it away and open that page (the Logbook).
+	_device.open_app.connect(
+		func(id: String) -> void:
+			_device.close()
+			main.open_page(id)
+	)
 	ui.add_child(_device)
 
 
