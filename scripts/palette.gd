@@ -201,3 +201,12 @@ const PING := Color("d9f2ff")
 const HALO := Color("a8f5e3")
 ## Shut tint: the map picture of a closed spot.
 const SHUT_TINT := Color("9999b3")
+
+## The weather (WeatherView): rain dimming the sky by night and by day, its streaks by night (white by day), the
+## fog by night and by day, the hush snow puts over the night.
+const RAIN_VEIL := Color("0e1024")
+const RAIN_VEIL_DAY := Color("6c728a")
+const RAIN_STREAK := Color("aab4dc")
+const FOG := Color("8a90b8")
+const FOG_DAY := Color("f2f0fa")
+const SNOW_VEIL := Color("c8ccec")

@@ -2,10 +2,10 @@ class_name DebugOverlay
 extends CanvasLayer
 ## F1 in a debug build: the frame rate, the screen's state, the spot and the save's main numbers, top right, and
 ## test keys while it shows (F5 $500, F6 every gear a level up, F7 this spot mastered, F8 every spot in the build
-## open, F9 straight to fishing: the opening, Odile's hello and the tuning done). Not added at all in a release
-## build. (F3 and F4 are DeviceSim's.)
+## open, F9 straight to fishing: the opening, Odile's hello and the tuning done; F10 the next weather). Not added
+## at all in a release build. (F3 and F4 are DeviceSim's.)
 
-const HELP := "F5 +$500  F6 gear+1\nF7 master spot\nF8 open spots\nF9 skip to fishing"
+const HELP := "F5 +$500  F6 gear+1\nF7 master spot\nF8 open spots\nF9 skip to fishing\nF10 next weather"
 
 var main: Node
 var _label: Label
@@ -39,7 +39,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif visible and event is InputEventKey and event.pressed and not event.echo:
 		var tool: Callable = (
-			{KEY_F5: _money, KEY_F6: _gear, KEY_F7: _master, KEY_F8: _open_spots, KEY_F9: _skip_to_fishing}
+			{
+				KEY_F5: _money,
+				KEY_F6: _gear,
+				KEY_F7: _master,
+				KEY_F8: _open_spots,
+				KEY_F9: _skip_to_fishing,
+				KEY_F10: _next_weather
+			}
 			. get(event.keycode, Callable())
 		)
 		if tool.is_valid():
@@ -111,3 +118,9 @@ func _process(_delta: float) -> void:
 			HELP
 		]
 	)
+
+
+## The next weather, at once (Weather.KINDS in turn).
+func _next_weather() -> void:
+	var i := Weather.KINDS.find(Weather.kind)
+	Weather.set_weather(Weather.KINDS[(i + 1) % Weather.KINDS.size()], true)

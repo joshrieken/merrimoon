@@ -224,9 +224,19 @@ It's done when the owner plays it and it feels at least as good as the web game'
 - **Audio stays placeholder** (the prototype's recorded music and synth sounds) through the demo and playtests;
   who makes the real music and sounds, and the budget, is decided when the Steam page is close.
 
+## Decided 2026-12-08: weather
+
+- **Kinds**: rain, fog, a storm, snow (and clear).
+- **When**: random now and then: clear most of the time; at launch and every 20-40 minutes a chance of each,
+  waiting for a calm moment (home or the map, no call), easing in and out over 8 s (`Weather`).
+- **Gameplay**: none for now (looks and sounds only). Later some things may only be found in certain weather
+  and/or at certain times of day.
+
 ## Still open
 
-- Nothing right now.
+- **Times of day**: morning, noon, evening and night (the owner, 2026-12-08: "let's think about"), in place of
+  day and night. Each lake layer would need morning and evening art (or a grade of the day's), the sun's place,
+  the sounds; a plan to agree before building.
 
 ## Sources
 

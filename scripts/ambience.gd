@@ -17,6 +17,9 @@ var _calm: AudioStreamPlayer
 var _open: AudioStreamPlayer
 var _calm_day: AudioStreamPlayer
 var _open_day: AudioStreamPlayer
+## The weather's loops (Weather): rain, a storm's rain and wind, snow's hush. The lake's own sounds go quieter
+## under rain and a storm, and hushed under snow.
+var _weather := {}
 ## Day's loops (1) or night's (0), switched while hushed; the hush itself (0 while the time turns).
 var _day := 0.0
 var _hush := 1.0
@@ -39,6 +42,8 @@ func _ready() -> void:
 	_open = _player("night_open")
 	_calm_day = _player("day_calm")
 	_open_day = _player("day_open")
+	for w: String in ["rain", "storm", "snow"]:
+		_weather[w] = _player(w)
 	_day = 1.0 if DayNight.day else 0.0
 	DayNight.turning.connect(func(_d: bool) -> void: _hush_to = 0.0)
 	DayNight.turned.connect(
@@ -69,6 +74,8 @@ func begin(level := FULL, secs := 1.2) -> void:
 		_open.play(randf() * 60.0)
 		_calm_day.play(randf() * 60.0)
 		_open_day.play(randf() * 60.0)
+		for p: AudioStreamPlayer in _weather.values():
+			p.play(randf() * 20.0)
 	to(level, secs)
 
 
@@ -93,6 +100,10 @@ func _process(delta: float) -> void:
 	_under = lerpf(_under, UNDER if song else FULL, 1.0 - exp(-delta / (1.33 if song else 1.67)))
 	_hush = lerpf(_hush, _hush_to, 1.0 - exp(-delta / (0.25 if _hush_to < _hush else 1.2)))
 	var g := _level * _under * _hush
+	for w: String in _weather:
+		var p: AudioStreamPlayer = _weather[w]
+		p.volume_db = linear_to_db(maxf(_level * _under * Weather.amount(w) * 0.8, 0.00001))
+	g *= 1.0 - 0.5 * (Weather.amount("rain") + Weather.amount("storm")) - 0.6 * Weather.amount("snow")
 	var night := 1.0 - _day
 	_calm.volume_db = linear_to_db(maxf(g * _mix * night, 0.00001))
 	_open.volume_db = linear_to_db(maxf(g * (1.0 - _mix) * night, 0.00001))

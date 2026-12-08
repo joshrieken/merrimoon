@@ -97,6 +97,10 @@ Rules for this repo:
   `space_base_day` (the prototype light theme's long dusk gradient), `space_dusk_day` (pink high wisps, the evening
   star) and `space_far_day` (stars thinning as the dusk lightens); `DayNight.locked` dims the menu's Time of day
   until the view has landed. Auto's own turns wait for `DayNight.calm` (home or the map, no call).
+- **Weather** (`Weather` autoload, PORT.md "weather"): clear, rain, fog, storm, snow; `WeatherView` in the lake
+  scene draws it over everything but the UI (rain streaks and rings, fog banks by `shaders/fog.gdshader`, lightning,
+  snow; the stars, galaxy and moon fade under cloud), `Ambience` plays its loops (`tools/port/weather_sounds.py`
+  synthesized them, and the thunder). F10 in the debug overlay steps through it.
 - **Layer order follows the prototype's scene**: `Main.LAYERS` back to front as `TypecastWeb.Scene` draws them
   (stars just above the galaxy, behind the moon, ark and clouds). Check scene.ex before adding or moving a layer.
 - **Star fields**: thickened by hand need a lumpy density and mixed brightness (mostly faint, some middling, few

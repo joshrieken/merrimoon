@@ -218,6 +218,8 @@ func _ready() -> void:
 	Ambience.set_spot(int(spot["id"]))
 	home = Home.new(self)
 	add_child(home)
+	# The weather, over the whole lake and the angler (Weather, WeatherView).
+	add_child(WeatherView.new())
 	home.call_odile.connect(func() -> void: _start_call("main"))
 	home.earshell_call.connect(func() -> void: _start_call("again"))
 	# The first launch opens out in space and lands on the pier (Opening); after that, straight to the lake.
@@ -623,6 +625,16 @@ func _process(delta: float) -> void:
 	# (all still with reduced motion, as the prototype's style.css stops every animation).
 	for n: String in ["stars", "star_glints"]:
 		(_layer[n].material as ShaderMaterial).set_shader_parameter("twinkle", Settings.motion_ok())
+	# Under cloud (rain, a storm, fog, snow) the stars, the galaxy and the moon or sun fade, and their light on the
+	# water with them.
+	var overcast := (
+		0.85 * Weather.amount("rain")
+		+ Weather.amount("storm")
+		+ 0.7 * Weather.amount("fog")
+		+ 0.6 * Weather.amount("snow")
+	)
+	for n: String in ["stars", "galaxy", "moon", "star_glints", "glitter"]:
+		_layer[n].self_modulate.a = 1.0 - 0.85 * overcast
 	if Settings.motion_ok():
 		_layer["shimmer"].modulate.a = 0.7 + 0.3 * sin(_t * 2.1)
 		_layer["ark"].position.y = sin(_t * 0.5) * 1.0
