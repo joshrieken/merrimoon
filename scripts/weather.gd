@@ -1,8 +1,9 @@
 extends Node
-## The weather over the lake (owner, 2026-12-08: docs/PORT.md "Weather"): clear most of the time; at the start and
-## every 20 to 40 minutes after, a chance of rain, fog, a storm or snow. A change waits for a calm moment (as
-## DayNight's clock does: `DayNight.calm`) and eases in or out over TURN seconds. Looks and sounds only for now (no
-## change to the fishing). An autoload: `WeatherView` (in the lake scene) draws it, `Ambience` plays it.
+## The weather over the lake (owner, 2026-12-08: docs/PORT.md "Weather"): clear through the first mission (`unlocked`),
+## then clear most of the time; at the start and every 20 to 40 minutes after, a chance of rain, fog, a storm or snow. A
+## change waits for a calm moment (as DayNight's clock does: `DayNight.calm`) and eases in or out over TURN seconds.
+## Some fish come only in their weather (Rules). An autoload: `WeatherView` (in the lake scene) draws it, `Ambience`
+## plays it.
 
 ## When the kind it is turning to changes.
 signal changed(kind: String)
@@ -28,11 +29,17 @@ func _ready() -> void:
 		_amounts[w] = 0.0
 	if Settings.weather != "auto":
 		kind = Settings.weather
-	elif not Settings.scripted:
+	elif not Settings.scripted and unlocked():
 		kind = _roll()
 	_next = kind
 	_amounts[kind] = 1.0
 	_wait = randf_range(20.0, 40.0) * 60.0
+
+
+## Whether the weather turns on its own yet (owner, 2026-12-08: not till later; the first mission, Stillglass Lake,
+## is always clear): once a second spot is open. A kind chosen in the menu shows whenever.
+func unlocked() -> bool:
+	return Rules.open_spots(Save.data) > 1
 
 
 func _roll() -> String:
@@ -62,6 +69,9 @@ func _process(delta: float) -> void:
 	# A kind chosen in the menu stays; Auto turns on its own.
 	if Settings.weather != "auto":
 		_next = Settings.weather
+	elif not unlocked():
+		# (Clear through the first mission.)
+		_next = "clear"
 	elif _wait <= 0.0:
 		_check += delta
 		if _check >= 3.0:
