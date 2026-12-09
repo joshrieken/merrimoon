@@ -160,6 +160,7 @@ func _process(delta: float) -> void:
 		_parts["head"].position = NECK + STAND_OFFSET + _parts["stand_body"].position + _rx_head
 		_parts["head"].set_meta("rx", _rx_head)
 	_pose_t += delta
+	_still_t = 0.0 if walking or seated or not call_pose in ["", "ring"] else _still_t + delta
 	_idle_step(delta)
 	_rx_step(delta)
 	_parts["head"].position += _rx_head - _parts["head"].get_meta("rx", Vector2.ZERO)
@@ -872,8 +873,13 @@ func thrill() -> void:
 
 ## Breathing while standing (style.css breathe-in, breathe-mist, 5 s): the shoulders lift a pixel, faded in,
 ## and on the out-breath a little mist drifts up from the hood.
+## (From when they came to a stand, not the game's clock: starting mid-breath flashed the shoulders' rise on for a
+## moment the instant a walk ended; owner, 2026-12-09.)
+var _still_t := 0.0
+
+
 func _draw_breath(off: Vector2) -> void:
-	var k := fmod(_t, 5.0) / 5.0
+	var k := fmod(_still_t, 5.0) / 5.0
 	var a := _keys(k, [[0.0, 0.0], [0.3, 1.0], [0.38, 1.0], [0.78, 0.0], [1.0, 0.0]])
 	if a > 0.0:
 		for rc: Array in [
