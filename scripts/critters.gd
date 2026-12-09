@@ -19,12 +19,22 @@ const LANTERN := Vector2(91, 99)
 ## A fly's glow: the four pixels round it.
 const AROUND: Array[Vector2] = [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]
 
-## A bird's three frames (art pixels, facing right): wings up, wings down, held flat.
-const UP: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 1), Vector2i(2, 2), Vector2i(3, 1), Vector2i(4, 0)]
-const DOWN: Array[Vector2i] = [
-	Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(1, 3), Vector2i(3, 3)
+## A bird's three frames, seen from the side as it flies across (owner, 2026-12-09: the old front-on Vs looked odd
+## flying sideways), facing right: the body with its head and beak forward and tail behind, and the wing raised,
+## swept down, or held out level.
+const BODY: Array[Vector2i] = [
+	Vector2i(0, 3),
+	Vector2i(1, 2),
+	Vector2i(2, 2),
+	Vector2i(3, 2),
+	Vector2i(4, 2),
+	Vector2i(5, 1),
+	Vector2i(5, 2),
+	Vector2i(6, 2)
 ]
-const FLAT: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 2), Vector2i(3, 1), Vector2i(4, 1)]
+const UP: Array[Vector2i] = BODY + [Vector2i(3, 1), Vector2i(2, 0), Vector2i(3, 0)]
+const DOWN: Array[Vector2i] = BODY + [Vector2i(3, 3), Vector2i(2, 4), Vector2i(3, 4)]
+const FLAT: Array[Vector2i] = BODY + [Vector2i(2, 1), Vector2i(3, 1)]
 const TAIL: Array[Vector2i] = [Vector2i(-1, 3), Vector2i(-2, 3), Vector2i(-3, 4), Vector2i(-4, 4), Vector2i(-5, 5)]
 ## A flock's whole flight stays above the hills.
 const HILLS := 72.0
