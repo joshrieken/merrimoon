@@ -1,7 +1,7 @@
 # Merrimoon (Godot)
 
 The game client: Godot 4.7, GDScript, offline first. Read `docs/PORT.md` first (the plan and the owner's
-decisions), then `docs/PROCESS.md` (how the game gets finished: the quality passes, sketch art first, batches),
+decisions), then `docs/DESIGN.md` (the game as a whole: length, what the player does, the loops, the non-typing mechanics; 2026-12-08), `docs/PROCESS.md` (how the game gets finished: the quality passes, sketch art first, batches),
 `docs/STORY.md` (the story and how game text is written) and `docs/WORLDS.md` (systems, planets, spots).
 
 The web prototype and the future online server live in `../typecast` (Phoenix; its `CLAUDE.md` and

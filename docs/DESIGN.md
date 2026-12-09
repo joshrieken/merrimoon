@@ -1,0 +1,96 @@
+# Merrimoon: the game as a whole
+
+The shape of the whole game: how long it is, what a player does, and what keeps them playing. Agreed with the
+owner 2026-12-08. STORY.md is the truth for the story, WORLDS.md for systems, planets, spots and difficulty,
+PORT.md for how it's built; this file is the truth for the game's design as a whole. Change it first when the
+design changes.
+
+## The aim
+
+A cozy game in the genre of Stardew Valley (owner, 2026-12-08: "a Stardew Valley type scenario if the features can
+justify it"): a place you build up, people you get to know, reasons to come back each day, and a long optional
+tail. Our own design, never a copy of any game.
+
+- **Length**: a main path of about **8 to 12 hours**, ending at the Drift (STORY.md), then a long optional tail
+  for players who love it: finishing the register, building up the ark, daily requests, their pace. Some will play
+  30 hours; nobody has to.
+- **Not all typing** (owner, 2026-12-08: "it might be too much for it to be entirely typing"). Typing is tiring in
+  a way most game verbs aren't (full attention, the hands working), so sessions of 20 to 45 minutes are natural,
+  and the typing alone would carry maybe 5 to 8 hours. The game gives the hands and the focus a rest between
+  outings with other things to do.
+- **Half and half**: fishing stays the heart of it, but about half of a session goes to the ark, the towns and
+  the rest, the session flowing between them.
+
+## What the player does
+
+**Fishing (typing)**: the outing as it is (the passage, bites, tension, spares, streaks, hazards, skills). It must
+keep changing as you go: each world adds a twist to how you type, not just harder numbers (WORLDS.md: Saltmere's
+tide blurring lines, fish that dart, two fish at once; frost icing words over; and so on).
+
+**The ark (building up a place)**: the game's farm, so to speak, and the collection's payoff.
+- **Tank keeping**: every species you've caught in its tank; feed, clean, set the water and the light; happy tanks
+  glow, fish grow and show off. Empty tanks stay dark until their species is found.
+- **Arranging the hull**: place tanks, rooms, plants, lights and signs along the glass.
+- **Visitors**: open the ark as a traveling aquarium on each world; visitors stroll through and pay to see it,
+  more for rare fish and nicer rooms.
+- **Breeding and settling** (later): pairs breed; young can be settled on worlds whose water has gone quiet, and
+  those spots change over time (more fish, wildlife, people fishing there). This is the story's mission made
+  playable (STORY.md: some fish "get settled on worlds whose own water has gone quiet").
+
+**On the ground (towns and people)**:
+- **Walking each world's town and shore**: the angler moves around, talks to people, pokes at things, finds scraps
+  (the pier's pokes grown into places).
+- **People**: a handful per world (the chandler, a client, a kid on the pier...); talk, fill their orders, give
+  fish; friendships grow with small stories.
+- **Client orders**: people order fish; filling orders pays well and tells small stories.
+
+**Around a trip (light choices)**:
+- **Bait and tackle**: pick a bait or lure before casting; it changes which fish come (with the weather, the time
+  of day and the Moonpager's Forecast, a small puzzle).
+- **The galley**: cook spare catch into meals that help the next outings; Odile has opinions about recipes.
+- **Photos**: snapshots of each species' first catch, and photos taken from the Moonpager (PORT.md "the
+  Moonpager").
+
+Not chosen for now: flying the shuttle by hand, charting jumps on the star map.
+
+## What keeps them playing
+
+- **Getting faster**: the pace system (WORLDS.md) follows you up; the Log shows it over time, with personal bests
+  and a better-than-last-week line. Typing has this built in, rare in games.
+- **Collecting**: the register and the ark's tanks; rarities; fish that come only on a streak, in certain weather,
+  at a certain time.
+- **Coming back each day**: Odile's daily request (one fish or a goal, with a reward), client orders, time-and-
+  weather fish (dawn, night, fog, snow), the daily secret cast, your pace over the week. These suit typing's short
+  sessions.
+- **The story pulling forward**: the passages read in order as a serial on each spot, Odile, and the mystery of
+  the last run, the unnamed tank and the Drift (STORY.md).
+- **Building something**: the ark growing room by room, visitors, settled worlds changing.
+
+## Where money goes
+
+Selling fish keeps the ark flying, and money keeps a purpose all game:
+- **Gear per planet**: each planet's harder water has its own tiers of tackle.
+- **Ark upgrades**: tank rooms, lights, decorations.
+- **Cosmetics**: shuttle looks, Moonpager cases, wallpapers and ringtones, angler cloaks.
+- **Fuel for travel**: flights between planets and jumps between systems cost money, so selling fish funds
+  exploring.
+- Permits for side spots, as now.
+
+## Building it: prove the core first
+
+Before building the rest, make Stillglass's first 1 to 2 hours really good, put it in front of a few playtesters
+(PROCESS.md), and watch where they stop: that tells whether the typing holds attention, which no plan can. Then
+stage the rest, one piece at a time, each one small and good: likely the ark's tanks (the collection's payoff)
+first, then the first town and its people, then bait and the galley.
+
+Each of the big pieces (the ark, walkable towns) is about as much work as the fishing itself; the writing (passages,
+people, orders) is the cost only the owner can pay (PROVENANCE.md). Keep the counts modest.
+
+## Still to decide
+
+- What a "day" is: in-game days (a calendar, resting on the ark) or the real clock, or both.
+- Seasons: per world, one calendar, or none.
+- How many people per world, and how friendships show.
+- The ark's first version: which of keeping, arranging and visitors come first, and how it's reached (the
+  shuttle up from the pier).
+- How the Moonpager apps (PORT.md) fit these: Messages from townspeople, Map for travel, Forecast for bait.
