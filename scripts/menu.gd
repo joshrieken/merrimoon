@@ -140,14 +140,16 @@ func build(base: Theme) -> void:
 	_opener[_access] = _access_btn
 	_opener[controls] = _button(tr("Controls"), func() -> void: _show(controls))
 	_over = _button(tr("Start over"), _ask_start_over)
-	var report: Button
-	report = _button(
+	# (A lambda captures a local as it is when made, so the button goes through a holder filled after.)
+	var held: Array[Button] = [null]
+	var report := _button(
 		tr("Copy a bug report"),
 		func() -> void:
 			DisplayServer.clipboard_set(BugReport.text())
-			report.text = tr("Copied")
-			get_tree().create_timer(2.0, true).timeout.connect(func() -> void: report.text = tr("Copy a bug report"))
+			held[0].text = tr("Copied")
+			get_tree().create_timer(2.0, true).timeout.connect(func() -> void: held[0].text = tr("Copy a bug report"))
 	)
+	held[0] = report
 	report.add_theme_color_override("font_color", Palette.DIM)
 	if OS.has_feature("pc"):
 		_button(tr("Quit"), func() -> void: get_tree().quit())
@@ -265,17 +267,18 @@ func _build_access(controls: VBoxContainer) -> void:
 	)
 	_back(controls)
 	# Everything, volumes and fullscreen too: a second press within 3 s does it.
-	var reset_all: Button
-	reset_all = _button(
+	var reset_held: Array[Button] = [null]
+	var reset_all := _button(
 		tr("All settings to default"),
 		func() -> void:
-			if reset_all.text == tr("All settings to default"):
-				reset_all.text = tr("Press again to reset all")
+			var me: Button = reset_held[0]
+			if me.text == tr("All settings to default"):
+				me.text = tr("Press again to reset all")
 				get_tree().create_timer(3.0, true).timeout.connect(
-					func() -> void: reset_all.text = tr("All settings to default")
+					func() -> void: me.text = tr("All settings to default")
 				)
 				return
-			reset_all.text = tr("All settings to default")
+			me.text = tr("All settings to default")
 			Settings.reset_all()
 			Music.set_on(true)
 			_refused.clear()
@@ -288,6 +291,7 @@ func _build_access(controls: VBoxContainer) -> void:
 				_volume_pips[bus].queue_redraw(),
 		_access
 	)
+	reset_held[0] = reset_all
 	_back(_access)
 
 
