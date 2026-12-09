@@ -22,8 +22,12 @@ const AROUND: Array[Vector2] = [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), V
 ## A bird's three frames, seen from the side as it flies across (owner, 2026-12-09: the old front-on Vs looked odd
 ## flying sideways), facing right: the body with its head and beak forward and tail behind, and the wing raised,
 ## swept down, or held out level.
+## (The tail runs on from the body in a line, a small flick down at its end: a corner-to-corner tail pixel read as
+## a speck apart from the bird; owner, 2026-12-09.)
 const BODY: Array[Vector2i] = [
-	Vector2i(0, 3),
+	Vector2i(-1, 3),
+	Vector2i(-1, 2),
+	Vector2i(0, 2),
 	Vector2i(1, 2),
 	Vector2i(2, 2),
 	Vector2i(3, 2),
@@ -37,7 +41,7 @@ const DOWN: Array[Vector2i] = BODY + [Vector2i(3, 3), Vector2i(2, 4), Vector2i(3
 const FLAT: Array[Vector2i] = BODY + [Vector2i(2, 1), Vector2i(3, 1)]
 ## The ribbon-tail's streamers (Stillglass's own pale bird): trailing level from its tail, curving down at the tip.
 const TAIL: Array[Vector2i] = [
-	Vector2i(-1, 3), Vector2i(-2, 3), Vector2i(-3, 3), Vector2i(-4, 3), Vector2i(-5, 4), Vector2i(-6, 4)
+	Vector2i(-2, 3), Vector2i(-3, 3), Vector2i(-4, 3), Vector2i(-5, 3), Vector2i(-6, 4), Vector2i(-7, 4)
 ]
 ## A flock's whole flight stays above the hills.
 const HILLS := 72.0
