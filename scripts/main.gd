@@ -72,6 +72,7 @@ var _water_colors := [Palette.SHADOW, Palette.SHADOW]
 var _drops: Array = []
 ## The quick cast back out after a catch: how far along (1 = the bobber is on the water).
 var _recast := 1.0
+var _trophy := {}
 var _plop := -1.0
 ## The passage box's flash when a fish is landed, its rarity's color (style.css land-flash).
 ## When the fish bit and when the last typo was (the clock, ms; -1 none): the bite's rings, the line's jolt.
@@ -311,7 +312,8 @@ func _start_call(kind: String) -> void:
 			last = tr("Done") if Save.tuned() else tr("Tune my reel")
 		_:
 			var sets: Array = calls["again"]
-			lines = sets[int(Save.data.get("calls", 0)) % sets.size()]
+			var own: bool = kind != "again" and calls.has(kind)  # (a call of its own: a trophy's)
+			lines = calls[kind] if own else sets[int(Save.data.get("calls", 0)) % sets.size()]
 	comm = Comm.new(self, lines, kind == "hello", last)
 	# Called from the Moonpager: it's already out and in hand.
 	comm.in_hand = angler.call_pose == "call"
@@ -339,6 +341,8 @@ func _after_call(kind: String) -> void:
 				open_tuning()
 		_:
 			Save.data["calls"] = int(Save.data.get("calls", 0)) + 1
+			if kind != "again":
+				Save.data["notes_seen"].append(kind)
 			Save.write()
 			_show_patches()
 
@@ -1188,6 +1192,7 @@ func _on_bite(b: Dictionary) -> void:
 
 func _on_fight_won(i: int, words: Array) -> void:
 	var fish := trip.land(i, words)
+	TrophyShow.note_landed(self, fish)
 	Announce.say(tr("Landed a %s, %s pounds.") % [fish["name"], fish["lb"]])
 	_float_fish(fish)
 	# A big or rare one lands with a moment's stop (a hit-stop), the weight of it felt.
@@ -1425,6 +1430,8 @@ func _close_report(then := "") -> void:
 	angler.get_up()
 	angler.walk_to(Angler.HOME_X)
 	_show_patches()
+	if TrophyShow.after_report(self):
+		return
 	if then == "bag":
 		Ink.through(open_page.bind("bag"))
 	elif then == "fish":

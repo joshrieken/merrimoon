@@ -79,6 +79,11 @@
    "{happy !nod} Fish here come to a steady tap on the line.",
    "{📱 !lean} If your keys are the tiny glass kind, I'll handle punctuation and capitals. It's only fair, so those trips stay off the speed board.",
    "{⏲️ !startle} I'll get the galley egg timer out and *tune your reel* to how fast you type. It takes twenty seconds."
+  ],
+  "stillfin": [
+   "{calm} Oh. Oh, that's it. That's really it.",
+   "{happy 🐟 !nod} Stillglass is done. Every spot, the big one too. I'm going to sit with that for a second.",
+   "{beam 🌊 !lookup} Then: Saltmere. Tide flats, a town on stilts. I've already picked where we park."
   ]
  },
  "hellos": [
@@ -428,6 +433,6 @@
   "result": "%d words a minute, %d%% clean. The egg timer's impressed. I've set your reel a little under that, at %d, to start you off gently, and I'll nudge it up as you get quicker. Clean, quick typing brings up the bigger, rarer fish, and those sell for more."
  },
  "earshell": {
-  "install": "{happy 📟 !nod} That's your Apps page. To install one, type *\/install* and its name. Start with the logbook: *\/install log*."
+  "install": "{happy 📟 !nod} That's your Apps page. To install one, type */install* and its name. Start with the logbook: */install log*."
  }
 }
