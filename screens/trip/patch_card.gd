@@ -41,6 +41,16 @@ func show_patch(p: Dictionary, at: Vector2) -> void:
 		row.add_child(slot)
 	_box.add_child(row)
 	_box.add_child(UiBits.label(tr("%d of %d found") % [found, names.size()], 10, Palette.DIM))
+	# This place's goals, each with its star (owner, 2026-12-08: what you're working toward, before you cast).
+	var spot := GameData.spot(int(Save.data.get("spot", 0)))
+	var have: Array = Save.data["stars"].get(str(int(spot["id"])), []).map(func(i: Variant) -> int: return int(i))
+	var goals: Array = spot.get("goals", [])
+	for i in goals.size():
+		var g := HBoxContainer.new()
+		g.add_theme_constant_override("separation", 3)
+		g.add_child(_star(i in have))
+		g.add_child(UiBits.label(Rules.goal_text(goals[i]), 10, Palette.INK if i in have else Palette.DIM))
+		_box.add_child(g)
 	if Rules.patch_open(p, Save.data["upgrades"]):
 		var b := Button.new()
 		b.text = "Cast"
@@ -53,9 +63,26 @@ func show_patch(p: Dictionary, at: Vector2) -> void:
 	size = Vector2.ZERO
 	await get_tree().process_frame
 	reset_size()
-	# Over its patch; on a portrait screen, under the picture.
+	# Over its patch, clear of the angler on the pier (right of x 80); on a portrait screen, under the picture.
 	position = (
 		Screen.under_at(size.x)
 		if Screen.portrait
-		else Vector2(clampf(at.x - size.x / 2.0, 4, 316 - size.x), at.y - size.y - 8)
+		else Vector2(clampf(at.x - size.x / 2.0, 80, maxf(80.0, 316 - size.x)), at.y - size.y - 8)
 	)
+
+
+## A goal's star (SpotMap's), gold once met.
+func _star(met: bool) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(8, 9)
+	c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	c.draw.connect(
+		func() -> void:
+			for y in SpotMap.STAR.size():
+				for x: int in SpotMap.STAR[y].length():
+					if SpotMap.STAR[y][x] == "#":
+						c.draw_rect(
+							Rect2(Vector2(x, 2 + y), Vector2.ONE), Palette.GOLD if met else Color(UiTheme.FRAME, 0.45)
+						)
+	)
+	return c
