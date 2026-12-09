@@ -27,6 +27,10 @@ const SPEEDS := {
 ## reactions to her show), her caller card, Answer, big hello and lines all on its screen; the case's middle (CX)
 ## and where it stands (CASE).
 const CX := 200.0
+## The caller card filling the Moonpager's screen (owner, 2026-12-08: "almost fill it"): her photo at this many
+## times (whole pixels), the frame round it, its words at 16.
+const PHOTO_K := 3
+const PHOTO := 24 * PHOTO_K + 6
 const CASE := Rect2(92, 8, 216, 154)
 const PANEL_X := 112
 const PANEL_W := 176
@@ -206,7 +210,7 @@ func _show_caller() -> void:
 	_who.text = tr("(It's Odile)") if first else tr("(Calling Odile...)")
 	# Its box just round the words, centered under the photo.
 	_who.size = Vector2(_who.get_minimum_size().x + 2.0, _who.size.y)
-	_who.position.x = 15.0 - roundf(_who.size.x / 2.0)
+	_who.position.x = PHOTO / 2.0 - roundf(_who.size.x / 2.0)
 	_pose_photo(_photo, p["pose"])
 	create_tween().tween_property(_caller, "modulate:a", 1.0, 0.8)
 
@@ -246,6 +250,8 @@ func _pose_photo(photo: OdileFace, pose: String) -> void:
 		"spin":
 			photo.rotation = deg_to_rad(-30)
 			photo.scale = Vector2(0.8, 0.8)
+	# (The poses were set for a photo at 1x; the card's is PHOTO_K times: its offsets from the corner grow alike.)
+	photo.position = Vector2(3, 3) + (photo.position - Vector2(3, 3)) * PHOTO_K
 
 
 func _answer_it() -> void:
@@ -768,28 +774,28 @@ func _build() -> void:
 	_caller = Control.new()
 	_caller.visible = false
 	_caller.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_caller.position = Vector2(CX - 15, 42)
+	_caller.position = Vector2(CX - PHOTO / 2.0, 31)
 	_ui.add_child(_caller)
 	var clip := Panel.new()
 	clip.theme_type_variation = "CommPhoto"
 	clip.clip_contents = true
-	clip.size = Vector2(30, 30)
+	clip.size = Vector2(PHOTO, PHOTO)
 	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_caller.add_child(clip)
-	_photo = OdileFace.new(1)
+	_photo = OdileFace.new(PHOTO_K)
 	_photo.position = Vector2(3, 3)
 	clip.add_child(_photo)
 	_prop = Label.new()
-	_prop.add_theme_font_size_override("font_size", 10)
-	_prop.position = Vector2(17, 15)
+	_prop.add_theme_font_size_override("font_size", 20)
+	_prop.position = Vector2(3, 3) + Vector2(14, 12) * PHOTO_K
 	clip.add_child(_prop)
 	var who := Label.new()
 	_who = who
-	who.add_theme_font_size_override("font_size", 10)
+	who.add_theme_font_size_override("font_size", 16)
 	who.add_theme_color_override("font_color", INK)
 	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	who.size = Vector2(80, 10)
-	who.position = Vector2(15 - 40, 32)
+	who.size = Vector2(140, 16)
+	who.position = Vector2(PHOTO / 2.0 - 70, PHOTO + 3)
 	who.theme_type_variation = "CommWho"
 	# Its words a pixel lower than the font sets them, so they sit in the middle of the box.
 	# (From the theme itself: the label isn't in the tree yet, where asking it gives an empty box.)
@@ -803,7 +809,7 @@ func _build() -> void:
 	_answer.pressed.connect(_answer_it)
 	_ui.add_child(_answer)
 	_answer.size = _answer.get_combined_minimum_size() + Vector2(8, 4)
-	_answer.position = Vector2(CX - _answer.size.x / 2.0, 90)
+	_answer.position = Vector2(CX - _answer.size.x / 2.0, 31 + PHOTO + 23)
 	# Her hello, big, and the word under it, letters waving in turn.
 	_big = OdileFace.new(3)
 	_big.visible = false
