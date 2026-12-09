@@ -177,9 +177,16 @@ func _new_flock() -> Dictionary:
 				}
 			)
 		)
+	# Across the whole screen, however wide (owner, 2026-12-08: they vanished short of the left edge): from just
+	# past one edge till the last bird (up to ~50 px behind the lead) is past the other, at the same speed as across
+	# the picture's 360.
+	var view := Screen.rect()
+	var span := view.size.x + 80.0
 	return {
 		"age": 0.0,
-		"ms": randf_range(16.0, 26.0),
+		"ms": randf_range(16.0, 26.0) * span / 360.0,
+		"from": view.position.x - 20.0,
+		"span": span,
 		"ltr": randf() < 0.5,
 		"kind": kind,
 		"fit": fit,
@@ -257,7 +264,10 @@ func _draw_flock(fl: Dictionary) -> void:
 	var t: float = fl["age"] / fl["ms"]
 	var ltr: bool = fl["ltr"]
 	var step := _path(fl["kind"], t) * Vector2(1.0, fl["fit"])
-	var lead := Vector2((-20.0 + t * 360.0 + step.x) if ltr else (340.0 - t * 360.0 - step.x), fl["y0"] + step.y)
+	var from: float = fl["from"]
+	var span: float = fl["span"]
+	var x := (from + t * span + step.x) if ltr else (from + span - 40.0 - t * span - step.x)
+	var lead := Vector2(x, fl["y0"] + step.y)
 	var species: String = fl["species"]
 	var col: Color = {"swift": Palette.BIRD, "ribbon": Palette.BIRD_RIBBON, "finch": Palette.FINCH}[species]
 	for b: Dictionary in fl["birds"]:
