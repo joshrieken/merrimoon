@@ -252,7 +252,16 @@ It's done when the owner plays it and it feels at least as good as the web game'
 - **Apps**, each installed with `/install` as Odile brings it, in this order: Logbook, **Notes** (every note Odile
   gives: codes and secrets, her tips, rules as they're taught, scraps found in the world), Messages, Map, Forecast,
   Photos; and a **Settings** app with the Ringtone list (each plays a sample when chosen).
-- **Ringtones**: some unlocked by progress, rarer ones bought in the Shop.
+- **Ringtones**: some unlocked by progress, rarer ones bought in the Shop; a mix of kinds: bits of the game's own
+  songs, odd in-world sounds (the ark's chirp, a bell buoy, bubbles) and old phone rings remade as chiptune.
+- **Settings app**: Ringtone, Wallpaper (the screen's background) and Case color, the last two unlockable too.
+- **Messages**: texts from Odile and, later, other people met on new worlds.
+- **Map app**: the only way to Choose location; the dock's Fish button goes.
+- **Forecast**: what the weather and the time of day turn to next, and about when.
+- **Photos**: a snapshot taken by itself at each species' first catch, plus photos taken from the app (the
+  Moonpager held up, the lake behind it).
+- **Found scraps** in Notes: some junk catches are readable notes, things to click around the pier, a scrap or two
+  at each new spot, and galley notes Odile sends.
 
 ## Still open
 
