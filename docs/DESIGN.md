@@ -94,7 +94,7 @@ people, orders) is the cost only the owner can pay (PROVENANCE.md). Keep the cou
 - **Seasons where they fit, per world**: different worlds circle different stars, so no shared calendar. One day
   count runs for everything; a world that has seasons turns through its own kinds at its own pace (Stillglass's
   ordinary seasons, Saltmere's high and low water, Hush's long winter and short thaw), each changing the look, a
-  few fish and maybe a spot; worlds where seasons make no sense (a cave, the Drift) have none. The Moonpager shows
+  few fish and maybe a spot; the rest stay in one season all the time (owner, 2026-12-08: an ice world always frozen, a lava world always burning, a cave, the Drift), which is part of their character. The Moonpager shows
   each world's season.
 - **People**: 3 to 4 per world (the chandler, a client, a local character, maybe a kid), about 25 in all.
 - **The ark's first version**: walk the tanks. Ride the shuttle up and walk the hull: every species caught swims
