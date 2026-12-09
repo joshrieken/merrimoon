@@ -142,6 +142,12 @@ people, orders) is the cost only the owner can pay (PROVENANCE.md). Keep the cou
 - **Late nights**: two late slots (late night, the small hours); after them the angler dozes off on the pier and
   wakes on the ark, a little tired the next day.
 
+- **A hydroponics bay on the ark** (owner, 2026-12-08), small and free (tending costs no slot): a few planters,
+  plants ready over in-game days, seeds from the chandler's and from new worlds. It grows for the fishing: bait
+  ingredients (grain for dough, glowmoss for night bait, worm beds in the compost), tank plants (happier tanks,
+  nicer for visitors), the galley's herbs and greens, and fish food (algae, duckweed). It supports fishing and
+  never competes with it.
+
 ## Next (owner, 2026-12-08)
 
 Finish Stillglass first: make its first 1 to 2 hours really good and playtest them before building days, the ark
