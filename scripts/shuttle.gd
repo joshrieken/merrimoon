@@ -61,7 +61,6 @@ var _t := 0.0
 var _fly_len := 1.0
 var _door_k := 1.0
 var _specks: Array = []
-var _frame := 0
 var _last := Vector2.INF
 ## Where the last flight left it, off this flight's first frame: eased away over CARRY seconds so a new flight
 ## starts from there, no jump (a drop-off's leave from wherever the parked bob had it).
@@ -218,18 +217,25 @@ func _pose() -> void:
 		_speck()
 
 
-## A speck at the engine's core every other frame once the ship has moved a third of a speck, sized to the
-## flame (10 scene units at full size, at least 2.5).
+## Specks at the engine's core along the way it went, about half a speck apart, sized to the flame (10 scene units
+## at full size, at least 2.5): filled in between frames when it's flying fast (owner, 2026-12-09: the trail had
+## gaps on the zoom back), the ones further back a touch older.
 func _speck() -> void:
-	_frame += 1
-	if _frame % 2 != 0:
-		return
 	var c: Vector2 = transform * (_ship.transform * (FLAME - MID))
 	var size := maxf(2.5, 10.0 * absf(scale.x))
-	if _last != Vector2.INF and c.distance_to(_last) <= size * 0.35:
+	if _last == Vector2.INF:
+		_last = c
+		_specks.append({"p": c, "life": 0.0, "max": 2.2, "w": size})
 		return
+	var gap := maxf(1.0, size * 0.5)
+	var far := c.distance_to(_last)
+	if far < gap:
+		return
+	var n := mini(int(far / gap), 24)
+	for i in range(1, n + 1):
+		var k := float(i) / n
+		_specks.append({"p": _last.lerp(c, k), "life": (1.0 - k) * 0.03, "max": 2.2, "w": size})
 	_last = c
-	_specks.append({"p": c, "life": 0.0, "max": 2.2, "w": size})
 
 
 func _draw_trail() -> void:
