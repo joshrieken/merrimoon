@@ -66,16 +66,16 @@ Not chosen for now: flying the shuttle by hand, charting jumps on the star map.
   the last run, the unnamed tank and the Drift (STORY.md).
 - **Building something**: the ark growing room by room, visitors, settled worlds changing.
 
-## Fishing as rescue (owner, 2026-12-09)
+## Fishing and selling (owner, 2026-12-09)
 
-Only worlds whose fish are in trouble are fished; every catch is a rescue (STORY.md "Fishing is rescue"): one of
-each species to the ark, the rest rehomed. Still to change in the game: "Sell the catch" becomes rehoming (the
-Bag's sell, the report's foot button), money earned for rehoming instead of a sale, and any text about selling
-fish (Odile's tuning result line mentions selling: the owner's text, to reword with takes).
+Fish are caught and sold, as now ("Sell the catch" stays): one of each species is kept on the ark, the rest sold
+in town. The worlds fished are ones whose water is in trouble, and the game makes a quiet point about the circle of
+life (STORY.md "Fishing, honestly"), never a lecture. Settling fish on worlds whose water has gone quiet stays part
+of the ark's later play.
 
 ## Where money goes
 
-Rehoming fish (and visitors, orders, bounties) keeps the ark flying, and money keeps a purpose all game:
+Selling fish (and later visitors, orders, bounties) keeps the ark flying, and money keeps a purpose all game:
 - **Gear per planet**: each planet's harder water has its own tiers of tackle.
 - **Ark upgrades**: tank rooms, lights, decorations.
 - **Cosmetics**: shuttle looks, Moonpager cases, wallpapers and ringtones, angler cloaks.
