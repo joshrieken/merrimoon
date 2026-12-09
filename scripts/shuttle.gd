@@ -51,6 +51,8 @@ const QUICK_DOORS := 0.7
 var held := false
 var _held_t := 0.0
 var _going := false
+var _idle: AudioStreamPlayer
+const IDLE := preload("res://audio/sfx/shuttleIdle.ogg")
 var trail := Node2D.new()
 var _ship := Node2D.new()
 var _beam: Sprite2D
@@ -104,11 +106,20 @@ func place_in(main: Node2D) -> void:
 	tree_exiting.connect(trail.queue_free)
 
 
-## Ramp in, doors shut, and it waits there (`held`) until `go()`.
+## Ramp in, doors shut, and it waits there (`held`) until `go()`, its engine ticking over (owner, 2026-12-09: a
+## sound while it sits there; audio/sfx/shuttleIdle.ogg, tools/port/idle_sound.py).
 func shut_and_wait() -> void:
 	held = true
 	_held_t = 0.0
 	fly("leave")
+	if _idle == null:
+		_idle = AudioStreamPlayer.new()
+		_idle.stream = IDLE
+		_idle.bus = "Sfx"
+		add_child(_idle)
+	_idle.volume_db = -40.0
+	_idle.play()
+	_idle.create_tween().tween_property(_idle, "volume_db", -14.0, 1.2).set_delay(0.6)
 
 
 ## Off it goes from waiting, once its bob comes back level (so the lift-off starts without a jump).
@@ -191,6 +202,10 @@ func _process(delta: float) -> void:
 			_going = false
 			_t = float(_flight["delay"])
 			Sfx.play("shuttleOut")
+			if _idle != null:
+				var tw := _idle.create_tween()
+				tw.tween_property(_idle, "volume_db", -40.0, 0.9)
+				tw.tween_callback(_idle.stop)
 	else:
 		_t += delta
 	_pose()
