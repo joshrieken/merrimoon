@@ -1010,6 +1010,9 @@ func _setup_fight() -> void:
 		func(on: bool) -> void:
 			if on:
 				Sfx.play("rush")
+				# (A streak lifts: sparkles at the bobber and the word over it; owner, 2026-12-08: juice on successes.)
+				_drops.append({"t": 0.0, "at": bob, "kind": "spark", "col": Palette.GOLD})
+				UiBits.float_text(_ui, _theme, bob, tr("Streak!"), Palette.GOLD)
 	)
 	fight.finished.connect(_on_finished)
 	_passage_box.fight = fight
@@ -1173,10 +1176,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_bite(b: Dictionary) -> void:
 	Announce.say(tr("A fish bites! Type the next %d words to land it.") % int(b["len"]))
-	bob_dip = 2.0
+	bob_dip = 3.0
 	_bit_at = _clock
 	Sfx.play("bite")
 	angler.nod()
+	# The bobber pulled under with a splash, the box lit gold a moment.
+	_drops.append({"t": 0.0, "at": bob, "kind": "drops"})
+	_flash_box(Palette.GOLD)
 	_paint_passage()
 
 
@@ -1184,6 +1190,9 @@ func _on_fight_won(i: int, words: Array) -> void:
 	var fish := trip.land(i, words)
 	Announce.say(tr("Landed a %s, %s pounds.") % [fish["name"], fish["lb"]])
 	_float_fish(fish)
+	# A big or rare one lands with a moment's stop (a hit-stop), the weight of it felt.
+	if Settings.motion_ok() and (float(fish.get("size", 0.0)) > 0.6 or fish.get("rarity", "") != "common"):
+		CatchFx.hit_stop(get_tree(), 0.09)
 	# A rare fish: a little jump of joy (hooks.js, after the fish comes up).
 	if fish.get("rarity", "") in ["rare", "legendary"]:
 		get_tree().create_timer(0.9).timeout.connect(angler.thrill)

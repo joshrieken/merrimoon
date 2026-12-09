@@ -105,3 +105,12 @@ static func draw_tag(c: CanvasItem, label: Dictionary, age: float, font: Font) -
 	c.draw_string(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
 	c.draw_set_transform(Vector2.ZERO)
 	return true
+
+
+## A moment's stop on a big landing (a hit-stop): the game slowed nearly to a halt for `secs` of real time, then
+## back as it was (the time-lapse's speed, if it's running).
+static func hit_stop(tree: SceneTree, secs: float) -> void:
+	var was := Engine.time_scale
+	Engine.time_scale = was * 0.05
+	await tree.create_timer(secs, true, false, true).timeout
+	Engine.time_scale = was
