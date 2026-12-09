@@ -14,10 +14,29 @@ worlds. Last season something went wrong on a run. Nobody talks about it much, l
 called it: no more crates. It's your ship, and you always knew fish better than cargo, so the hold became tanks and
 the Merrimoon became an ark, a long glass hull with a tank for every species you've registered. Odile jumped at it.
 
-**Why it matters to you** (agreed 2026-12-06, never said outright early on): that last run carried live fish for a
+**Why it matters to you** (agreed 2026-12-06; made bigger 2026-12-09): that last run carried live fish for a
 client, a whole hold of one kind from one world, and they didn't survive it. As far as anyone knows, they were the
-last of their kind. You don't say so, and Odile doesn't bring it up, but the aquarium is you making it right. Early
-text only brushes it ("after last season"); the far worlds and the deep water tell it bit by bit.
+last of their kind. You don't say so, and Odile doesn't bring it up, but the aquarium is you making it right.
+
+**The heart of the story** (owner, 2026-12-09: "learning to forgive yourself after a major mistake and doing
+something good"). Three things, together:
+- **It was your call.** The dawnfin run (Hesk to Corran) paid more than anything you'd hauled. A storm sat across
+  the jump. Odile said wait; you said go, because of the money and because you always made it. The loss is on you,
+  and you know it. That's why there are no more crates, and why you don't talk about it.
+- **Someone was counting on you.** The dawnfin weren't cargo to Corran: its own water was dying, and that hold was
+  its last hope to restock it. When the fish were lost, Corran's water went quiet for good. What you broke wasn't a
+  job, it was a world's chance.
+- **You almost lost Odile too.** The storm nearly tore the ark apart. The eleven minutes missing from her log are
+  her, shut down, before she came back. Choosing a gentler life was also choosing her.
+
+Odile forgave you long ago; you haven't forgiven yourself, and the game is you learning to. Every species kept safe
+and every quiet world given its fish back is a small piece of it. It ends where it started: the dawnfin found where
+they still survive, settled back in Corran's water, that world coming alive again, and Odile there in person
+(DESIGN.md "Planet to planet": the unnamed tank).
+
+**How it's told:** a hint at the start that there's a heavy reason (not what it is), the truth coming out over
+Stillglass and the worlds after it: Odile's slips, the passages, the far water. Never a cutscene that explains it
+all at once.
 
 **The mission**: explore world after world and build the galaxy's best traveling aquarium. Every kind of fish you
 find gets a tank, so it's kept safe somewhere, and some get settled on worlds whose own water has gone quiet. The
