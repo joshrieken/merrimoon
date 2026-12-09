@@ -86,11 +86,23 @@ first, then the first town and its people, then bait and the galley.
 Each of the big pieces (the ark, walkable towns) is about as much work as the fishing itself; the writing (passages,
 people, orders) is the cost only the owner can pay (PROVENANCE.md). Keep the counts modest.
 
+## Decided 2026-12-08 (the first questions)
+
+- **Days are in-game days**: a day runs morning to night over about 6 to 8 outings (20 to 30 minutes of play),
+  then you rest on the ark. Time-of-day fish become something you plan for; a player can play as many days as
+  they like in a sitting. The menu's time-of-day setting goes once days are built.
+- **Seasons where they fit, per world**: different worlds circle different stars, so no shared calendar. One day
+  count runs for everything; a world that has seasons turns through its own kinds at its own pace (Stillglass's
+  ordinary seasons, Saltmere's high and low water, Hush's long winter and short thaw), each changing the look, a
+  few fish and maybe a spot; worlds where seasons make no sense (a cave, the Drift) have none. The Moonpager shows
+  each world's season.
+- **People**: 3 to 4 per world (the chandler, a client, a local character, maybe a kid), about 25 in all.
+- **The ark's first version**: walk the tanks. Ride the shuttle up and walk the hull: every species caught swims
+  in its own tank, empty tanks dark, with simple care (feeding). Visitors, decorating, breeding and settling come
+  after.
+
 ## Still to decide
 
-- What a "day" is: in-game days (a calendar, resting on the ark) or the real clock, or both.
-- Seasons: per world, one calendar, or none.
-- How many people per world, and how friendships show.
-- The ark's first version: which of keeping, arranging and visitors come first, and how it's reached (the
-  shuttle up from the pier).
-- How the Moonpager apps (PORT.md) fit these: Messages from townspeople, Map for travel, Forecast for bait.
+- How a day ends and what fills it: a set number of outings, a clock, or energy; whether night fishing stays.
+- How the Moonpager apps (PORT.md) fit these: Messages from townspeople, Map for travel, Forecast for bait and
+  seasons.
