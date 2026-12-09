@@ -452,6 +452,28 @@ func _ask_start_over() -> void:
 	go.add_theme_color_override("font_focus_color", Palette.PINK)
 	go.pressed.connect(_start_over)
 	row.add_child(go)
+	# Keys move between them in a fixed ring (owner, 2026-12-09: Start over couldn't be reached by keyboard).
+	var order: Array[Control] = [keep, go]
+	if v.get_child_count() > 3:
+		order.push_front(v.get_child(2) as Control)
+	for i in order.size():
+		var here := order[i]
+		var nxt := order[(i + 1) % order.size()]
+		var prev := order[i - 1]
+		here.focus_next = here.get_path_to(nxt)
+		here.focus_previous = here.get_path_to(prev)
+	keep.focus_neighbor_right = keep.get_path_to(go)
+	keep.focus_neighbor_left = keep.get_path_to(go)
+	go.focus_neighbor_left = go.get_path_to(keep)
+	go.focus_neighbor_right = go.get_path_to(keep)
+	var top := order[0] if order.size() > 2 else null
+	for b: Control in [keep, go]:
+		b.focus_neighbor_top = b.get_path_to(top) if top != null else b.get_path_to(b)
+		b.focus_neighbor_bottom = b.get_path_to(b) if top == null else b.get_path_to(top)
+	if top != null:
+		for side: String in ["focus_neighbor_left", "focus_neighbor_right", "focus_neighbor_top"]:
+			top.set(side, top.get_path_to(top))
+		top.focus_neighbor_bottom = top.get_path_to(keep)
 	_confirm.reset_size()
 	_confirm.position = (Screen.safe.get_center() - _confirm.size / 2).round()
 	Sfx.play("click")
