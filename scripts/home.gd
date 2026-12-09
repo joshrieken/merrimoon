@@ -193,6 +193,12 @@ func _twinkle(delta: float) -> void:
 			if _blast:
 				_blast = false
 				_sparkles.append({"at": Vector2(0.97, 0.3), "t": 0.0, "big": true})
+				# Smaller flashes round it, a moment apart.
+				for i in 5:
+					var a := TAU * i / 5.0 + randf() * 0.6
+					_sparkles.append(
+						{"at": Vector2(0.97, 0.3) + Vector2(cos(a) * 0.09, sin(a) * 0.5), "t": -0.08 * (i + 1)}
+					)
 				Sfx.play("idleStar")
 	if not _title.visible or _title_k < 1.0 or not Settings.motion_ok():
 		return
