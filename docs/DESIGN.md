@@ -148,6 +148,35 @@ people, orders) is the cost only the owner can pay (PROVENANCE.md). Keep the cou
   nicer for visitors), the galley's herbs and greens, and fish food (algae, duckweed). It supports fishing and
   never competes with it.
 
+## Planet to planet (owner, 2026-12-09)
+
+- **No mastery needed to move on**: the next planet opens with a first star at the spot before the trophy spot
+  (on Stillglass, Old Weir), which opens the trophy spot and the flight onward together. By then the planet has
+  taught what it teaches; everything else stays as reasons to come back. On Stillglass that's about 30 to 45
+  minutes in: six spots opening in a line (any one star opens the next), the gear for the far water.
+- **What stays optional** on each planet: the other stars (18 on Stillglass), the trophy (the Stillfin needs the
+  far water: a Line, then a long last fight), the far and rarer fish (Lure 2, Line 2), the weather-and-time fish,
+  the side spots (permits), the passages read to the end, the skills.
+- **Mastering a planet**: every star, its trophy, every species of it in the register. Friendships are not part
+  of it (they depend on writing and time; they have their own rewards: recipes, baits, scenes). A small reward
+  for each planet mastered: its badge on the star map and something for the ark (a showpiece tank, a decoration,
+  a cosmetic).
+- **Every planet mastered: the unnamed tank** (the grand prize, and the story's ending):
+  1. From the register pages filled on every world, Odile works out where the species lost on the last run (the
+     dawnfin, STORY.md "Last season") might still survive: a hidden world opens on the star map, quiet and
+     strange, no town.
+  2. The last fish is not a monster fight: a long, steady catch, the hardest rhythm in the game, typed over a
+     passage that is the story's last letter.
+  3. The tank that sat dark all game is lit.
+  4. You settle the species back on its home world, which comes alive again over the following days.
+  5. Odile comes down for the first time, in a little body she built, and stands on the shore with you.
+- **Afterwards: master mode**: every world remixed and harder, golden variants of every fish; the leviathan (the
+  galaxy's biggest fish, a fight in stages) as an optional challenge there.
+- **Every friendship mastered**: a festival night on the ark: everyone you befriended on every world comes aboard
+  to see the aquarium.
+- **The Drift** still ends the main path (WORLDS.md): it tells what happened on the last run and points the way;
+  the dawnfin itself is the mastery ending, so the Drift's trophy needs a new fish (to decide).
+
 ## Next (owner, 2026-12-08)
 
 Finish Stillglass first: make its first 1 to 2 hours really good and playtest them before building days, the ark

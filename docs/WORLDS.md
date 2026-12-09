@@ -16,8 +16,9 @@ Getting around:
 
 - Each spot has **three goals** (stars), e.g. land 3 fish, finish at 95% accuracy, hold a 30-key streak. Stars
   show how well you did and open the next spot.
-- Each planet ends in a **trophy spot**: one named fish, a longer fight. Landing it opens the flight to the next
-  planet in the system.
+- Each planet ends in a **trophy spot**: one named fish, a longer fight. The flight to the next planet opens with
+  a first star at the spot before it (owner, 2026-12-09: no mastery needed to move on; DESIGN.md "Planet to
+  planet"); the trophy is part of mastering the planet.
 - The last planet's trophy in a system opens the **jump** to the next system: a bigger moment (the Merrimoon
   folds its sails, Odile counts down, the sky changes color on arrival).
 - Money keeps its job: tackle, skills, and permits for side spots (off the main path: better fish, better pay).
@@ -205,7 +206,7 @@ by the ark's own lamps.
 
 | Planet | Look | Odd fact | Hazard | Trophy |
 |---|---|---|---|---|
-| **The Drift** | Black water, wreckage | No town; only someone else's register pages | All of the above, in turns | The fish from the unnamed tank |
+| **The Drift** | Black water, wreckage | No town; only someone else's register pages | All of the above, in turns | To decide (the dawnfin is now the mastery ending, DESIGN.md) |
 
 The Drift ends the main story (STORY.md "Last season", "The unnamed tank").
 
