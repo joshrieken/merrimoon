@@ -24,23 +24,29 @@ static func flight_pose(f: Dictionary, mouth: Vector2) -> Array:
 ## The practice catch dancing off the hook over `k` (0..1), from the rod tip `from` into the bucket's mouth `to`:
 ## [position, facing (1 or -1), rotation in degrees, squash (scale)].
 static func dance_pose(k: float, from: Vector2, to: Vector2) -> Array:
-	# Three hops on the spot over 0.75 of it (each lower and quicker), then the dive in an arc to the bucket.
-	if k < 0.75:
-		var hops := [[0.0, 0.3, 10.0], [0.3, 0.55, 7.0], [0.55, 0.75, 5.0]]
+	# (Owner, 2026-12-09: over to above the bucket, its little dance there, then down into it.) First a swing from
+	# the rod tip to a spot just above the bucket's mouth...
+	var over := to + Vector2(0, -12)
+	if k < 0.3:
+		var u := smoothstep(0.0, 1.0, k / 0.3)
+		var peak := Vector2((from.x + over.x) / 2.0, minf(from.y, over.y) - 12.0)
+		return [from.lerp(peak, u).lerp(peak.lerp(over, u), u), -1.0 if over.x < from.x else 1.0, 0.0, Vector2.ONE]
+	# ...three hops there, each lower and quicker, turning round on each, a spin on the last...
+	if k < 0.82:
+		var hops := [[0.3, 0.5, 7.0], [0.5, 0.67, 5.0], [0.67, 0.82, 3.0]]
 		for i in hops.size():
 			var h: Array = hops[i]
 			if k < h[1]:
 				var u: float = (k - h[0]) / (h[1] - h[0])
 				var y: float = -float(h[2]) * 4.0 * u * (1.0 - u)
-				# Squashed as it lands and pushes off, stretched up in the air.
+				# Squashed as it pushes off and lands, stretched up in the air.
 				var sq := Vector2(1.3, 0.7) if u < 0.12 or u > 0.88 else Vector2(0.9, 1.15)
 				var face := 1.0 if i % 2 == 0 else -1.0
 				var rot := 360.0 * smoothstep(0.1, 0.9, u) if i == 2 else 0.0
-				return [from + Vector2(0, y - 8.0), face, rot, sq]
-	var d := (k - 0.75) / 0.25
-	var top := Vector2((from.x + to.x) / 2.0, minf(from.y, to.y) - 14.0)
-	var at := (from + Vector2(0, -8)).lerp(top, d).lerp(top.lerp(to, d), d)
-	return [at, -1.0, -90.0 * d, Vector2.ONE]
+				return [over + Vector2(0, y), face, rot, sq]
+	# ...then straight down into the bucket, nose first.
+	var d := (k - 0.82) / 0.18
+	return [over.lerp(to, d * d), 1.0, 90.0 * d, Vector2.ONE]
 
 
 ## A small fish (the practice catch), nose up from `at` as it hangs, or as posed; or a lump of junk.

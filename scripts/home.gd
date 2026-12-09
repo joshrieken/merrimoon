@@ -975,11 +975,11 @@ func _cast_step(delta: float) -> void:
 			# A fish dances off the hook, three hops and a spin, and dives into the bucket (CatchFx; owner,
 			# 2026-12-08); junk goes into the angler's pocket instead (owner, 2026-12-09).
 			var junk: bool = c["kind"] == "junk"
-			_bit("dance", _tip() + Vector2(0, 2), 0.7 if junk else 1.1)
+			_bit("dance", _tip() + Vector2(0, 2), 0.7 if junk else 1.7)
 			_bits[-1]["junk"] = junk
 			if not junk:
 				_bit("burst", _tip() + Vector2(0, -6), 0.6)
-			get_tree().create_timer(0.7 if junk else 1.1).timeout.connect(_dance_landed.bind(junk))
+			get_tree().create_timer(0.7 if junk else 1.7).timeout.connect(_dance_landed.bind(junk))
 	if _cast_t >= CAST_END:
 		_cast_t = -1.0
 		angler.toss_driven = false
@@ -1241,6 +1241,8 @@ func _dance_landed(junk: bool) -> void:
 	Sfx.play("catchLand")
 	main._plop = 0.0
 	_bit("burst", main.BUCKET_MOUTH, 0.6)
+	# The angler pleased with it: a little jump of joy.
+	main.angler.thrill()
 
 
 ## The angler's pocket, where junk goes: at the cloak's side.
