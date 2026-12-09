@@ -35,7 +35,10 @@ const BODY: Array[Vector2i] = [
 const UP: Array[Vector2i] = BODY + [Vector2i(3, 1), Vector2i(2, 0), Vector2i(3, 0)]
 const DOWN: Array[Vector2i] = BODY + [Vector2i(3, 3), Vector2i(2, 4), Vector2i(3, 4)]
 const FLAT: Array[Vector2i] = BODY + [Vector2i(2, 1), Vector2i(3, 1)]
-const TAIL: Array[Vector2i] = [Vector2i(-1, 3), Vector2i(-2, 3), Vector2i(-3, 4), Vector2i(-4, 4), Vector2i(-5, 5)]
+## The ribbon-tail's streamers (Stillglass's own pale bird): trailing level from its tail, curving down at the tip.
+const TAIL: Array[Vector2i] = [
+	Vector2i(-1, 3), Vector2i(-2, 3), Vector2i(-3, 3), Vector2i(-4, 3), Vector2i(-5, 4), Vector2i(-6, 4)
+]
 ## A flock's whole flight stays above the hills.
 const HILLS := 72.0
 const SPREAD := 11.0

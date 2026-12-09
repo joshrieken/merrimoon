@@ -38,9 +38,21 @@ they still survive, settled back in Corran's water, that world coming alive agai
 Stillglass and the worlds after it: Odile's slips, the passages, the far water. Never a cutscene that explains it
 all at once.
 
+**Fishing is rescue** (owner, 2026-12-09: taking fish out of the water mustn't read as cruel): you only fish
+worlds whose fish are in trouble, and every catch is a rescue, the dawnfin mistake turned around. One of each
+species goes to the ark's tanks to be kept safe; the rest are rehomed: let go on good water, or delivered to people
+restocking their ponds and lakes. Nothing is caught to be eaten. The money comes from rehoming (restocking jobs,
+client orders), visitors to the ark, and bounties for rare species found safe. Each world's trouble is part of its
+story, and settling fish back brings its water alive again.
+
+**Stillglass's trouble: the keeper is asleep.** The big pale thing far down in the Glass Deep is the lake's keeper:
+every night it turns the water over. It has gone still, the water is going stale, and the fish are thinning out;
+the town only noticed when the catches dropped. You rescue what you can while finding out why it sleeps (how that
+meets the Stillfin, the pale fish "in the lake longer than the town", is to decide).
+
 **The mission**: explore world after world and build the galaxy's best traveling aquarium. Every kind of fish you
 find gets a tank, so it's kept safe somewhere, and some get settled on worlds whose own water has gone quiet. The
-catch you don't need is sold in town, which keeps the ark flying. The ark grows a tank whenever there's a new
+catch you don't keep is rehomed, which keeps the ark flying. The ark grows a tank whenever there's a new
 species; there's no set number, and game text never gives one (no "forty tanks"). Most tanks are still empty,
 because the mission is new.
 
