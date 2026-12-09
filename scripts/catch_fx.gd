@@ -4,6 +4,12 @@ class_name CatchFx
 ## each, a spin on the last, then a dive into the bucket), the bursts of sparkles, and the pop of the catch's
 ## name (in big, a bounce back, settled).
 
+## The practice catch: a small fish (its tail flicked left, middle, right) or a lump of junk.
+const SMALL_FISH: Array[Texture2D] = [
+	preload("res://art/catch/fish_0.png"), preload("res://art/catch/fish_1.png"), preload("res://art/catch/fish_2.png")
+]
+const JUNK := preload("res://art/catch/junk.png")
+
 
 ## A trip's fish in flight from the water to the bucket (hooks.js reelIn, then a flip and a spin at the top):
 ## [position, scale, rotation in degrees].
@@ -51,14 +57,8 @@ static func dance_pose(k: float, from: Vector2, to: Vector2) -> Array:
 
 ## A small fish (the practice catch), nose up from `at` as it hangs, or as posed; or a lump of junk.
 static func draw_small_fish(c: CanvasItem, at: Vector2, flick: float, junk: bool) -> void:
-	if junk:
-		c.draw_rect(Rect2(at + Vector2(-1, 0), Vector2(3, 3)), Palette.STONE)
-		c.draw_rect(Rect2(at + Vector2(-1, 0), Vector2(1, 1)), Palette.FRAME_DIM)
-		return
-	c.draw_rect(Rect2(at + Vector2(-1, 1), Vector2(2, 4)), Palette.LEAPER)
-	c.draw_rect(Rect2(at + Vector2(0, 2), Vector2(1, 2)), Palette.LEAPER_BELLY)
-	c.draw_rect(Rect2(at + Vector2(-1 + flick, 5), Vector2(2, 1)), Palette.LEAPER_FIN)
-	c.draw_rect(Rect2(at + Vector2(-1, 1), Vector2(1, 1)), Palette.LEAPER_EYE)
+	# (Sprites in art/src/catch.aseprite, 4x6, the hook at pixel (2, 0); owner, 2026-12-09.)
+	c.draw_texture(JUNK if junk else SMALL_FISH[int(flick) + 1], at - Vector2(2, 0))
 
 
 ## A burst of sparkles out from `at` over `k` (0..1): little crosses flying out and slowing, twinkling to dots,
