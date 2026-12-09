@@ -433,6 +433,6 @@
   "result": "%d words a minute, %d%% clean. The egg timer's impressed. I've set your reel a little under that, at %d, to start you off gently, and I'll nudge it up as you get quicker. Clean, quick typing brings up the bigger, rarer fish, and those sell for more."
  },
  "earshell": {
-  "install": "{happy 📟 !nod} That's your Apps page. To install one, type */install* and its name. Start with the logbook: */install log*."
+  "install": "{grin 📟 !nod} I updated your Moonpager on the way down and it deleted everything. Very thorough update. Remember, to put an app back, type */install* and its name. Try */install log*."
  }
 }

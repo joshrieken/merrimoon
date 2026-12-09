@@ -215,19 +215,24 @@ func _init() -> void:
 	_tell = HBoxContainer.new()
 	_tell.add_theme_constant_override("separation", 4)
 	_tell.visible = false
+	# Her face centered against her words, a little in from the glass's edge (owner, 2026-12-09: lined up).
+	var tf_pad := MarginContainer.new()
+	tf_pad.add_theme_constant_override("margin_left", 2)
+	tf_pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var tf := Panel.new()
 	tf.theme_type_variation = "CommFrame"
 	tf.custom_minimum_size = Vector2(26, 26)
-	tf.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_tell_face = OdileFace.new(1)
 	_tell_face.position = Vector2(1, 1)
 	tf.add_child(_tell_face)
-	_tell.add_child(tf)
+	tf_pad.add_child(tf)
+	_tell.add_child(tf_pad)
 	_tell_text = RichTextLabel.new()
 	_tell_text.bbcode_enabled = true
 	_tell_text.fit_content = true
 	_tell_text.scroll_active = false
-	_tell_text.custom_minimum_size = Vector2(150, 0)
+	_tell_text.custom_minimum_size = Vector2(164, 0)
+	_tell_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_tell_text.add_theme_font_size_override("normal_font_size", 10)
 	_tell.add_child(_tell_text)
 	apps.add_child(_tell)
@@ -309,10 +314,19 @@ static func make_case(size: Vector2) -> Control:
 func open() -> void:
 	UiBits.fade_in(self)
 	visible = true
-	# The glass as tall as its tallest page.
+	# The glass as tall as its tallest page, measured with Odile's note on the Apps page if it's still to come
+	# (it was clipped when measured without it).
+	var tell_due: bool = not _available().is_empty() and not Save.data.get("apps_told", false)
+	if tell_due:
+		_tell_text.text = Odile.markup(RegEx.create_from_string("^\\{[^}]*\\}\\s*").sub(_install_line(), ""))
+		_tell.visible = true
+		_slots.custom_minimum_size.y = 30.0
 	var tallest := 0.0
 	for p: Control in _pages.values():
 		tallest = maxf(tallest, p.get_combined_minimum_size().y)
+	if tell_due:
+		_tell.visible = false
+		_slots.custom_minimum_size.y = 62.0
 	_stack.custom_minimum_size.y = tallest
 	# Held up at the bottom middle, as the prototype's.
 	reset_size()
@@ -346,7 +360,7 @@ func _tab(which: String, quiet := false) -> void:
 	if tell:
 		Save.data["apps_told"] = true
 		Save.write()
-		var said := String(GameData.odile["earshell"]["install"])
+		var said := _install_line()
 		var mood := String(Odile.tag(said)["mood"])
 		_tell_face.mood = mood if mood != "" else "happy"
 		# (The line's tag sets her face; the words go without it.)
@@ -373,6 +387,10 @@ func _switch_off_tell() -> void:
 			_tell.modulate = Color.WHITE
 			_slots.custom_minimum_size.y = 62.0
 	)
+
+
+func _install_line() -> String:
+	return String(GameData.odile["earshell"]["install"])
 
 
 ## The next app to install, or {}.
