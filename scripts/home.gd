@@ -1,14 +1,9 @@
 class_name Home
 extends Node2D
-## The lake between trips, as the prototype's Home page and its Poke hook: the title over the lake, the tackle box
-## on the pier (out of the cloak the first time, as Odile hangs up after her hello; clicked, the lid lifts and its
-## window shows the gear with Odile's labels), things that answer a click (the lantern turns up and moths come,
-## or back down; the ark's lights flash back; the bucket knocks and a fish peeks out; the angler does a little
-## something; rings on the water, a spark in the sky, the moon brightens and a star shoots past), and now and then
-## a word floating over the water to type for a practice cast (it always brings something in: junk mostly, else
-## a small fish, into the bag). Before Odile's second call "Call Odile" waits once a practice cast has landed;
-## after it, the Moonpager (Contacts, Keypad, Apps) calls her again.
-## The first thing done before calling her back is remembered for her (`did`).
+## The lake between trips (the prototype's Home page and Poke hook): the title, the tackle box on the pier, things
+## that answer a click (lantern, ark lights, bucket, angler, water, sky, moon), and now and then a practice word on
+## the water to cast at (junk or a small fish). The Moonpager (once a word's been caught) calls Odile; the first
+## thing done before calling her back is remembered for her (`did`).
 
 signal call_odile
 signal earshell_call
@@ -76,6 +71,8 @@ var _label: Dictionary = {}
 ## toward it.
 var _call_tip := Node2D.new()
 var _tip_ready := false
+var _shell_on := false
+var _word_seen := false
 var _call_wanted := false
 ## Where the fish leaps before Call Odile comes in.
 const LEAP_AT := Vector2(186, 138)
@@ -315,7 +312,8 @@ func _flash(text: String) -> void:
 
 
 func show_earshell(on: bool) -> void:
-	_shell_btn.visible = on
+	_shell_on = on
+	_shell_btn.visible = on and _word_seen  # (Only once a word has been on the water; owner, 2026-12-09.)
 
 
 ## Whether the lake is free for a practice word and clicks: home, nothing open, the angler standing about.
@@ -821,6 +819,8 @@ func _offer_word() -> void:
 		w = words[(words.find(w) + 1) % words.size()]
 	_last_word = w
 	_word = w
+	_word_seen = true
+	show_earshell(_shell_on)
 	_word_at = 0
 	_word_left = 14.0
 	# Never on a shimmer (owner, 2026-12-08: the words and the ripples kept apart): the word's whole box, its letters
