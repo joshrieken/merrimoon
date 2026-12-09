@@ -67,7 +67,7 @@ var _isms_at := 2.5
 var _ui: Control
 var _panel: Control
 var _face: OdileFace
-var _emote: Label
+var _emote: TextureRect
 var _emote_k := 0.0
 var _text: RichTextLabel
 var _dots: Control
@@ -76,7 +76,7 @@ var _next: Button
 var _skip: Button
 var _caller: Control
 var _photo: OdileFace
-var _prop: Label
+var _prop: TextureRect
 var _who: Label
 var _answer: Button
 var _big: OdileFace
@@ -125,7 +125,7 @@ func _process(delta: float) -> void:
 		_isms()
 	if _emoted and _emote_k < 1.0:
 		_emote_k = minf(1.0, _emote_k + delta / 0.35)
-	if _emote.text != "":
+	if _emote.texture != null:
 		var pop := 1.0 + 0.3 * sin(_emote_k * PI)
 		_emote.scale = Vector2(pop, pop) * _emote_k
 		_emote.get_parent().position.y = sin(_t * 2.2) * 1.0
@@ -208,7 +208,7 @@ func _show_caller() -> void:
 	_caller.modulate.a = 0.0
 	_photo.mood = p["mood"]
 	_photo.laugh = "shut"
-	_prop.text = p.get("prop", "")
+	_prop.texture = Emotes.texture(p.get("prop", ""))
 	_who.text = tr("(It's Odile)") if first else tr("(Calling Odile...)")
 	# Its box just round the words, centered under the photo.
 	_who.size = Vector2(_who.get_minimum_size().x + 2.0, _who.size.y)
@@ -252,8 +252,11 @@ func _pose_photo(photo: OdileFace, pose: String) -> void:
 		"spin":
 			photo.rotation = deg_to_rad(-30)
 			photo.scale = Vector2(0.8, 0.8)
-	# (The poses were set for a photo at 1x; the card's is PHOTO_K times: its offsets from the corner grow alike.)
+	# (The poses were set for a photo at 1x; the card's is PHOTO_K times: its offsets from the corner grow alike,
+	# and a zoom is rounded so her pixels stay a whole number of screen pixels, all one size.)
 	photo.position = Vector2(3, 3) + (photo.position - Vector2(3, 3)) * PHOTO_K
+	var px := maxf(1.0, roundf(photo.scale.x * PHOTO_K))
+	photo.scale = Vector2.ONE * px / PHOTO_K
 
 
 func _answer_it() -> void:
@@ -390,7 +393,7 @@ func _load_line() -> void:
 	_text.text = bb
 	_text.visible_characters = 0
 	_shown = 0
-	_emote.text = tag["emote"]
+	_emote.texture = Emotes.texture(tag["emote"])
 	_emote_k = 0.0
 	_emoted = false
 	_reacted = false
@@ -664,7 +667,8 @@ func _build() -> void:
 			)
 		)
 		tallest = maxf(tallest, rows * (font.get_height(10) + LINE_GAP))
-	var h := int(maxf(46.0, tallest + 6.0)) + 18
+	# (Tall enough for her face with the emote under it; owner, 2026-12-08: taller, the emote underneath.)
+	var h := int(maxf(66.0, tallest + 6.0)) + 18
 	_panel = Panel.new()
 	_panel.theme_type_variation = "CommPanel"
 	_panel.size = Vector2(PANEL_W, h)
@@ -722,21 +726,19 @@ func _build() -> void:
 	_face = OdileFace.new(FACE_K)
 	_face.position = Vector2(6, 6)
 	_panel.add_child(_face)
-	_emote = Label.new()
+	# Her emote, drawn big (Emotes: 18x18 in the game's own pixels).
+	_emote = TextureRect.new()
 	# Twice the text size, a whole scale, so the icon is big enough to read and stays crisp.
-	_emote.add_theme_font_size_override("font_size", 20)
-	_emote.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_emote.size = Vector2(26, 22)
-	_emote.pivot_offset = Vector2(13, 11)
-	# On the face's lower right corner, like a sticker, so the panel needn't grow for it.
-	_emote.position = Vector2(24 * FACE_K - 16, 24 * FACE_K - 12)
+	_emote.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_emote.size = Vector2(18, 18)
+	_emote.pivot_offset = Vector2(9, 9)
+	# Under her face, centered on it.
+	_emote.position = Vector2(5 + (24 * FACE_K + 2) / 2.0 - 9, 5 + 24 * FACE_K + 2 + 4)
 	_emote.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Floats in a Node2D holder (a control's own position snaps to whole pixels).
 	var holder := Node2D.new()
 	_panel.add_child(holder)
 	holder.add_child(_emote)
-	# (A theme passes down through controls only: past the Node2D it needs its own.)
-	_emote.theme = main._theme
 	_text = RichTextLabel.new()
 	_text.bbcode_enabled = true
 	_text.scroll_active = false
@@ -788,9 +790,10 @@ func _build() -> void:
 	_photo = OdileFace.new(PHOTO_K)
 	_photo.position = Vector2(3, 3)
 	clip.add_child(_photo)
-	_prop = Label.new()
-	_prop.add_theme_font_size_override("font_size", 20)
-	_prop.position = Vector2(3, 3) + Vector2(14, 12) * PHOTO_K
+	_prop = TextureRect.new()
+	_prop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_prop.size = Vector2(18, 18)
+	_prop.position = Vector2(PHOTO - 22, PHOTO - 22)
 	clip.add_child(_prop)
 	var who := Label.new()
 	_who = who
