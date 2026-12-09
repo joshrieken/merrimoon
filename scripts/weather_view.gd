@@ -35,6 +35,7 @@ const LANTERN := Vector2(91, 100)
 ## the sky, wide billows, more solid).
 var _fog := ColorRect.new()
 var _deck := ColorRect.new()
+var _deck_x := 0.0
 var _water := Node2D.new()
 
 
@@ -149,7 +150,11 @@ func _process(delta: float) -> void:
 		_deck.size = r.size
 		var dm := _deck.material as ShaderMaterial
 		dm.set_shader_parameter("amount", cover * 1.4)
-		dm.set_shader_parameter("drift", _t * (2.5 + 2.5 * Weather.amount("storm")) if moving else 0.0)
+		# Moved on by its speed each frame, so a change of weather never makes it jump ahead (owner, 2026-12-09:
+		# not too fast in heavy rain): about 2.5 px a second, 3 in a storm.
+		if moving:
+			_deck_x += delta * (2.5 + 0.5 * Weather.amount("storm"))
+		dm.set_shader_parameter("drift", _deck_x)
 		var night_c := Palette.CLOUD_DECK.lerp(Palette.STORM_DECK, Weather.amount("storm"))
 		var day_c := Palette.CLOUD_DECK_DAY.lerp(Palette.STORM_DECK_DAY, Weather.amount("storm"))
 		dm.set_shader_parameter("tint", night_c.lerp(day_c, DayNight.k))

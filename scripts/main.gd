@@ -63,7 +63,7 @@ const DAY_NIGHT := preload("res://shaders/day_night.gdshader")
 const BOTTOM_ROW := 176.0
 ## The clouds drifting (owner, 2026-12-08): each cloud cut from the clouds layer (left, top, width, height) and
 ## how many seconds it takes to move a pixel right; they come round again past the screen's edge.
-const CLOUDS := [[35, 19, 50, 12, 2.6], [152, 10, 36, 9, 1.9], [240, 16, 44, 11, 3.3]]
+const CLOUDS := [[35, 19, 50, 12, 1.3], [152, 10, 36, 9, 0.95], [240, 16, 44, 11, 1.6]]
 var _clouds: Node2D
 var _cloud_t := 0.0
 var _sky_colors := [Palette.SHADOW, Palette.SHADOW]  # (the sky over the picture, [night, day]; the water's below)
@@ -503,7 +503,7 @@ func _fit_screen() -> void:
 	_clouds.queue_redraw()
 
 
-## The clouds drift, each at its own pace (c[4] seconds a pixel), gliding rather than stepping whole pixels.
+## The clouds drift, each at its own pace (c[4] seconds a pixel, livelier since 2026-12-09), gliding smoothly.
 func _drift_clouds(delta: float) -> void:
 	_cloud_t += delta
 	_clouds.queue_redraw()
