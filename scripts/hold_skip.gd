@@ -75,7 +75,12 @@ static func draw_hint(canvas: CanvasItem, font: Font, held: float, fade := 1.0) 
 	var c := Vector2(text_x - 6.0, mid)
 	# The words' capitals centered on the line (VT323's cap height at 10 is 5.5 px).
 	var base := mid + UiTheme.CAP_10 / 2.0
-	var a := fade * (1.0 if held >= 0.0 else 0.85)
+	# Barely there until the pointer is on it (or a hold is on), then full, easing between (owner, 2026-12-08).
+	var box := Rect2(c.x - 7.0, mid - 6.0, right - (c.x - 7.0), 12.0)
+	var want := 1.0 if held >= 0.0 or box.has_point(canvas.get_local_mouse_position()) else 0.22
+	var k: float = move_toward(float(canvas.get_meta("hint_k", 0.22)), want, 0.08)
+	canvas.set_meta("hint_k", k)
+	var a := fade * k
 	canvas.draw_rect(Rect2(c.x - 7.0, mid - 6.0, right - (c.x - 7.0), 12.0), Color(Palette.LABEL_SHADOW, 0.35 * a))
 	canvas.draw_arc(c, 3.0, 0.0, TAU, 14, Color(Palette.DIM, 0.5 * a), 1.0)
 	if held >= 0.0:

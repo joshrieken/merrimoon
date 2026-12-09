@@ -228,7 +228,7 @@ func _ready() -> void:
 		state = State.OPENING
 		_hint.visible = false
 		hud.menu_quiet = true
-		hud._menu_button.modulate.a = 0.25
+		hud._menu_button.modulate.a = 0.15
 		opening = Opening.new(self)
 		opening.finished.connect(_after_opening)
 		add_child(opening)
