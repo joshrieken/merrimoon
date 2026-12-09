@@ -156,15 +156,12 @@ static func _path(kind: String, t: float) -> Vector2:
 			return Vector2(0, -t * 30.0 + sin(t * PI * 4.0) * 1.5)
 		"wave":
 			return Vector2(0, sin(t * TAU) * 9.0)
-		"loop":
-			if t > 0.42 and t < 0.62:
-				var ang := (t - 0.42) / 0.2 * TAU
-				return Vector2(sin(ang) * 26.0, -(1.0 - cos(ang)) * 14.0)
 	return Vector2(0, sin(t * PI * 3.0) * 2.0)
 
 
 func _new_flock() -> Dictionary:
-	var kind: String = "loop" if randf() < 0.12 else ["level", "swoop", "climb", "wave"].pick_random()
+	# (No loop-the-loops: side-on, a flock looping read as a strange swirl; owner, 2026-12-09.)
+	var kind: String = ["level", "swoop", "climb", "wave"].pick_random()
 	# Flattened to fit between the top of the sky and the hills.
 	var lo := 0.0
 	var hi := 0.0
@@ -307,20 +304,35 @@ func _draw_ducks() -> void:
 		var at := Vector2(x, d["y"] + bob)
 		var dk := fmod(age + float(d.get("dab", 0.0)), 7.0)
 		var dip := clampf(minf(dk / 0.3, (1.6 - dk) / 0.3), 0.0, 1.0) if dk < 1.6 and Settings.motion_ok() else 0.0
-		var head_y := -1.0 + 2.0 * dip
+		# Stillglass's own water-bird (owner, 2026-12-09: more detail, and not an Earth duck): a rounded violet body
+		# with a lighter wing, two long glowing tail plumes, a dark head with a glowing eye and a teal crest curling
+		# forward, a pale gold bill, a soft light on its chest, a waterline.
+		var head_y := -2.0 + 4.0 * dip
 		for part: Array in [
-			[-6, 3, 4, 1, Color(Palette.WHITE, 0.55)],
-			[-3, 2, 2, 1, Color(Palette.WHITE, 0.55)],
-			[0, 1, 5, 2, Palette.DUCK_BODY],
-			[0, -dip, 1, 1, Palette.DUCK_TAIL],
-			[4, head_y, 2, 2, Palette.DUCK_HEAD],
-			[6, head_y + 1.0, 1, 1, Palette.DUCK_BEAK]
+			[-7, 4, 4, 1, Color(Palette.WHITE, 0.45)],
+			[-3, 3, 2, 1, Color(Palette.WHITE, 0.45)],
+			[-4, -2 - dip, 1, 1, Color(Palette.GLOW, 0.6)],
+			[-3, -1 - dip, 2, 1, Color(Palette.GLOW, 0.75)],
+			[-1, 0 - dip, 1, 1, Color(Palette.GLOW, 0.85)],
+			[-3, 1, 2, 1, Color(Palette.GLOW, 0.45)],
+			[1, 0, 5, 1, Palette.FRAME_DIM],
+			[0, 1, 7, 2, Palette.FRAME_DIM],
+			[1, 3, 6, 1, Palette.FRAME_DIM],
+			[1, 1, 4, 1, Palette.CLOAK_LIT],
+			[6, 1, 1, 1, Color(Palette.GLOW, 0.7)],
+			[6, head_y + 2.0, 1, 1, Palette.DEEP_NIGHT],
+			[6, head_y, 2, 2, Palette.DEEP_NIGHT],
+			[7, head_y, 1, 1, Palette.GLOW],
+			[6, head_y - 1.0, 1, 1, Palette.GLOW],
+			[7, head_y - 2.0, 2, 1, Palette.GLOW],
+			[8, head_y + 1.0, 2, 1, Palette.GOLD],
+			[-1, 4, 9, 1, Color(Palette.WHITE, 0.3)]
 		]:
 			var px := float(part[0]) if s > 0.0 else -float(part[0]) - float(part[2]) + 1.0
 			_duck_node.draw_rect(Rect2(at + Vector2(px, part[1]), Vector2(part[2], part[3])), part[4])
 		if dk > 0.3 and dk < 1.9 and Settings.motion_ok():
 			var r := (dk - 0.3) / 1.6
-			var hx := 5.0 if s > 0.0 else -5.0
+			var hx := 7.0 if s > 0.0 else -7.0
 			for side: float in [-1.0, 1.0]:
 				_duck_node.draw_rect(
 					Rect2(at + Vector2(hx + side * (1.0 + 4.0 * r) - 0.5, 3), Vector2(2, 1)),

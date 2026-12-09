@@ -216,7 +216,8 @@ func _finish(skipped := false) -> void:
 	# Once the shuttle is up in the air (owner, 2026-12-08), the music; on the arrival, with the title's letters
 	# bouncing out of its trail into place (owner, 2026-12-09: falling in, not fading).
 	var drop: TitleDrop = main.home.drop_title(_shuttle.engine) if landing_only else null
-	get_tree().create_timer(1.4).timeout.connect(
+	# (Earlier along the trail, as it lifts away; owner, 2026-12-09.)
+	get_tree().create_timer(0.75).timeout.connect(
 		func() -> void:
 			Music.release()
 			if drop != null:
