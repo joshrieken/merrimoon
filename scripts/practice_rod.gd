@@ -116,5 +116,7 @@ static func draw(c: CanvasItem, t: float, base: Vector2) -> Vector2:
 		under.append(p + Vector2(0, 1))
 	c.draw_polyline(under, Palette.CLOAK, 1.0)
 	c.draw_polyline(pts, Palette.ROD_LIT, 1.0)
-	c.draw_rect(Rect2(h + Vector2(1, -1), Vector2(2, 2)), Palette.STONE)
+	# Its reel under the grip (while reeling in, Angler.draw_reel draws it there with the hand on its crank).
+	if t < REEL or t >= LAND:
+		c.draw_rect(Rect2(h + Vector2(0, 1), Vector2(2, 2)), Palette.STONE)
 	return tp

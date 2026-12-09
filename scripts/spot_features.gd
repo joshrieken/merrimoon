@@ -278,7 +278,15 @@ static func word_blocks(main: Node) -> Array[Rect2]:
 		if c != null and c.is_visible_in_tree():
 			var r := c.get_global_rect()
 			out.append(Rect2(r.position - Screen.frame.position, r.size).grow(2))
-	var shell: Control = main.get("home").get("_shell_btn")
+	var home: Node = main.get("home")
+	var shell: Control = home.get("_shell_btn")
 	if shell != null and shell.visible:
 		out.append(shell.get_rect().grow(2))
+	# Call Odile's hint beside it (its arrow and words), when it shows.
+	var tip: Node2D = home.get("_call_tip")
+	if tip != null and tip.visible:
+		for c: Node in tip.get_children():
+			if c is Control:
+				var r := (c as Control).get_rect()
+				out.append(Rect2(tip.position + r.position - Vector2(6, 2), r.size + Vector2(8, 4)))
 	return out

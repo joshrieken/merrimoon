@@ -638,8 +638,10 @@ func _head_to(steps: Array) -> void:
 ## The reel at the rod's hand, its crank's knob at angle `a`, and the other arm turning it (owner, 2026-12-09:
 ## the hand reeling in, not a dot spinning on its own): a dark sleeve from `shoulder` to the knob, lit on top,
 ## the hand on the knob.
-static func draw_reel(canvas: CanvasItem, hand: Vector2, a: float, shoulder: Vector2) -> void:
-	var at := hand + Vector2(4, -3)
+static func draw_reel(canvas: CanvasItem, hand: Vector2, a: float, shoulder: Vector2, at := Vector2.INF) -> void:
+	# (Seated, the reel sits a little up the rod from the hand; standing, `at` puts it under the grip.)
+	if at == Vector2.INF:
+		at = hand + Vector2(4, -3)
 	canvas.draw_rect(Rect2(at - Vector2(1, 1), Vector2(3, 3)), Palette.STONE)
 	var knob := at + Vector2(0.5, 0.5) + Vector2(cos(a), sin(a)) * 2.5
 	canvas.draw_line(shoulder, knob, Palette.CLOAK, 2.0)

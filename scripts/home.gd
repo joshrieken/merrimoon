@@ -1183,7 +1183,9 @@ func _draw_fx() -> void:
 		var tip := PracticeRod.draw(_fx, _cast_t, _rod_base())
 		# Reeling in: the other arm out of the cloak, its hand on the crank, a turn a click.
 		if _cast_t >= CAST_REEL and _cast_t < CAST_LAND:
-			Angler.draw_reel(_fx, h, (_cast_t - CAST_REEL) / 0.32 * TAU, _rod_base() + Vector2(73, 97))
+			Angler.draw_reel(
+				_fx, h, (_cast_t - CAST_REEL) / 0.32 * TAU, _rod_base() + Vector2(73, 97), h + Vector2(1, 2)
+			)
 		# Before the cast: the lure on a short line under the tip, trailing it.
 		if _cast_t < CAST_FLY:
 			var hang := PracticeRod.lure_before(_cast_t, _rod_base())
