@@ -170,22 +170,28 @@ static func draw_still(
 		var t: float = sp["t"]
 		var g := t / 0.4 if t < 0.4 else 1.0 - (t - 0.4) / 0.6
 		var big: bool = sp.get("big", false)
-		var arm := roundi(g * (10.0 if big else 3.0))
+		var arm := roundi(g * (16.0 if big else 3.0))
 		if arm <= 0:
 			continue
 		var spot: Vector2 = sp["at"]
 		var at := (Vector2(x, top + 27 - size * 0.8) + Vector2(w, size * 0.9) * spot).round()
 		# The landing's big flash (owner, 2026-12-09: bigger and brighter): a white core, long rays, short diagonals.
 		var col := Color(Palette.WHITE if big else Palette.GOLD, (1.0 if big else 0.9) * g)
-		var core := (2 if big else 1) if arm > 1 else 0
+		var core := (3 if big else 1) if arm > 1 else 0
 		c.draw_rect(
 			Rect2(at - Vector2(core, core), Vector2(1 + 2 * core, 1 + 2 * core)),
 			Color(Palette.WHITE if big else Palette.CREAM, 0.95 * g)
 		)
 		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 			for k in range(1 + core, arm + 1):
-				c.draw_rect(Rect2(at + d * k, Vector2(1, 1)), Color(col, col.a * (1.0 - 0.5 * float(k) / arm)))
+				var fade := 1.0 - 0.5 * float(k) / arm
+				# (The big one's rays rimmed in gold either side, so they stand out on a pale sky.)
+				if big and k < arm - 1:
+					var side := Vector2(d.y, d.x)
+					c.draw_rect(Rect2(at + d * k + side, Vector2(1, 1)), Color(Palette.GOLD, 0.7 * g * fade))
+					c.draw_rect(Rect2(at + d * k - side, Vector2(1, 1)), Color(Palette.GOLD, 0.7 * g * fade))
+				c.draw_rect(Rect2(at + d * k, Vector2(1, 1)), Color(col, col.a * fade))
 		if big:
 			for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-				for k in range(core, arm / 2 + 1):
-					c.draw_rect(Rect2(at + d * k, Vector2(1, 1)), Color(Palette.GOLD, 0.8 * g))
+				for k in range(core, arm * 2 / 3 + 1):
+					c.draw_rect(Rect2(at + d * k, Vector2(1, 1)), Color(Palette.GOLD, 0.85 * g))

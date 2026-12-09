@@ -187,18 +187,19 @@ func _twinkle(delta: float) -> void:
 		sp["t"] += delta
 	_sparkles = _sparkles.filter(func(sp: Dictionary) -> bool: return sp["t"] < 1.0)
 	if _shine >= 0.0:
+		var was := _shine
 		_shine += delta / (1.1 if _blast else 1.8)
+		# The blast leaves small sparkles across the whole word as it passes (owner, 2026-12-09).
+		if _blast:
+			for i in 9:
+				var at := (i + 0.5) / 9.0
+				if was < at and _shine >= at:
+					_sparkles.append({"at": Vector2(at * 0.96, randf_range(0.1, 0.7)), "t": 0.0})
 		if _shine >= 1.0:
 			_shine = -1.0
 			if _blast:
 				_blast = false
 				_sparkles.append({"at": Vector2(0.97, 0.3), "t": 0.0, "big": true})
-				# Smaller flashes round it, a moment apart.
-				for i in 5:
-					var a := TAU * i / 5.0 + randf() * 0.6
-					_sparkles.append(
-						{"at": Vector2(0.97, 0.3) + Vector2(cos(a) * 0.09, sin(a) * 0.5), "t": -0.08 * (i + 1)}
-					)
 				Sfx.play("idleStar")
 	if not _title.visible or _title_k < 1.0 or not Settings.motion_ok():
 		return
