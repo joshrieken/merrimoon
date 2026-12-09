@@ -193,6 +193,8 @@ func _ready() -> void:
 	var tw := create_tween()
 	tw.tween_interval(BEGIN_WAIT)
 	tw.tween_property(holder, "modulate:a", 1.0, BEGIN_FADE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_begin_line.modulate.a = 0.0
+	tw.parallel().tween_property(_begin_line, "modulate:a", 1.0, BEGIN_FADE).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_callback(_begin_ready).set_delay(BEGIN_FADE / 2.0)
 
 
@@ -274,7 +276,7 @@ func _process(delta: float) -> void:
 			_ark_step()
 	# A gentle float, smooth (a control snaps to whole pixels, its holder doesn't: see _gate_button).
 	var float_y := sin(t * 2.4) * 1.0
-	if _begin.visible or _begin_line.modulate.a > 0.0:
+	if _begin.visible:
 		_begin.get_parent().position.y = float_y
 	if _launch.visible:
 		_launch.get_parent().position.y = float_y
@@ -714,7 +716,7 @@ func _build_ui() -> void:
 	_begin_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_begin_line.size = Vector2(320, 14)
 	_begin_line.position = Vector2(0, 100)
-	_begin.get_parent().add_child(_begin_line)
+	_ui.add_child(_begin_line)  # (Still: only the button bobs; owner, 2026-12-09.)
 	_launch = _gate_button(tr("Launch shuttle"), _on_launch)
 	_launch.position = Vector2(ARK_LIGHT.x - _launch.size.x / 2.0, 72)
 	_launch.visible = false
