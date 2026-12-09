@@ -56,6 +56,7 @@ func _ready() -> void:
 			if phase == "done":
 				_shuttle.queue_free()
 				queue_free()
+				main.parked_shuttle = null
 	)
 	# Held to skip, as the opening (owner, 2026-12-08): the pickup on to the arrival, the arrival to its end.
 	_hint.skipped.connect(_skip)
@@ -212,17 +213,12 @@ func _finish(skipped := false) -> void:
 	_hint.queue_free()
 	_light.queue_free()
 	_cues.clear()
-	_shuttle.fly("leave")
-	# Once the shuttle is up in the air (owner, 2026-12-08), the music; on the arrival, with the title's letters
-	# bouncing out of its trail into place (owner, 2026-12-09: falling in, not fading).
-	var drop: TitleDrop = main.home.drop_title(_shuttle.engine) if landing_only else null
-	# (Earlier along the trail, as it lifts away; owner, 2026-12-09.)
-	get_tree().create_timer(0.75).timeout.connect(
-		func() -> void:
-			Music.release()
-			if drop != null:
-				drop.start()
-	)
+	if landing_only and not main.heard_hello():
+		# Odile's first call still to come: the shuttle waits on the pier through it (main sends it off after).
+		_shuttle.shut_and_wait()
+		main.parked_shuttle = _shuttle
+	else:
+		Travel.send_off(main, _shuttle, landing_only)
 	var ark: Sprite2D = main._layer["ark"]
 	ark.offset = Vector2.ZERO
 	ark.modulate.a = 1.0
@@ -244,6 +240,27 @@ func _finish(skipped := false) -> void:
 		_tackle.position = Vector2.ZERO
 	main.hud.visible = true
 	finished.emit()
+
+
+## The shuttle lifts off; once it's up in the air (owner, 2026-12-08) the music, and on an arrival (`title`) the
+## title's letters bouncing out of its trail into place (owner, 2026-12-09), earlier along the trail as it lifts.
+## (`ship` gone: the music alone, as after Odile's first call with no shuttle waiting.)
+static func send_off(main: Node, ship: Shuttle, title: bool) -> void:
+	if not is_instance_valid(ship):
+		Music.begin()
+		return
+	if ship.held:
+		ship.go()
+	else:
+		ship.fly("leave")
+	var drop: TitleDrop = main.home.drop_title(ship.engine) if title else null
+	ship.get_tree().create_timer(0.75).timeout.connect(
+		func() -> void:
+			Music.release()
+			Music.begin()
+			if drop != null:
+				drop.start()
+	)
 
 
 func _skip() -> void:

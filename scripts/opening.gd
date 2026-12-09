@@ -525,7 +525,8 @@ func _on_launch() -> void:
 		at.call(FLIGHT + 0.2),
 		func() -> void:
 			_light_mode = ""
-			_shuttle.queue_free()
+			if not _shuttle.held:
+				_shuttle.queue_free()
 			queue_free()
 	)
 
@@ -585,6 +586,11 @@ func _end_landing(natural: bool) -> void:
 		finished.emit()
 		queue_free.call_deferred()
 		return
+	if not main.heard_hello():
+		# Parked on the pier through Odile's first call; main sends it off once she hangs up (owner, 2026-12-09).
+		_shuttle.shut_and_wait()
+		main.parked_shuttle = _shuttle
+		_shuttle.flown.connect(_shuttle.queue_free)
 	finished.emit()
 
 

@@ -46,6 +46,11 @@ const QUICK_FLY := 8.4
 const APEX := 0.6723
 const QUICK_DOORS := 0.7
 
+## Shut up and waiting on the pier through Odile's first call (owner, 2026-12-09): its leave stopped just before it
+## lifts, bobbing gently; `go()` carries on.
+var held := false
+var _held_t := 0.0
+var _going := false
 var trail := Node2D.new()
 var _ship := Node2D.new()
 var _beam: Sprite2D
@@ -99,6 +104,18 @@ func place_in(main: Node2D) -> void:
 	tree_exiting.connect(trail.queue_free)
 
 
+## Ramp in, doors shut, and it waits there (`held`) until `go()`.
+func shut_and_wait() -> void:
+	held = true
+	_held_t = 0.0
+	fly("leave")
+
+
+## Off it goes from waiting, once its bob comes back level (so the lift-off starts without a jump).
+func go() -> void:
+	_going = true
+
+
 func fly(kind: String, quick := false) -> void:
 	var was := position if visible and not _flight.is_empty() else Vector2.INF
 	_flight = FLIGHTS[kind]
@@ -115,7 +132,7 @@ func fly(kind: String, quick := false) -> void:
 		_pose()
 	# Leaving: the ramp drawn in, the doors shutting, the lift-off (owner, 2026-12-08: heard, skipped or not).
 	if kind == "leave":
-		for c: Array in [[0.0, "ramp"], [0.3, "hatch"], [0.5, "shuttleOut"]]:
+		for c: Array in [[0.0, "ramp"], [0.3, "hatch"]] + ([] if held else [[0.5, "shuttleOut"]]):
 			get_tree().create_timer(c[0]).timeout.connect(Sfx.play.bind(c[1]))
 	# The ark's bay doors (Bay): open as it drops out and shut behind it; open as it comes back and shut once it's
 	# in (owner, 2026-12-08).
@@ -166,7 +183,16 @@ func _process(delta: float) -> void:
 	trail.queue_redraw()
 	if _flight.is_empty():
 		return
-	_t += delta
+	if held:
+		_held_t += delta
+		_t = minf(_t + delta, float(_flight["delay"]) * 0.999)
+		if _going and _t >= float(_flight["delay"]) * 0.99 and absf(sin(_held_t * 1.6)) < 0.08:
+			held = false
+			_going = false
+			_t = float(_flight["delay"])
+			Sfx.play("shuttleOut")
+	else:
+		_t += delta
 	_pose()
 	if _t >= float(_flight["delay"]) + _fly_len:
 		_flight = {}
@@ -193,6 +219,8 @@ func _pose() -> void:
 	var delay := float(_flight["delay"])
 	if _t < delay:
 		hover = -0.7 * sin(PI * _t / delay)
+	if held:
+		hover = -0.7 * sin(_held_t * 1.6)
 	var place: String = _flight["place"]
 	var pitch: String = _flight["pitch"]
 	position = Vector2(Keyframes.value(place, "x", f), Keyframes.value(place, "y", f) + hover)

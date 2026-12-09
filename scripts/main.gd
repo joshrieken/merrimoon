@@ -100,6 +100,7 @@ var angler: Angler
 var _note_up := false
 var camera: Camera2D
 var opening: Opening
+var parked_shuttle: Shuttle  # (waiting on the pier through Odile's first call)
 var home: Home
 var comm: Comm
 var _card: PatchCard
@@ -327,8 +328,7 @@ func _after_call(kind: String) -> void:
 		"hello":
 			Save.data["notes_seen"].append("hello")
 			Save.write()
-			# She hangs up: the title comes in, the music starts.
-			Music.begin()
+			Travel.send_off(self, parked_shuttle, is_instance_valid(parked_shuttle))
 			home.show_tackle()
 			state = State.LOOK
 			home.show_call_button(Save.data.get("practiced", false))
