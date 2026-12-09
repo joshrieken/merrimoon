@@ -58,6 +58,13 @@ func _ready() -> void:
 		_flakes.append(Vector3(randf() * 360.0 - 20.0, randf() * 200.0 - 20.0, randf()))
 
 
+## The fog showing: the weather's, or Mistfall Creek's own mist, always some there (its name; WORLDS.md).
+func _fog_amount() -> float:
+	var main := get_parent()
+	var here := int(main.get("spot")["id"]) if main and main.get("spot") is Dictionary else -1
+	return maxf(Weather.amount("fog"), 0.5 if here == 2 else 0.0)
+
+
 func _place() -> void:
 	var main := get_parent()
 	var layer: Dictionary = main.get("_layer")
@@ -146,7 +153,7 @@ func _process(delta: float) -> void:
 		var night_c := Palette.CLOUD_DECK.lerp(Palette.STORM_DECK, Weather.amount("storm"))
 		var day_c := Palette.CLOUD_DECK_DAY.lerp(Palette.STORM_DECK_DAY, Weather.amount("storm"))
 		dm.set_shader_parameter("tint", night_c.lerp(day_c, DayNight.k))
-	var fog := Weather.amount("fog")
+	var fog := _fog_amount()
 	_fog.visible = fog > 0.0
 	if _fog.visible:
 		_fog.position = r.position
@@ -164,7 +171,7 @@ func _draw() -> void:
 	var day := DayNight.k
 	var wet := Weather.amount("rain") + Weather.amount("storm")
 	var storm := Weather.amount("storm")
-	var fog := Weather.amount("fog")
+	var fog := _fog_amount()
 	var snow := Weather.amount("snow")
 	# The sky dimmed: gray-blue by day, deeper by night; a pale hush for snow.
 	var veil := Palette.RAIN_VEIL.lerp(Palette.RAIN_VEIL_DAY, day)
