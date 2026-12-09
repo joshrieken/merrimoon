@@ -32,9 +32,11 @@ const CX := 200.0
 const PHOTO_K := 3
 const PHOTO := 24 * PHOTO_K + 6
 const CASE := Rect2(92, 8, 216, 154)
-const PANEL_X := 112
-const PANEL_W := 176
-const TEXT_X := 36
+## (Her face at 2x and the panel a little wider to keep the text its room; owner, 2026-12-08: a bigger avatar.)
+const FACE_K := 2
+const PANEL_W := 198
+const PANEL_X := 101
+const TEXT_X := 60
 ## The lines' rows sit a pixel closer than VT323's own spacing, as the prototype's panel.
 const LINE_GAP := -1
 
@@ -318,7 +320,7 @@ func _settle(wait: float) -> void:
 	var tw := create_tween().set_parallel(true)
 	var to: Vector2 = _panel.position + _face.position
 	tw.tween_property(_big, "position", to, 0.35).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(_big, "scale", Vector2(1.0 / 3.0, 1.0 / 3.0), 0.35).set_ease(Tween.EASE_IN_OUT).set_trans(
+	tw.tween_property(_big, "scale", Vector2.ONE * FACE_K / 3.0, 0.35).set_ease(Tween.EASE_IN_OUT).set_trans(
 		Tween.TRANS_SINE
 	)
 	tw.tween_property(_hi, "modulate:a", 0.0, 0.3)
@@ -714,10 +716,10 @@ func _build() -> void:
 	var frame := Panel.new()
 	frame.theme_type_variation = "CommFrame"
 	frame.position = Vector2(5, 5)
-	frame.size = Vector2(26, 26)
+	frame.size = Vector2(24 * FACE_K + 2, 24 * FACE_K + 2)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(frame)
-	_face = OdileFace.new(1)
+	_face = OdileFace.new(FACE_K)
 	_face.position = Vector2(6, 6)
 	_panel.add_child(_face)
 	_emote = Label.new()
@@ -726,7 +728,8 @@ func _build() -> void:
 	_emote.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_emote.size = Vector2(26, 22)
 	_emote.pivot_offset = Vector2(13, 11)
-	_emote.position = Vector2(5, 34)
+	# On the face's lower right corner, like a sticker, so the panel needn't grow for it.
+	_emote.position = Vector2(24 * FACE_K - 16, 24 * FACE_K - 12)
 	_emote.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Floats in a Node2D holder (a control's own position snaps to whole pixels).
 	var holder := Node2D.new()
