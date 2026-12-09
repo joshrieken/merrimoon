@@ -9,6 +9,10 @@ signal call_odile
 signal closed
 
 const GLOW := Palette.GLOW
+## The aerial (its light lit or dim) and the signal bars: sprites in art/src/device.aseprite.
+const AERIAL_ON := preload("res://art/device/aerial_on.png")
+const AERIAL_OFF := preload("res://art/device/aerial_off.png")
+const SIGNAL := preload("res://art/device/signal.png")
 const INK := Palette.INK
 
 var _pages := {}
@@ -51,9 +55,8 @@ func _init() -> void:
 	var aerial := Node2D.new()
 	aerial.draw.connect(
 		func() -> void:
-			aerial.draw_rect(Rect2(10, -9, 3, 9), Palette.WINDOW_DEEP)
 			var on := int(Time.get_ticks_msec() / 1200.0) % 2 == 0
-			aerial.draw_rect(Rect2(10, -12, 3, 3), GLOW if on else Color(GLOW, 0.35))
+			aerial.draw_texture(AERIAL_ON if on else AERIAL_OFF, Vector2(10, -12))
 	)
 	add_child(aerial)
 	_aerial = aerial
@@ -95,9 +98,7 @@ func _init() -> void:
 			bar.draw_rect(Rect2(Vector2(-3, -3), Vector2(bar.size.x + 6, 14)), GLOW)
 			var font := bar.get_theme_default_font()
 			bar.draw_string(font, Vector2(1, 8), "Moonpager", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.WINDOW_DEEP)
-			for k in 3:
-				var hgt := 3 + k * 2
-				bar.draw_rect(Rect2(bar.size.x - 12 + k * 4, 9 - hgt, 3, hgt), Palette.WINDOW_DEEP)
+			bar.draw_texture(SIGNAL, Vector2(bar.size.x - 12, 0))
 	)
 	inside.add_child(bar)
 	# The pages, each the full width of the glass; the glass kept as tall as the tallest (the keypad), so switching
@@ -269,9 +270,8 @@ static func make_case(size: Vector2) -> Control:
 	aerial.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	aerial.draw.connect(
 		func() -> void:
-			aerial.draw_rect(Rect2(10, -9, 3, 9), Palette.WINDOW_DEEP)
 			var on := int(Time.get_ticks_msec() / 1200.0) % 2 == 0
-			aerial.draw_rect(Rect2(10, -12, 3, 3), GLOW if on else Color(GLOW, 0.35))
+			aerial.draw_texture(AERIAL_ON if on else AERIAL_OFF, Vector2(10, -12))
 	)
 	root.add_child(aerial)
 	var blink := Timer.new()
@@ -294,9 +294,7 @@ static func make_case(size: Vector2) -> Control:
 			bar.draw_rect(Rect2(Vector2(-3, -3), Vector2(bar.size.x + 6, 14)), GLOW)
 			var font := bar.get_theme_default_font()
 			bar.draw_string(font, Vector2(1, 8), "Moonpager", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.WINDOW_DEEP)
-			for k in 3:
-				var hgt := 3 + k * 2
-				bar.draw_rect(Rect2(bar.size.x - 12 + k * 4, 9 - hgt, 3, hgt), Palette.WINDOW_DEEP)
+			bar.draw_texture(SIGNAL, Vector2(bar.size.x - 12, 0))
 	)
 	glass.add_child(bar)
 	var lines := Control.new()
