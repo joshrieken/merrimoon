@@ -20,7 +20,7 @@ const PAN := 16.0
 const PAN_AT := STARS + DRIFT + 0.4
 const FROM := -620.0
 const HOLD := 0.7
-## The first button ("You're okay. Up you get."): the dark alone this long, then the button fading in over BEGIN_FADE.
+## The first button (Get up, under its line): the dark alone this long, then the button fading in over BEGIN_FADE.
 const BEGIN_WAIT := 1.5
 const BEGIN_FADE := 3.0
 const LAUNCH := 3.5
@@ -60,6 +60,7 @@ var _light_t := 0.0
 var _ui: Control
 var _lines: Array = []
 var _begin: Button
+var _begin_line: Label
 var _far_up: Sprite2D
 ## Over the lake sky's top rows while the view comes down: the space's own dark fading into it, so no edge shows.
 var _seam: Node2D
@@ -273,7 +274,7 @@ func _process(delta: float) -> void:
 			_ark_step()
 	# A gentle float, smooth (a control snaps to whole pixels, its holder doesn't: see _gate_button).
 	var float_y := sin(t * 2.4) * 1.0
-	if _begin.visible:
+	if _begin.visible or _begin_line.modulate.a > 0.0:
 		_begin.get_parent().position.y = float_y
 	if _launch.visible:
 		_launch.get_parent().position.y = float_y
@@ -298,6 +299,7 @@ func _on_begin() -> void:
 	phase = "space"
 	t = 0.0
 	_begin.visible = false
+	create_tween().tween_property(_begin_line, "modulate:a", 0.0, 1.2)
 	_hum.play()
 	create_tween().tween_property(_hum, "volume_db", linear_to_db(0.5), 6.0)
 	# The stars come out slowly (owner, 2026-12-08: twice the prototype's), still coming as the ark drifts in.
@@ -688,8 +690,18 @@ func _build_ui() -> void:
 		l.modulate.a = 0.0
 		_ui.add_child(l)
 		_lines.append(l)
-	_begin = _gate_button(tr("You're okay. Up you get."), _on_begin)
+	# Out in the dark: a line, and under it the button (owner, 2026-12-09).
+	_begin = _gate_button(tr("Get up"), _on_begin)
 	_begin.position = Vector2(160 - _begin.size.x / 2.0, 120)
+	_begin_line = Label.new()
+	_begin_line.text = tr("You're okay. Up you get.")
+	_begin_line.theme = main._theme
+	_begin_line.add_theme_font_size_override("font_size", 11)
+	_begin_line.add_theme_color_override("font_color", C_TEXT)
+	_begin_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_begin_line.size = Vector2(320, 14)
+	_begin_line.position = Vector2(0, 100)
+	_begin.get_parent().add_child(_begin_line)
 	_launch = _gate_button(tr("Launch shuttle"), _on_launch)
 	_launch.position = Vector2(ARK_LIGHT.x - _launch.size.x / 2.0, 72)
 	_launch.visible = false
