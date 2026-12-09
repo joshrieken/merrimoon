@@ -255,3 +255,30 @@ func _draw_deep() -> void:
 		draw_circle(Vector2.ZERO, 34.0, Color(Palette.WHITE, a))
 		draw_circle(Vector2(40, 0), 14.0, Color(Palette.WHITE, a * 0.8))
 		draw_set_transform(Vector2.ZERO)
+
+
+## Where a practice word on the water would be hard to see (owner, 2026-12-09: never where the scene hides it),
+## in the lake's coordinates: the moon's or sun's glitter path (its bright core, art/stillglass glitter), the lily
+## pads, the posts standing in the water at the right, this spot's own things on the water (Lantern Shallows' lamps
+## and their light, Old Weir's weir), and the buttons along the bottom (the dock and Choose location, on
+## screen-wide layers shifted by where the picture sits; the Moonpager button on the picture's own).
+static func word_blocks(main: Node) -> Array[Rect2]:
+	var out: Array[Rect2] = [
+		Rect2(232, 101, 34, 20), Rect2(220, 121, 54, 40), Rect2(225, 161, 54, 19), Rect2(294, 86, 22, 32)
+	]
+	for l: Array in main.get("LILIES"):
+		out.append(Rect2(float(l[0]) - float(l[2]) / 2.0 - 2.0, float(l[1]) - 3.0, float(l[2]) + 4.0, 6.0))
+	var spot := int(main.get("spot")["id"])
+	if spot == 8:
+		for l: Array in LAMPS:
+			out.append(Rect2(float(l[0]) - 5.0, float(l[1]) - float(l[2]) - 8.0, 11.0, float(l[2]) + 24.0))
+	elif spot == 9:
+		out.append(Rect2(96, WEIR_Y - 3.0, 230, 12))
+	for c: Control in [main.get("hud").get("_dock"), main.get("_go_fish")]:
+		if c != null and c.is_visible_in_tree():
+			var r := c.get_global_rect()
+			out.append(Rect2(r.position - Screen.frame.position, r.size).grow(2))
+	var shell: Control = main.get("home").get("_shell_btn")
+	if shell != null and shell.visible:
+		out.append(shell.get_rect().grow(2))
+	return out

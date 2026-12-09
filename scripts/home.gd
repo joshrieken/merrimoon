@@ -804,14 +804,17 @@ func _offer_word() -> void:
 		var half := wide / 2.0 + 2.0
 		var lo := 100.0 + half
 		var hi := minf(190.0 if tries < 10 else 300.0, _reach()) - half
-		# (Anywhere down the water from just under the far shore, so there's room between the shimmers' rows.)
-		var at := Vector2(lo + randf() * maxf(0.0, hi - lo), 122 + randf() * 46).round()
-		var box := Rect2(at.x - half, at.y - 15, half * 2.0, 23 if _practiced < 2 else 17)
+		# (Anywhere down the water from just under the far shore, so there's room between the shimmers' rows; clear
+		# of the dock and the buttons along the bottom, SpotFeatures.word_blocks.)
+		var tall := 23.0 if _practiced < 2 else 17.0
+		var at := Vector2(lo + randf() * maxf(0.0, hi - lo), 122 + randf() * (178.0 - tall - 107.0)).round()
+		var box := Rect2(at.x - half, at.y - 15, half * 2.0, tall)
 		var gap := INF
+		var blocks := SpotFeatures.word_blocks(main)
 		for m: Node2D in main._patches_root.get_children():
-			if not m.visible:
-				continue
-			var mark := Rect2(m.position + Vector2(-18, -21), Vector2(36, 28))
+			if m.visible:
+				blocks.append(Rect2(m.position + Vector2(-18, -21), Vector2(36, 28)))
+		for mark: Rect2 in blocks:
 			var dx := maxf(mark.position.x - box.end.x, box.position.x - mark.end.x)
 			var dy := maxf(mark.position.y - box.end.y, box.position.y - mark.end.y)
 			gap = minf(gap, maxf(dx, dy))
