@@ -3,9 +3,12 @@
 -- the Aseprite file is the truth after that.
 --   aseprite -b --script-param dir=OUT_DIR [--script-param size=48 --script-param out=art/src/odile48.aseprite]
 --     --script tools/art/emotes_to_aseprite.lua
+-- (A canvas that isn't square: --script-param w=18 --script-param h=10; the critters, tools/art/critters.py.)
 local dir = app.params["dir"]
 local size = tonumber(app.params["size"] or "18")
-local spr = Sprite(size, size, ColorMode.RGB)
+local w = tonumber(app.params["w"] or size)
+local h = tonumber(app.params["h"] or size)
+local spr = Sprite(w, h, ColorMode.RGB)
 local first = spr.layers[1]
 local names = {}
 for _, f in ipairs(app.fs.listFiles(dir)) do

@@ -19,30 +19,42 @@ const LANTERN := Vector2(91, 99)
 ## A fly's glow: the four pixels round it.
 const AROUND: Array[Vector2] = [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]
 
-## A bird's three frames, seen from the side as it flies across (owner, 2026-12-09: the old front-on Vs looked odd
-## flying sideways), facing right: the body with its head and beak forward and tail behind, and the wing raised,
-## swept down, or held out level.
-## (The tail runs on from the body in a line, a small flick down at its end: a corner-to-corner tail pixel read as
-## a speck apart from the bird; owner, 2026-12-09.)
-const BODY: Array[Vector2i] = [
-	Vector2i(-1, 3),
-	Vector2i(-1, 2),
-	Vector2i(0, 2),
-	Vector2i(1, 2),
-	Vector2i(2, 2),
-	Vector2i(3, 2),
-	Vector2i(4, 2),
-	Vector2i(5, 1),
-	Vector2i(5, 2),
-	Vector2i(6, 2)
+## The birds and the water-bird are sprites in art/src/critters.aseprite (owner, 2026-12-09: drawings the owner can
+## repaint), each facing right on an 18x10 canvas: a bird's own (0, 0) at pixel (8, 1), its wing up, down or held
+## level (side-on: the old front-on Vs looked odd flying sideways), the ribbon-tail's streamers on their own (they
+## bob); the water-bird's at (8, 5), its dabble from level (0) to head right down (4).
+const BIRD_FRAMES := {
+	"swift":
+	[
+		preload("res://art/critters/swift_up.png"),
+		preload("res://art/critters/swift_down.png"),
+		preload("res://art/critters/swift_flat.png")
+	],
+	"ribbon":
+	[
+		preload("res://art/critters/ribbon_up.png"),
+		preload("res://art/critters/ribbon_down.png"),
+		preload("res://art/critters/ribbon_flat.png")
+	],
+	"finch":
+	[
+		preload("res://art/critters/finch_up.png"),
+		preload("res://art/critters/finch_down.png"),
+		preload("res://art/critters/finch_flat.png")
+	],
+}
+const RIBBON_TAIL := preload("res://art/critters/ribbon_tail.png")
+const WATERBIRD: Array[Texture2D] = [
+	preload("res://art/critters/waterbird_0.png"),
+	preload("res://art/critters/waterbird_1.png"),
+	preload("res://art/critters/waterbird_2.png"),
+	preload("res://art/critters/waterbird_3.png"),
+	preload("res://art/critters/waterbird_4.png")
 ]
-const UP: Array[Vector2i] = BODY + [Vector2i(3, 1), Vector2i(2, 0), Vector2i(3, 0)]
-const DOWN: Array[Vector2i] = BODY + [Vector2i(3, 3), Vector2i(2, 4), Vector2i(3, 4)]
-const FLAT: Array[Vector2i] = BODY + [Vector2i(2, 1), Vector2i(3, 1)]
-## The ribbon-tail's streamers (Stillglass's own pale bird): trailing level from its tail, curving down at the tip.
-const TAIL: Array[Vector2i] = [
-	Vector2i(-2, 3), Vector2i(-3, 3), Vector2i(-4, 3), Vector2i(-5, 3), Vector2i(-6, 4), Vector2i(-7, 4)
-]
+## The wing frames' places in BIRD_FRAMES.
+const UP := 0
+const DOWN := 1
+const FLAT := 2
 ## A flock's whole flight stays above the hills.
 const HILLS := 72.0
 const SPREAD := 11.0
@@ -268,29 +280,21 @@ func _draw_flock(fl: Dictionary) -> void:
 	var x := (from + t * span + step.x) if ltr else (from + span - 40.0 - t * span - step.x)
 	var lead := Vector2(x, fl["y0"] + step.y)
 	var species: String = fl["species"]
-	var col: Color = {"swift": Palette.BIRD, "ribbon": Palette.BIRD_RIBBON, "finch": Palette.FINCH}[species]
+	var frames: Array = BIRD_FRAMES[species]
 	for b: Dictionary in fl["birds"]:
 		var slots: Array = b["slots"]
 		var half: float = b["half"]
 		var slot := int(fmod(fl["age"] + b["phase"], slots.size() * half) / half) % slots.size()
-		var frame: Array = slots[slot]
 		var wob: Vector2 = _along(b["wander"], fmod(fl["age"], b["wms"]) / b["wms"])
 		var off: Vector2 = b["at"] + wob
 		var at := lead + Vector2(off.x if ltr else -off.x, off.y)
-		var dots: Array = frame.duplicate()
+		# Facing right as drawn; flying left, mirrored about the bird's middle.
+		draw_set_transform(Vector2(at.x if ltr else at.x + 5.0, at.y), 0.0, Vector2(1.0 if ltr else -1.0, 1.0))
 		if species == "ribbon":
 			var bob := roundf(lerpf(1.0, -1.5, (1.0 - cos(fmod(fl["age"], b["tail_ms"]) / b["tail_ms"] * TAU)) / 2.0))
-			for p: Vector2i in TAIL:
-				_dot(at, p + Vector2i(0, int(bob)), ltr, Color(Palette.BIRD_TAIL, 0.85))
-		for p: Vector2i in dots:
-			_dot(at, p, ltr, col)
-		if species == "finch":
-			_dot(at, Vector2i(2, 2), ltr, Palette.FINCH_HEART)
-
-
-## One of a bird's pixels, mirrored when it flies left.
-func _dot(at: Vector2, p: Vector2i, ltr: bool, col: Color) -> void:
-	draw_rect(Rect2(at + Vector2(p.x if ltr else 4 - p.x, p.y), Vector2.ONE), col)
+			draw_texture(RIBBON_TAIL, Vector2(-8, -1 + bob))
+		draw_texture(frames[int(slots[slot])], Vector2(-8, -1))
+	draw_set_transform(Vector2.ZERO)
 
 
 ## The duck, on its own node behind the reeds' layer (owner, 2026-12-09: it swam in front of the posts standing in
@@ -308,32 +312,11 @@ func _draw_ducks() -> void:
 		var at := Vector2(x, d["y"] + bob)
 		var dk := fmod(age + float(d.get("dab", 0.0)), 7.0)
 		var dip := clampf(minf(dk / 0.3, (1.6 - dk) / 0.3), 0.0, 1.0) if dk < 1.6 and Settings.motion_ok() else 0.0
-		# Stillglass's own water-bird (owner, 2026-12-09: more detail, and not an Earth duck): a rounded violet body
-		# with a lighter wing, two long glowing tail plumes, a dark head with a glowing eye and a teal crest curling
-		# forward, a pale gold bill, a soft light on its chest, a waterline.
-		var head_y := -2.0 + 4.0 * dip
-		for part: Array in [
-			[-7, 4, 4, 1, Color(Palette.WHITE, 0.45)],
-			[-3, 3, 2, 1, Color(Palette.WHITE, 0.45)],
-			[-4, -2 - dip, 1, 1, Color(Palette.GLOW, 0.6)],
-			[-3, -1 - dip, 2, 1, Color(Palette.GLOW, 0.75)],
-			[-1, 0 - dip, 1, 1, Color(Palette.GLOW, 0.85)],
-			[-3, 1, 2, 1, Color(Palette.GLOW, 0.45)],
-			[1, 0, 5, 1, Palette.FRAME_DIM],
-			[0, 1, 7, 2, Palette.FRAME_DIM],
-			[1, 3, 6, 1, Palette.FRAME_DIM],
-			[1, 1, 4, 1, Palette.CLOAK_LIT],
-			[6, 1, 1, 1, Color(Palette.GLOW, 0.7)],
-			[6, head_y + 2.0, 1, 1, Palette.DEEP_NIGHT],
-			[6, head_y, 2, 2, Palette.DEEP_NIGHT],
-			[7, head_y, 1, 1, Palette.GLOW],
-			[6, head_y - 1.0, 1, 1, Palette.GLOW],
-			[7, head_y - 2.0, 2, 1, Palette.GLOW],
-			[8, head_y + 1.0, 2, 1, Palette.GOLD],
-			[-1, 4, 9, 1, Color(Palette.WHITE, 0.3)]
-		]:
-			var px := float(part[0]) if s > 0.0 else -float(part[0]) - float(part[2]) + 1.0
-			_duck_node.draw_rect(Rect2(at + Vector2(px, part[1]), Vector2(part[2], part[3])), part[4])
+		# Stillglass's own water-bird (owner, 2026-12-09: not an Earth duck; art/src/critters.aseprite), its dabble
+		# frame by how far down its head is, mirrored swimming left.
+		_duck_node.draw_set_transform(Vector2(at.x if s > 0.0 else at.x + 1.0, at.y), 0.0, Vector2(s, 1.0))
+		_duck_node.draw_texture(WATERBIRD[roundi(dip * 4.0)], Vector2(-8, -5))
+		_duck_node.draw_set_transform(Vector2.ZERO)
 		if dk > 0.3 and dk < 1.9 and Settings.motion_ok():
 			var r := (dk - 0.3) / 1.6
 			var hx := 7.0 if s > 0.0 else -7.0
