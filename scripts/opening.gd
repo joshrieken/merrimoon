@@ -20,7 +20,7 @@ const PAN := 16.0
 const PAN_AT := STARS + DRIFT + 0.4
 const FROM := -620.0
 const HOLD := 0.7
-## Start fresh: the dark alone this long, then the button fading in over BEGIN_FADE.
+## The first button ("You're okay. Up you get."): the dark alone this long, then the button fading in over BEGIN_FADE.
 const BEGIN_WAIT := 1.5
 const BEGIN_FADE := 3.0
 const LAUNCH := 3.5
@@ -184,7 +184,7 @@ func _ready() -> void:
 		_seam_colors[look] = base.get_pixel(base.get_width() / 2, base.get_height() - 1)
 	Screen.follow(self, _fit_space)
 	main._sky.modulate.a = 0.0
-	# Start fresh: a moment of the dark first, then it fades in slowly (owner, 2026-12-08). It takes no press or
+	# The first button: a moment of the dark first, then it fades in slowly (owner, 2026-12-08). It takes no press or
 	# focus until it's half there.
 	var holder := _begin.get_parent() as Node2D
 	holder.modulate.a = 0.0
@@ -195,7 +195,7 @@ func _ready() -> void:
 	tw.parallel().tween_callback(_begin_ready).set_delay(BEGIN_FADE / 2.0)
 
 
-## Start fresh takes presses and focus.
+## The first button takes presses and focus.
 func _begin_ready() -> void:
 	_begin.mouse_filter = Control.MOUSE_FILTER_STOP
 	_begin.grab_focus()
@@ -680,7 +680,7 @@ func _build_ui() -> void:
 		l.modulate.a = 0.0
 		_ui.add_child(l)
 		_lines.append(l)
-	_begin = _gate_button(tr("Start fresh"), _on_begin)
+	_begin = _gate_button(tr("You're okay. Up you get."), _on_begin)
 	_begin.position = Vector2(160 - _begin.size.x / 2.0, 120)
 	_launch = _gate_button(tr("Launch shuttle"), _on_launch)
 	_launch.position = Vector2(ARK_LIGHT.x - _launch.size.x / 2.0, 72)
