@@ -1,15 +1,15 @@
 class_name TitleDrop
 extends RefCounted
 ## The title falling into place out of the shuttle's trail (owner, 2026-12-09): after the arrival's lift-off, as the
-## shuttle climbs back to the ark, each letter of the name comes out of its trail in turn (EVERY seconds apart) and
+## shuttle climbs back to the ark, each letter of the name comes out of its trail in turn (SPACING apart along it) and
 ## falls in an arc into its place; the music starts with the first. Home draws it in place of the title's fade
 ## until every letter has landed (`done`), then the subtitle fades in as usual. The letters are the title picture's
 ## columns between its gaps.
 
 const TITLE: Texture2D = preload("res://art/title/title.png")
-## Out of the trail while the shuttle is still on its way to the ark, then each slowly into place, growing (owner,
-## 2026-12-09).
-const EVERY := 0.2
+## Out of the trail evenly along the shuttle's climb (owner, 2026-12-09: equidistant as it goes up, not bunched at
+## its end): a letter each SPACING units it travels from the start, then each slowly into place, growing.
+const SPACING := 10.0
 const FALL := 4.5
 ## The soft blip each letter makes as it first lands, a step up a pentatonic scale each, quiet (owner, 2026-12-09:
 ## a subtle noise that matches the rest).
@@ -20,6 +20,9 @@ var emitter: Callable
 var _start := INF
 ## Where the trail was last seen, for letters coming out after the shuttle has gone into the ark.
 var _last_from := Vector2(160, -20)
+## How far the shuttle has gone since the letters started, and how many are out.
+var _travelled := 0.0
+var _out := 0
 var _letters: Array = []
 var _t := 0.0
 var done := false
@@ -61,15 +64,19 @@ func started() -> bool:
 func step(delta: float) -> void:
 	_t += delta
 	var now: Vector2 = emitter.call() if emitter.is_valid() else Vector2.INF
+	if started() and now != Vector2.INF and _out > 0:
+		_travelled += now.distance_to(_last_from)
 	if now != Vector2.INF:
 		_last_from = now
 	if not started():
 		return
-	for i in _letters.size():
-		var l: Dictionary = _letters[i]
-		if l["at"] == INF and _t >= _start + i * EVERY:
-			l["from"] = _last_from
-			l["at"] = _t
+	# The next letter once the shuttle has gone SPACING further (the first at once); any left when it's gone, out
+	# from its last place.
+	while _out < _letters.size() and (_out == 0 or _travelled >= _out * SPACING or now == Vector2.INF):
+		var l: Dictionary = _letters[_out]
+		l["from"] = _last_from
+		l["at"] = _t
+		_out += 1
 	for i in _letters.size():
 		var l: Dictionary = _letters[i]
 		if l["at"] != INF and not l.get("landed", false) and _t - float(l["at"]) >= FALL * 0.55:
