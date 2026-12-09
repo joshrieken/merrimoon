@@ -137,8 +137,18 @@ people, orders) is the cost only the owner can pay (PROVENANCE.md). Keep the cou
 - **The galley**: cook spare fish into meals; one eaten gives a boost for the day (less tiredness, a steadier line,
   rarer bites); some recipes found or traded.
 
+- **A town slot is one trip to town**: walk the street and do what you like there (fill orders, sell, chat);
+  shopping and selling never cost extra, but a visit with someone or an errand job ends the trip.
+- **Late nights**: two late slots (late night, the small hours); after them the angler dozes off on the pier and
+  wakes on the ark, a little tired the next day.
+
+## Next (owner, 2026-12-08)
+
+Finish Stillglass first: make its first 1 to 2 hours really good and playtest them before building days, the ark
+or the town.
+
 ## Still to decide
 
-- Whether a town slot covers one errand or a visit to town doing several.
-- Tiredness in numbers, the late slots' limit (if any).
+- Tiredness in numbers (after playtests).
 - Photos in detail (PORT.md "the Moonpager" has the outline).
+- People: who the 3 to 4 on Stillglass are, their stories and orders.
