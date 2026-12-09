@@ -29,8 +29,11 @@ const SPEEDS := {
 const CX := 200.0
 ## The caller card filling the Moonpager's screen (owner, 2026-12-08: "almost fill it"): her photo at this many
 ## times (whole pixels), the frame round it, its words at 16.
-const PHOTO_K := 3
-const PHOTO := 24 * PHOTO_K + 6
+const PHOTO_K := 4
+const PHOTO := 78
+## Where her photo sits in its frame: her 48 px face doubled is wider than the frame, so centered, her head in
+## view and her shoulders cropped, as a close-up.
+const PHOTO_AT := Vector2(-9, -2)
 const CASE := Rect2(92, 8, 216, 154)
 ## (Her face at 2x and the panel a little wider to keep the text its room; owner, 2026-12-08: a bigger avatar.)
 const FACE_K := 2
@@ -254,7 +257,7 @@ func _pose_photo(photo: OdileFace, pose: String) -> void:
 			photo.scale = Vector2(0.8, 0.8)
 	# (The poses were set for a photo at 1x; the card's is PHOTO_K times: its offsets from the corner grow alike,
 	# and a zoom is rounded so her pixels stay a whole number of screen pixels, all one size.)
-	photo.position = Vector2(3, 3) + (photo.position - Vector2(3, 3)) * PHOTO_K
+	photo.position = PHOTO_AT + (photo.position - Vector2(3, 3)) * PHOTO_K
 	var px := maxf(1.0, roundf(photo.scale.x * PHOTO_K))
 	photo.scale = Vector2.ONE * px / PHOTO_K
 
@@ -301,7 +304,7 @@ func _greet() -> void:
 	_big.visible = true
 	_big.mood = "laugh"
 	_big.laugh = "open"
-	_big.position = Vector2(CX - 36, 28)
+	_big.position = Vector2(CX - 48, 22)
 	_big.scale = Vector2.ONE
 	_hi.visible = true
 	_hi_t = 0.0
@@ -323,7 +326,7 @@ func _settle(wait: float) -> void:
 	var tw := create_tween().set_parallel(true)
 	var to: Vector2 = _panel.position + _face.position
 	tw.tween_property(_big, "position", to, 0.35).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(_big, "scale", Vector2.ONE * FACE_K / 3.0, 0.35).set_ease(Tween.EASE_IN_OUT).set_trans(
+	tw.tween_property(_big, "scale", Vector2.ONE * FACE_K / 4.0, 0.35).set_ease(Tween.EASE_IN_OUT).set_trans(
 		Tween.TRANS_SINE
 	)
 	tw.tween_property(_hi, "modulate:a", 0.0, 0.3)
@@ -788,7 +791,7 @@ func _build() -> void:
 	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_caller.add_child(clip)
 	_photo = OdileFace.new(PHOTO_K)
-	_photo.position = Vector2(3, 3)
+	_photo.position = PHOTO_AT
 	clip.add_child(_photo)
 	_prop = TextureRect.new()
 	_prop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -817,7 +820,7 @@ func _build() -> void:
 	_answer.size = _answer.get_combined_minimum_size() + Vector2(8, 4)
 	_answer.position = Vector2(CX - _answer.size.x / 2.0, 31 + PHOTO + 23)
 	# Her hello, big, and the word under it, letters waving in turn.
-	_big = OdileFace.new(3)
+	_big = OdileFace.new(4)
 	_big.visible = false
 	_ui.add_child(_big)
 	_hi = Control.new()
@@ -834,7 +837,7 @@ func _draw_hi() -> void:
 	var word := _hi_word
 	var w := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 14
 	var x := CX - w / 2.0
-	var y := 28.0 + 72 + 16
+	var y := 22.0 + 96 + 14
 	_hi.draw_string(font, Vector2(x, y), _hi_hand, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
 	x += 14
 	for i in word.length():

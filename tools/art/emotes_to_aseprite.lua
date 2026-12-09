@@ -1,8 +1,11 @@
--- Makes art/src/emotes.aseprite from the first-pass PNGs (tools/art/emotes.py): an 18x18 sprite, a layer per
--- emote named as its PNG. Run once; the Aseprite file is the truth after that.
---   aseprite -b --script-param dir=OUT_DIR --script tools/art/emotes_to_aseprite.lua
+-- Makes an Aseprite source from first-pass PNGs, a layer per PNG named as it: the emotes (tools/art/emotes.py,
+-- 18x18, art/src/emotes.aseprite) or Odile's 48 px face (tools/art/odile48.py, art/src/odile48.aseprite). Run once;
+-- the Aseprite file is the truth after that.
+--   aseprite -b --script-param dir=OUT_DIR [--script-param size=48 --script-param out=art/src/odile48.aseprite]
+--     --script tools/art/emotes_to_aseprite.lua
 local dir = app.params["dir"]
-local spr = Sprite(18, 18, ColorMode.RGB)
+local size = tonumber(app.params["size"] or "18")
+local spr = Sprite(size, size, ColorMode.RGB)
 local first = spr.layers[1]
 local names = {}
 for _, f in ipairs(app.fs.listFiles(dir)) do
@@ -15,4 +18,4 @@ for i, f in ipairs(names) do
   local img = Image{ fromFile = app.fs.joinPath(dir, f) }
   spr:newCel(layer, 1, img, Point(0, 0))
 end
-spr:saveAs("art/src/emotes.aseprite")
+spr:saveAs(app.params["out"] or "art/src/emotes.aseprite")

@@ -48,9 +48,12 @@ func _init(pixel_scale := 1) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
+## At twice the size or more (an even scale), her 48 px face (art/odile48, owner 2026-12-09: twice the detail at
+## the same pixel size, as the genre's portraits); smaller, the 24 px one.
 func _tx(name: String) -> Texture2D:
 	if not _tex.has(name):
-		_tex[name] = load("res://art/odile/%s.png" % name)
+		var big := "res://art/odile48/%s.png" % name
+		_tex[name] = load(big) if px % 2 == 0 and ResourceLoader.exists(big) else load("res://art/odile/%s.png" % name)
 	return _tex[name]
 
 
