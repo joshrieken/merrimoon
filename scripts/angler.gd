@@ -228,7 +228,9 @@ func _draw_eyes() -> void:
 	# its place and its turn about the neck. Not rounded: it glides with the head (owner, 2026-12-08: the eyes
 	# slipped onto the hood when rounded apart from it).
 	var at := func(p: Vector2, sz := Vector2.ONE) -> Vector2:
-		var q := (p + _eye_off).clamp(FACE.position, FACE.end - sz)
+		# (On the head's own pixel grid, then carried with it: between two of its pixels, an eye at the face's edge
+		# could show a pixel onto the hood; owner, 2026-12-09.)
+		var q := (p + _eye_off).round().clamp(FACE.position, FACE.end - sz)
 		return head.position + (q - NECK).rotated(head.rotation)
 	var standing := not seated
 	var off := STAND_OFFSET if standing else Vector2.ZERO
