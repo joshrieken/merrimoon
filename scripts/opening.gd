@@ -509,6 +509,14 @@ func _on_launch() -> void:
 	_cue(at.call(5.75), func() -> void: Sfx.play("bucketDown"))
 	_cue(at.call(6.15), func() -> void: Sfx.play("hatch"))
 	_cue(at.call(7.05), func() -> void: Sfx.play("shuttleOut"))
+	# Odile's first call still to come: the shuttle shuts up while it's still on the pier (its own flight lifts off at
+	# 7.2 s) and waits there through the call (owner, 2026-12-09: it flew off and warped back when held later).
+	_cue(
+		at.call(6.9),
+		func() -> void:
+			if not main.heard_hello():
+				_shuttle.shut_and_wait()
+	)
 	_cue(at.call(LANDING), func() -> void: _end_landing(true))
 	_cue(
 		at.call(LANDING + 0.4),
@@ -571,9 +579,15 @@ func _end_landing(natural: bool) -> void:
 	if not natural:
 		# Skipped: the angler and the bucket are in their places, and the shuttle draws its ramp in,
 		# shuts its doors and flies back up (owner, 2026-12-08), gone once it's away.
-		_shuttle.fly("leave")
 		var ship := _shuttle
 		_shuttle.flown.connect(ship.queue_free)
+		if main.heard_hello():
+			_shuttle.fly("leave")
+		else:
+			# (Waiting through Odile's first call, as when the landing plays out.)
+			if not _shuttle.held:
+				_shuttle.shut_and_wait()
+			main.parked_shuttle = _shuttle
 		_light_mode = ""
 		main._layer["ark"].offset = Vector2.ZERO
 		_cues.clear()
@@ -588,9 +602,8 @@ func _end_landing(natural: bool) -> void:
 		finished.emit()
 		queue_free.call_deferred()
 		return
-	if not main.heard_hello():
+	if _shuttle.held:
 		# Parked on the pier through Odile's first call; main sends it off once she hangs up (owner, 2026-12-09).
-		_shuttle.shut_and_wait()
 		main.parked_shuttle = _shuttle
 		_shuttle.flown.connect(_shuttle.queue_free)
 	finished.emit()
