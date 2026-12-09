@@ -101,8 +101,31 @@ people, orders) is the cost only the owner can pay (PROVENANCE.md). Keep the cou
   in its own tank, empty tanks dark, with simple care (feeding). Visitors, decorating, breeding and settling come
   after.
 
+## Decided 2026-12-08 (days, nights, the Moonpager)
+
+- **A day is five slots** (morning, midday, afternoon, evening, night), the light moving by slot; the number is one
+  value in the data, to tune after playtests. In the manner of the time-blocks genre (owner: "like in Recettear"),
+  big activities each cost a slot and every slot is a choice:
+  - a **fishing outing** (new species, the catch to sell, the passages' story);
+  - **opening the ark to visitors** (steady money, more for rare fish and nicer rooms);
+  - a **town errand** (orders, the market, a visit with someone).
+  Small things are free: feeding tanks, arranging the hull, Odile, the Moonpager, cooking a meal, short walks.
+  This is also how the hands rest: a player tired of typing spends a slot on the ark or in town and the day still
+  moves.
+- **Resting**: resting on the ark ends the day (it saves, sums up the day: catch, money, tomorrow's forecast); a
+  natural place to stop a session (a day is about 25 to 30 minutes).
+- **An erratic schedule is allowed**: you can push on past the five slots into the late night. Tiredness builds
+  (the reel feels heavier, a little more line pull per slip; the angler yawns); rest clears it; it never blocks
+  play. Staying up has its rewards: night-only fish (some only on certain worlds or moons), strange events (a
+  meteor shower, the lake glowing, the big pale thing in the Glass Deep surfacing; photographable), night people
+  (a ferryman, a stargazer, with their own orders and stories) and story moments (Odile awake late; clues about the
+  last run).
+- **The Moonpager in this design**: Messages carry townspeople's orders and news (and Odile's); Map travels between
+  spots, worlds and up to the ark; Forecast shows tomorrow's weather, the world's season and which baits suit it;
+  a new **Calendar** app shows the day count, each world's season, requests due and events.
+
 ## Still to decide
 
-- How a day ends and what fills it: a set number of outings, a clock, or energy; whether night fishing stays.
-- How the Moonpager apps (PORT.md) fit these: Messages from townspeople, Map for travel, Forecast for bait and
-  seasons.
+- Tiredness in numbers, the late slots' limit (if any), what resting costs or gives.
+- The town's first version (Stillglass's town: who's there, what a town errand looks like).
+- Bait, the galley and photos in detail.
