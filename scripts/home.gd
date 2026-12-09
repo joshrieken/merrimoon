@@ -895,9 +895,7 @@ func type_char(ch: String) -> bool:
 	# Typed out: the cast is on its way and the word drops in a moment; letters till then go nowhere.
 	if _word_at >= _word.length():
 		return true
-	# Once typing has started, the word waits while you keep at it: it only fades after a few seconds with no key
-	# (owner, 2026-12-09).
-	_word_left = maxf(_word_left, 4.0)
+	_word_left = maxf(_word_left, 4.0)  # (Typing keeps it up; it fades a few seconds after the last key.)
 	if ch.to_lower() != _word[_word_at]:
 		Sfx.play("pokeWood")
 		_word_miss = _t
@@ -1244,7 +1242,6 @@ func _dance_landed(junk: bool) -> void:
 	Sfx.play("catchLand")
 	main._plop = 0.0
 	_bit("burst", main.BUCKET_MOUTH, 0.6)
-	# The angler pleased with it: a little jump of joy.
 	main.angler.thrill()
 
 
