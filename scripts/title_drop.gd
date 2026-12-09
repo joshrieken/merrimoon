@@ -9,7 +9,7 @@ extends RefCounted
 const TITLE: Texture2D = preload("res://art/title/title.png")
 ## Out of the trail evenly along the shuttle's climb (owner, 2026-12-09: equidistant as it goes up, not bunched at
 ## its end): a letter each SPACING units it travels from the start, then each slowly into place, growing.
-const SPACING := 10.0
+const SPACING := 7.0
 const FALL := 4.5
 ## The soft blip each letter makes as it first lands, a step up a pentatonic scale each, quiet (owner, 2026-12-09:
 ## a subtle noise that matches the rest).
