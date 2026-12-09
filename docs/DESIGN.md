@@ -124,8 +124,21 @@ people, orders) is the cost only the owner can pay (PROVENANCE.md). Keep the cou
   spots, worlds and up to the ark; Forecast shows tomorrow's weather, the world's season and which baits suit it;
   a new **Calendar** app shows the day count, each world's season, requests due and events.
 
+## Decided 2026-12-08 (the town, bait, the galley)
+
+- **Stillglass's town**: a small lakeside town, a short street up from the pier: the chandler's (the Shop), a
+  market stall that buys fish, a few houses, a notice board for orders; walked left and right, a screen or two wide.
+- **A town errand** (a slot) can be: filling orders (the notice board, Messages; good pay, small stories), market
+  day (selling the catch, prices moving with the season and with how much of a fish has been sold), visiting
+  someone (a short scene, a gift, the friendship growing), or an errand job (a small non-fishing task: mend a net,
+  deliver a parcel, help at the ferry, as a little scene).
+- **Bait**: picked before casting, one per outing; a few kinds, each drawing certain fish (worms for the common
+  ones, glowbait at night, sweet dough for koi...); bought, cooked in the galley or dug up.
+- **The galley**: cook spare fish into meals; one eaten gives a boost for the day (less tiredness, a steadier line,
+  rarer bites); some recipes found or traded.
+
 ## Still to decide
 
-- Tiredness in numbers, the late slots' limit (if any), what resting costs or gives.
-- The town's first version (Stillglass's town: who's there, what a town errand looks like).
-- Bait, the galley and photos in detail.
+- Whether a town slot covers one errand or a visit to town doing several.
+- Tiredness in numbers, the late slots' limit (if any).
+- Photos in detail (PORT.md "the Moonpager" has the outline).
