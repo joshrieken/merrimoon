@@ -634,12 +634,16 @@ func _head_to(steps: Array) -> void:
 
 ## The reel just up the rod from the hand, and the other hand on its crank (owner, 2026-12-08: the reeling hand
 ## moves): it turns a quarter with each letter typed (`turns`), so reeling in shows. Drawn on `canvas`.
-static func draw_reel(canvas: CanvasItem, hand: Vector2, turns: int) -> void:
+## The reel at the rod's hand, its crank's knob at angle `a`, and the other arm turning it (owner, 2026-12-09:
+## the hand reeling in, not a dot spinning on its own): a dark sleeve from `shoulder` to the knob, lit on top,
+## the hand on the knob.
+static func draw_reel(canvas: CanvasItem, hand: Vector2, a: float, shoulder: Vector2) -> void:
 	var at := hand + Vector2(4, -3)
 	canvas.draw_rect(Rect2(at - Vector2(1, 1), Vector2(3, 3)), Palette.STONE)
-	var a := turns * PI / 2.0 + PI / 4.0
 	var knob := at + Vector2(0.5, 0.5) + Vector2(cos(a), sin(a)) * 2.5
-	canvas.draw_rect(Rect2(knob - Vector2(1, 1), Vector2(2, 2)), Palette.DIM)
+	canvas.draw_line(shoulder, knob, Palette.CLOAK, 2.0)
+	canvas.draw_line(shoulder + Vector2(0, -1), knob + Vector2(0, -1), Palette.CLOAK_LIT, 1.0)
+	canvas.draw_rect(Rect2(knob - Vector2(1, 1), Vector2(2, 2)), C_HAND)
 
 
 ## Where the rod starts and ends, in scene coordinates (seated only).

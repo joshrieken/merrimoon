@@ -932,11 +932,14 @@ func _cast_step(delta: float) -> void:
 			if c.has("lb"):
 				txt += " " + Fmt.lb(float(c["lb"]))
 			_label = {"text": txt, "at": _tip() + Vector2(0, -22), "t": _t, "junk": c["kind"] == "junk"}
-			# Off the hook it dances, three hops and a spin, then dives into the bucket (CatchFx; owner, 2026-12-08).
-			_bit("dance", _tip() + Vector2(0, 2), 1.1)
-			_bits[-1]["junk"] = c["kind"] == "junk"
-			_bit("burst", _tip() + Vector2(0, -6), 0.6)
-			get_tree().create_timer(1.1).timeout.connect(_dance_landed)
+			# A fish dances off the hook, three hops and a spin, and dives into the bucket (CatchFx; owner,
+			# 2026-12-08); junk goes into the angler's pocket instead (owner, 2026-12-09).
+			var junk: bool = c["kind"] == "junk"
+			_bit("dance", _tip() + Vector2(0, 2), 0.7 if junk else 1.1)
+			_bits[-1]["junk"] = junk
+			if not junk:
+				_bit("burst", _tip() + Vector2(0, -6), 0.6)
+			get_tree().create_timer(0.7 if junk else 1.1).timeout.connect(_dance_landed.bind(junk))
 	if _cast_t >= CAST_END:
 		_cast_t = -1.0
 		angler.toss_driven = false
@@ -1030,7 +1033,7 @@ func _draw_fx() -> void:
 					pts.append(p + Vector2(cos(j * TAU / 24.0) * 4.0 * g, sin(j * TAU / 24.0) * g))
 				_fx.draw_polyline(pts, Color(Palette.STAR_TRAIL, 0.9 * (1.0 - k)), 1.0)
 			"dance":
-				CatchFx.draw_dance(_fx, k, p, main.BUCKET_MOUTH, _t, b["junk"])
+				CatchFx.draw_dance(_fx, k, p, _pocket() if b["junk"] else main.BUCKET_MOUTH, _t, b["junk"])
 			"burst":
 				CatchFx.sparkles(_fx, p, k, C_GOLD)
 			"note":
@@ -1145,11 +1148,9 @@ func _draw_fx() -> void:
 	if _cast_t >= 0.0 and _cast_t < CAST_END:
 		var h := PracticeRod.hand(_cast_t, _rod_base())
 		var tip := PracticeRod.draw(_fx, _cast_t, _rod_base())
-		# Reeling in: the far hand on the reel's crank, a turn a click.
+		# Reeling in: the other arm out of the cloak, its hand on the crank, a turn a click.
 		if _cast_t >= CAST_REEL and _cast_t < CAST_LAND:
-			var a := (_cast_t - CAST_REEL) / 0.32 * TAU
-			var reel := h + Vector2(2, -1)
-			_fx.draw_rect(Rect2(reel + Vector2(cos(a), sin(a)) * 2.0 - Vector2(1, 1), Vector2(2, 2)), Palette.DIM)
+			Angler.draw_reel(_fx, h, (_cast_t - CAST_REEL) / 0.32 * TAU, _rod_base() + Vector2(73, 97))
 		# Before the cast: the lure on a short line under the tip, trailing it.
 		if _cast_t < CAST_FLY:
 			var hang := PracticeRod.lure_before(_cast_t, _rod_base())
@@ -1191,10 +1192,18 @@ func _draw_fx() -> void:
 			_fx.draw_rect(Rect2(lure, Vector2(1, 1)), Palette.PINK)
 
 
-func _dance_landed() -> void:
+func _dance_landed(junk: bool) -> void:
+	if junk:
+		Sfx.play("cloth")
+		return
 	Sfx.play("catchLand")
 	main._plop = 0.0
 	_bit("burst", main.BUCKET_MOUTH, 0.6)
+
+
+## The angler's pocket, where junk goes: at the cloak's side.
+func _pocket() -> Vector2:
+	return _rod_base() + Vector2(70, 99)
 
 
 ## What's on the end of the line coming in (owner, 2026-12-08): a fish wriggling, tail flicking, or a lump of junk

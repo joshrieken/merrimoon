@@ -82,6 +82,14 @@ static func pop(t: float, secs := 0.32) -> float:
 
 ## The practice catch dancing (dance_pose), drawn on `c`.
 static func draw_dance(c: CanvasItem, k: float, from: Vector2, to: Vector2, t: float, junk: bool) -> void:
+	# Junk doesn't dance: it swings straight off the hook into the pocket, shrinking from sight as it goes in.
+	if junk:
+		var e := k * k * (3.0 - 2.0 * k)
+		var top := Vector2((from.x + to.x) / 2.0, minf(from.y, to.y) - 6.0)
+		var at := from.lerp(top, e).lerp(top.lerp(to, e), e)
+		if k < 0.9:
+			draw_small_fish(c, at - Vector2(0, 1), 0.0, true)
+		return
 	var dp := dance_pose(k, from, to)
 	c.draw_set_transform(dp[0], deg_to_rad(dp[2]), Vector2(dp[1] * dp[3].x, dp[3].y))
 	draw_small_fish(c, Vector2(0, -3), 1.0 if int(t / 0.1) % 2 == 0 else -1.0, junk)
