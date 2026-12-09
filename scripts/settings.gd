@@ -326,6 +326,13 @@ func _apply_volume(bus: String) -> void:
 	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(k, 0.0001)))
 
 
+## Time of day and weather back to Auto (Start over, when asked), saved.
+func clock_to_auto() -> void:
+	time_of_day = "auto"
+	weather = "auto"
+	_write()
+
+
 func _write() -> void:
 	var cfg := ConfigFile.new()
 	for bus: String in BUSES:

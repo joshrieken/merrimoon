@@ -386,6 +386,10 @@ func _fit_pages() -> void:
 
 
 ## Start over? (layouts.ex start-over-dialog): what goes and what stays, Keep playing (focused) or Start over.
+## Whether Start over also puts the time of day and weather back to Auto (asked when either is held).
+var _clock_auto := false
+
+
 func _ask_start_over() -> void:
 	_panel.visible = false
 	_confirm = PanelContainer.new()
@@ -405,6 +409,33 @@ func _ask_start_over() -> void:
 	text.custom_minimum_size = Vector2(200, 0)
 	text.add_theme_font_size_override("font_size", 10)
 	v.add_child(text)
+	# Time of day or weather held on one setting (owner, 2026-12-08): back to Auto with the fresh start, ticked; a
+	# press keeps the setting.
+	_clock_auto = Settings.time_of_day != "auto" or Settings.weather != "auto"
+	if _clock_auto:
+		var held: Array[String] = []
+		if Settings.time_of_day != "auto":
+			held.append(_time_name(Settings.time_of_day))
+		if Settings.weather != "auto":
+			held.append(String(Settings.weather).capitalize())
+		var what := (
+			tr("Time of day")
+			if Settings.weather == "auto"
+			else (tr("Weather") if Settings.time_of_day == "auto" else tr("Time of day and weather"))
+		)
+		var tick := Button.new()
+		tick.theme_type_variation = "MenuItem"
+		tick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var paint := func() -> void:
+			tick.text = "%s %s back to Auto (now %s)" % ["[x]" if _clock_auto else "[ ]", what, " and ".join(held)]
+		paint.call()
+		tick.pressed.connect(
+			func() -> void:
+				_clock_auto = not _clock_auto
+				Sfx.play("click")
+				paint.call()
+		)
+		v.add_child(tick)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 6)
@@ -450,6 +481,8 @@ func _start_over() -> void:
 	tw.tween_callback(
 		func() -> void:
 			Sfx.cut()
+			if _clock_auto:
+				Settings.clock_to_auto()
 			Save.start_over()
 			get_tree().paused = false
 			# (Ink holds the dark over the reload: the curtain here goes with the old scene.)
