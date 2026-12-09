@@ -1373,7 +1373,9 @@ func _build_ui() -> void:
 	_shell_btn.position = Vector2(4, 176.0 - _shell_btn.size.y)  # (on main's bottom row, BOTTOM_ROW)
 	var tip := UiBits.label(tr("Call Odile when you're ready"), 10, Palette.INK)
 	tip.theme = main._theme
-	tip.position = Vector2(8, -6)
+	# The capitals' middle on the arrow's (its rows -3 to 3: y 0.5), from the font's own ascent (owner, 2026-12-09).
+	var asc: float = main._theme.default_font.get_ascent(10)
+	tip.position = Vector2(8, roundf(0.5 - asc + UiTheme.CAP_10 / 2.0))
 	_call_tip.add_child(tip)
 	_call_tip.draw.connect(
 		func() -> void:
