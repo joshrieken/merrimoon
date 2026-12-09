@@ -39,8 +39,13 @@ var _next_duck := randf_range(15.0, 40.0)
 var _t := 0.0
 var _tick := 0.0
 
+## The duck's own canvas, placed behind the lake's reeds layer (the posts in the water) once the lake is built.
+var _duck_node := Node2D.new()
+
 
 func _ready() -> void:
+	_duck_node.draw.connect(_draw_ducks)
+	_place_duck.call_deferred()
 	for i in 2:
 		var pts: Array = []
 		var r := randf_range(4.0, 7.0)
@@ -54,8 +59,15 @@ func _ready() -> void:
 		_moths.append({"pts": pts, "ms": randf_range(1.8, 2.8)})
 
 
+func _place_duck() -> void:
+	var main := get_parent()
+	main.add_child(_duck_node)
+	main.move_child(_duck_node, (main.get("_layer")["reeds"] as Node).get_index())
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	_duck_node.queue_redraw()
 	_tick += delta
 	if _tick >= 1.0:
 		_tick -= 1.0
@@ -75,11 +87,15 @@ func _process(delta: float) -> void:
 		if _next_duck <= 0.0:
 			_next_duck = randf_range(40.0, 90.0)
 			var ltr := randf() < 0.5
+			# Across the whole screen, however wide, at the same pace as across the picture's 344.
+			var view := Screen.rect()
 			_ducks.append(
 				{
 					"dab": randf() * 7.0,
 					"age": 0.0,
-					"ms": randf_range(55.0, 80.0),
+					"ms": randf_range(55.0, 80.0) * (view.size.x + 24.0) / 344.0,
+					"from": view.position.x - 12.0,
+					"to": view.end.x + 12.0,
 					"ltr": ltr,
 					"y": float(randi_range(103, 109))
 				}
@@ -218,37 +234,6 @@ func _draw() -> void:
 		draw_rect(Rect2(p, Vector2.ONE), Color(c[0], a))
 	for fl: Dictionary in _flocks:
 		_draw_flock(fl)
-	for d: Dictionary in _ducks:
-		var k: float = d["age"] / d["ms"]
-		# Gliding, not stepping a whole art pixel at a time (CLAUDE.md "The look").
-		var x := lerpf(-12.0, 332.0, k) if d["ltr"] else lerpf(332.0, -12.0, k)
-		var s := 1.0 if d["ltr"] else -1.0
-		# Riding the swell (a gentle bob), and now and then a dabble: head down into the water, tail up, a ring
-		# spreading where the head went in.
-		var age: float = d["age"]
-		var bob := 0.5 * sin(age * 2.3) if Settings.motion_ok() else 0.0
-		var at := Vector2(x, d["y"] + bob)
-		var dk := fmod(age + float(d.get("dab", 0.0)), 7.0)
-		var dip := clampf(minf(dk / 0.3, (1.6 - dk) / 0.3), 0.0, 1.0) if dk < 1.6 and Settings.motion_ok() else 0.0
-		var head_y := -1.0 + 2.0 * dip
-		for part: Array in [
-			[-6, 3, 4, 1, Color(Palette.WHITE, 0.55)],
-			[-3, 2, 2, 1, Color(Palette.WHITE, 0.55)],
-			[0, 1, 5, 2, Palette.DUCK_BODY],
-			[0, -dip, 1, 1, Palette.DUCK_TAIL],
-			[4, head_y, 2, 2, Palette.DUCK_HEAD],
-			[6, head_y + 1.0, 1, 1, Palette.DUCK_BEAK]
-		]:
-			var px := float(part[0]) if s > 0.0 else -float(part[0]) - float(part[2]) + 1.0
-			draw_rect(Rect2(at + Vector2(px, part[1]), Vector2(part[2], part[3])), part[4])
-		if dk > 0.3 and dk < 1.9 and Settings.motion_ok():
-			var r := (dk - 0.3) / 1.6
-			var hx := 5.0 if s > 0.0 else -5.0
-			for side: float in [-1.0, 1.0]:
-				draw_rect(
-					Rect2(at + Vector2(hx + side * (1.0 + 4.0 * r) - 0.5, 3), Vector2(2, 1)),
-					Color(Palette.WHITE, 0.5 * (1.0 - r))
-				)
 	if DayNight.k >= 0.5:
 		return
 	for m: Dictionary in _moths:
@@ -292,3 +277,39 @@ func _draw_flock(fl: Dictionary) -> void:
 ## One of a bird's pixels, mirrored when it flies left.
 func _dot(at: Vector2, p: Vector2i, ltr: bool, col: Color) -> void:
 	draw_rect(Rect2(at + Vector2(p.x if ltr else 4 - p.x, p.y), Vector2.ONE), col)
+
+
+## The duck, on its own node behind the reeds' layer (owner, 2026-12-09: it swam in front of the posts standing in
+## the water, though it's further out).
+func _draw_ducks() -> void:
+	for d: Dictionary in _ducks:
+		var k: float = d["age"] / d["ms"]
+		# Gliding, not stepping a whole art pixel at a time (CLAUDE.md "The look").
+		var x := lerpf(d["from"], d["to"], k) if d["ltr"] else lerpf(d["to"], d["from"], k)
+		var s := 1.0 if d["ltr"] else -1.0
+		# Riding the swell (a gentle bob), and now and then a dabble: head down into the water, tail up, a ring
+		# spreading where the head went in.
+		var age: float = d["age"]
+		var bob := 0.5 * sin(age * 2.3) if Settings.motion_ok() else 0.0
+		var at := Vector2(x, d["y"] + bob)
+		var dk := fmod(age + float(d.get("dab", 0.0)), 7.0)
+		var dip := clampf(minf(dk / 0.3, (1.6 - dk) / 0.3), 0.0, 1.0) if dk < 1.6 and Settings.motion_ok() else 0.0
+		var head_y := -1.0 + 2.0 * dip
+		for part: Array in [
+			[-6, 3, 4, 1, Color(Palette.WHITE, 0.55)],
+			[-3, 2, 2, 1, Color(Palette.WHITE, 0.55)],
+			[0, 1, 5, 2, Palette.DUCK_BODY],
+			[0, -dip, 1, 1, Palette.DUCK_TAIL],
+			[4, head_y, 2, 2, Palette.DUCK_HEAD],
+			[6, head_y + 1.0, 1, 1, Palette.DUCK_BEAK]
+		]:
+			var px := float(part[0]) if s > 0.0 else -float(part[0]) - float(part[2]) + 1.0
+			_duck_node.draw_rect(Rect2(at + Vector2(px, part[1]), Vector2(part[2], part[3])), part[4])
+		if dk > 0.3 and dk < 1.9 and Settings.motion_ok():
+			var r := (dk - 0.3) / 1.6
+			var hx := 5.0 if s > 0.0 else -5.0
+			for side: float in [-1.0, 1.0]:
+				_duck_node.draw_rect(
+					Rect2(at + Vector2(hx + side * (1.0 + 4.0 * r) - 0.5, 3), Vector2(2, 1)),
+					Color(Palette.WHITE, 0.5 * (1.0 - r))
+				)
