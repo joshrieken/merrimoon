@@ -220,6 +220,13 @@ func _pose() -> void:
 ## Specks at the engine's core along the way it went, about half a speck apart, sized to the flame (10 scene units
 ## at full size, at least 2.5): filled in between frames when it's flying fast (owner, 2026-12-09: the trail had
 ## gaps on the zoom back), the ones further back a touch older.
+## Where its engine is now (lake coordinates), or Vector2.INF once it's gone (TitleDrop's letters come out there).
+func engine() -> Vector2:
+	if not visible or _flight.is_empty():
+		return Vector2.INF
+	return transform * (_ship.transform * (FLAME - MID))
+
+
 func _speck() -> void:
 	var c: Vector2 = transform * (_ship.transform * (FLAME - MID))
 	var size := maxf(2.5, 10.0 * absf(scale.x))

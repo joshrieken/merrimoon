@@ -123,10 +123,23 @@ func show_tackle(bring := false) -> void:
 		_tackle_anim = 0.0
 
 
+## The title falling out of the shuttle's trail instead of fading in (TitleDrop), from `from` (its engine).
+var drop: TitleDrop
+var _sub_t0 := -1.0
+var _blast := false
+
+
+func drop_title(from: Callable) -> TitleDrop:
+	drop = TitleDrop.new(from, TitleDrop.TITLE)
+	_grand = false
+	return drop
+
+
 func show_title(on: bool) -> void:
 	if on and not _title_shown:
 		_title_t = 0.0
 		_title_out = 1.0
+		_sub_t0 = -1.0
 	_title_shown = on
 
 
@@ -137,7 +150,20 @@ func _fade_title(delta: float) -> void:
 		_title_out = maxf(0.0, _title_out - delta / 0.4)
 	var t := _title_t
 	var ta: float
-	if _grand:
+	if drop != null:
+		# The letters falling in: no fade, the subtitle after the last has landed.
+		drop.step(delta)
+		ta = 1.0
+		_rise = 0.0
+		_sub_a = 0.0
+		if drop.done:
+			drop = null
+			_title_t = 2.5
+			_sub_t0 = 2.5
+			# Landed: a blast of light across it, left to right, and a big sparkle at the end (owner, 2026-12-09).
+			_shine = 0.0
+			_blast = true
+	elif _grand:
 		ta = smoothstep(0.0, 3.85, t)
 		_rise = 14.0 * pow(1.0 - clampf(t / 7.0, 0.0, 1.0), 3.0)
 		_sub_a = 1.0 - pow(1.0 - clampf((t - 4.5) / 5.5, 0.0, 1.0), 2.0)
@@ -147,7 +173,7 @@ func _fade_title(delta: float) -> void:
 		# (Slowly and gradually, owner 2026-12-08: the title over about 2.5 s, eased, the subtitle a second after.)
 		ta = smoothstep(0.0, 2.5, t)
 		_rise = 6.0 * pow(1.0 - ta, 2.0)
-		_sub_a = smoothstep(1.0, 3.5, t)
+		_sub_a = smoothstep(1.0, 3.5, t) if _sub_t0 < 0.0 else smoothstep(_sub_t0, _sub_t0 + 2.5, t)
 	if not Settings.motion_ok():
 		_rise = 0.0
 	_title_k = minf(ta, _sub_a) * _title_out
@@ -161,9 +187,13 @@ func _twinkle(delta: float) -> void:
 		sp["t"] += delta
 	_sparkles = _sparkles.filter(func(sp: Dictionary) -> bool: return sp["t"] < 1.0)
 	if _shine >= 0.0:
-		_shine += delta / 1.8
+		_shine += delta / (1.1 if _blast else 1.8)
 		if _shine >= 1.0:
 			_shine = -1.0
+			if _blast:
+				_blast = false
+				_sparkles.append({"at": Vector2(0.97, 0.3), "t": 0.0, "big": true})
+				Sfx.play("idleStar")
 	if not _title.visible or _title_k < 1.0 or not Settings.motion_ok():
 		return
 	_sparkle_in -= delta
@@ -1247,7 +1277,7 @@ func _build_ui() -> void:
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.visible = false
 	# The name in pixel lettering (art/src/title.aseprite, white: each pass below tints it).
-	var title_tex: Texture2D = load("res://art/title/title.png")
+	var title_tex: Texture2D = TitleDrop.TITLE
 	var sub_font: Font = load("res://fonts/jersey-10-latin-400-normal.woff2")
 	_title.draw.connect(
 		func() -> void:
@@ -1261,45 +1291,10 @@ func _build_ui() -> void:
 			# Lettering with depth, as the prototype's: a faint ghost below, then a 3-pixel purple extrusion. By day
 			# (style.css light), deep violet letters over a pale extrusion.
 			var day := DayNight.k >= 0.5
-			if not day:
-				_title.draw_texture(title_tex, Vector2(x, top + 4), Color(Palette.TITLE_GLOW, 0.12))
-			for dy: int in [3, 2, 1]:
-				var ex := Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW
-				if day:
-					ex = Color(Palette.WHITE, 0.75 if dy < 3 else 0.4)
-				_title.draw_texture(title_tex, Vector2(x, top + dy), ex)
-			_title.draw_texture(title_tex, Vector2(x, top), Palette.DAY_TITLE if day else Palette.INK)
-			# The band of moonlight: the letters lit gold as it passes, left to right (style.css title-shimmer), in
-			# three steps out from its middle, two pixels at a time.
-			if _shine >= 0.0:
-				var band := x - 20.0 + (w + 40.0) * ease(_shine, -2.0)
-				var fade := 1.0 if _shine < 0.9 else (1.0 - _shine) / 0.1
-				for cx in range(0, int(w), 2):
-					var k := ceilf(clampf(1.0 - absf(x + cx + 1.0 - band) / 16.0, 0.0, 1.0) * 3.0) / 3.0
-					if k > 0.0:
-						_title.draw_texture_rect_region(
-							title_tex,
-							Rect2(x + cx, top, 2, title_tex.get_height()),
-							Rect2(cx, 0, 2, title_tex.get_height()),
-							Color(Palette.GOLD.lerp(Palette.CREAM, k), 0.85 * k * fade)
-						)
-			# The sparkles: a little four-point star growing, turning and gone in a second (style.css title-twinkle).
-			for sp: Dictionary in _sparkles:
-				var t: float = sp["t"]
-				var g := t / 0.4 if t < 0.4 else 1.0 - (t - 0.4) / 0.6
-				var arm := roundi(g * 3.0)
-				if arm <= 0:
-					continue
-				var spot: Vector2 = sp["at"]
-				var at := (Vector2(x, top + 27 - size * 0.8) + Vector2(w, size * 0.9) * spot).round()
-				var col := Color(Palette.GOLD, 0.9 * g)
-				var core := 1 if arm > 1 else 0
-				_title.draw_rect(
-					Rect2(at - Vector2(core, core), Vector2(1 + 2 * core, 1 + 2 * core)), Color(Palette.CREAM, 0.95 * g)
-				)
-				for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-					for k in range(1 + core, arm + 1):
-						_title.draw_rect(Rect2(at + d * k, Vector2(1, 1)), col)
+			if drop != null:
+				drop.draw(_title, title_tex, x, top, day)
+			else:
+				TitleDrop.draw_still(_title, title_tex, x, top, day, _shine, _sparkles, _blast)
 			var sub: String = GameData.home["tagline"]
 			var sw := sub_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 			for i in 4:

@@ -22,9 +22,10 @@ func _ready() -> void:
 
 
 ## Plays a sound now, or after `delay` seconds.
-func play(name: String, delay := 0.0) -> void:
+## `pitch` > 0 sets its pitch (1 as recorded), `db` its loudness (0 as recorded).
+func play(name: String, delay := 0.0, pitch := 0.0, db := 0.0) -> void:
 	if delay > 0.0:
-		get_tree().create_timer(delay).timeout.connect(play.bind(name))
+		get_tree().create_timer(delay).timeout.connect(play.bind(name, 0.0, pitch, db))
 		return
 	var stream := _stream(name)
 	if stream == null:
@@ -32,7 +33,8 @@ func play(name: String, delay := 0.0) -> void:
 	var p := _players[_next]
 	_next = (_next + 1) % VOICES
 	p.stream = stream
-	p.pitch_scale = randf_range(0.95, 1.05) if name in VARY else 1.0
+	p.pitch_scale = pitch if pitch > 0.0 else (randf_range(0.95, 1.05) if name in VARY else 1.0)
+	p.volume_db = db
 	p.play()
 	# The music dips a little under every sound but the small ones (hooks.js Sfx.play).
 	if name != "blip" and not name.begins_with("idle") and not name.begins_with("dev"):

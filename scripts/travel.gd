@@ -213,8 +213,15 @@ func _finish(skipped := false) -> void:
 	_light.queue_free()
 	_cues.clear()
 	_shuttle.fly("leave")
-	# The music once the shuttle is up in the air (owner, 2026-12-08), held till then (landing_only's start).
-	get_tree().create_timer(1.4).timeout.connect(Music.release)
+	# Once the shuttle is up in the air (owner, 2026-12-08), the music; on the arrival, with the title's letters
+	# bouncing out of its trail into place (owner, 2026-12-09: falling in, not fading).
+	var drop: TitleDrop = main.home.drop_title(_shuttle.engine) if landing_only else null
+	get_tree().create_timer(1.4).timeout.connect(
+		func() -> void:
+			Music.release()
+			if drop != null:
+				drop.start()
+	)
 	var ark: Sprite2D = main._layer["ark"]
 	ark.offset = Vector2.ZERO
 	ark.modulate.a = 1.0

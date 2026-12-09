@@ -1,0 +1,177 @@
+class_name TitleDrop
+extends RefCounted
+## The title falling into place out of the shuttle's trail (owner, 2026-12-09): after the arrival's lift-off, as the
+## shuttle climbs back to the ark, each letter of the name comes out of its trail in turn (EVERY seconds apart) and
+## falls in an arc into its place; the music starts with the first. Home draws it in place of the title's fade
+## until every letter has landed (`done`), then the subtitle fades in as usual. The letters are the title picture's
+## columns between its gaps.
+
+const TITLE: Texture2D = preload("res://art/title/title.png")
+## Out of the trail while the shuttle is still on its way to the ark, then each slowly into place, growing (owner,
+## 2026-12-09).
+const EVERY := 0.2
+const FALL := 4.5
+## The soft blip each letter makes as it first lands, a step up a pentatonic scale each, quiet (owner, 2026-12-09:
+## a subtle noise that matches the rest).
+const NOTES := [1.0, 1.122, 1.26, 1.498, 1.682, 2.0, 2.245, 2.52, 2.997]
+
+## Where a letter comes out: the shuttle's engine now (lake coordinates), or Vector2.INF once it's gone.
+var emitter: Callable
+var _start := INF
+## Where the trail was last seen, for letters coming out after the shuttle has gone into the ark.
+var _last_from := Vector2(160, -20)
+var _letters: Array = []
+var _t := 0.0
+var done := false
+
+
+func _init(from: Callable, title: Texture2D) -> void:
+	emitter = from
+	var img := title.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var x := 0
+	var w := img.get_width()
+	while x < w:
+		while x < w and _empty(img, x):
+			x += 1
+		var x0 := x
+		while x < w and not _empty(img, x):
+			x += 1
+		if x > x0:
+			_letters.append({"x": x0, "w": x - x0, "from": Vector2.INF, "at": INF})
+
+
+static func _empty(img: Image, x: int) -> bool:
+	for y in img.get_height():
+		if img.get_pixel(x, y).a > 0.05:
+			return false
+	return true
+
+
+## Starts the letters coming out now.
+func start() -> void:
+	_start = _t
+
+
+func started() -> bool:
+	return _start < INF
+
+
+func step(delta: float) -> void:
+	_t += delta
+	var now: Vector2 = emitter.call() if emitter.is_valid() else Vector2.INF
+	if now != Vector2.INF:
+		_last_from = now
+	if not started():
+		return
+	for i in _letters.size():
+		var l: Dictionary = _letters[i]
+		if l["at"] == INF and _t >= _start + i * EVERY:
+			l["from"] = _last_from
+			l["at"] = _t
+	for i in _letters.size():
+		var l: Dictionary = _letters[i]
+		if l["at"] != INF and not l.get("landed", false) and _t - float(l["at"]) >= FALL * 0.55:
+			l["landed"] = true
+			Sfx.play("blip", 0.0, float(NOTES[mini(i, NOTES.size() - 1)]), -8.0)
+	done = _letters.all(func(l: Dictionary) -> bool: return l["at"] != INF and _t - float(l["at"]) >= FALL)
+
+
+## Each letter that's out, falling from where it came out (an arc, easing in to its place) into its slot of the
+## title at (x, top), with the title's own depth under it (Home's passes: by night a purple extrusion, by day pale).
+func draw(c: CanvasItem, tex: Texture2D, x: float, top: float, day: bool) -> void:
+	var h := float(tex.get_height())
+	var col := Palette.DAY_TITLE if day else Palette.INK
+	for l: Dictionary in _letters:
+		if l["at"] == INF:
+			continue
+		var k := clampf((_t - float(l["at"])) / FALL, 0.0, 1.0)
+		var slot := Vector2(x + float(l["x"]), top)
+		var from: Vector2 = l["from"] - Vector2(float(l["w"]) / 2.0, h / 2.0)
+		# Bouncing out of the trail (owner, 2026-12-09): popped up and over in an arc to its place by 55% of the way,
+		# then two small hops, each lower, settling there.
+		var at := slot
+		if k < 0.55:
+			var u := k / 0.55
+			var peak := minf(from.y, slot.y) - 16.0
+			at = Vector2(
+				lerpf(from.x, slot.x, u), (1.0 - u) * (1.0 - u) * from.y + 2.0 * (1.0 - u) * u * peak + u * u * slot.y
+			)
+		else:
+			var b := (k - 0.55) / 0.45
+			at.y -= absf(sin(b * TAU)) * 4.0 * (1.0 - b)
+		var src := Rect2(float(l["x"]), 0, float(l["w"]), h)
+		var a := minf(1.0, k * 3.0)
+		# Out of the trail the trail's size (owner, 2026-12-09), growing as it bounces to full size as it settles;
+		# scaled about its middle.
+		var sc := lerpf(0.3, 1.0, smoothstep(0.0, 0.85, k))
+		var size := src.size * sc
+		# Spinning as it comes (a turn and a half, slowing to still as it lands) and glowing gold, the glow a crisp
+		# rim a pixel out that fades as it settles (owner, 2026-12-09).
+		var spin := TAU * 1.5 * pow(1.0 - smoothstep(0.0, 0.8, k), 2.0)
+		c.draw_set_transform(at + src.size / 2.0, spin)
+		var place := -size / 2.0
+		var glow := 1.0 - smoothstep(0.5, 1.0, k)
+		if glow > 0.0:
+			for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+				c.draw_texture_rect_region(tex, Rect2(place + d, size), src, Color(Palette.GOLD, 0.7 * glow * a))
+		for dy: int in [3, 2, 1]:
+			var ex := Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW
+			if day:
+				ex = Color(Palette.WHITE, 0.75 if dy < 3 else 0.4)
+			c.draw_texture_rect_region(tex, Rect2(place + Vector2(0, dy * sc), size), src, Color(ex, ex.a * a))
+		c.draw_texture_rect_region(tex, Rect2(place, size), src, Color(col.lerp(Palette.GOLD, 0.5 * glow), a))
+		c.draw_set_transform(Vector2.ZERO)
+
+
+## The title standing still (Home's, as the prototype's): a faint ghost below by night, the 3-pixel extrusion, the
+## letters; the band of moonlight passing (`shine` 0..1, -1 off; a `blast` when the letters have landed: wider and
+## brighter); the sparkles ({at, t, big}).
+static func draw_still(
+	c: CanvasItem, tex: Texture2D, x: float, top: float, day: bool, shine: float, sparkles: Array, blast := false
+) -> void:
+	var size := 34
+	var w := float(tex.get_width())
+	if not day:
+		c.draw_texture(tex, Vector2(x, top + 4), Color(Palette.TITLE_GLOW, 0.12))
+	for dy: int in [3, 2, 1]:
+		var ex := Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW
+		if day:
+			ex = Color(Palette.WHITE, 0.75 if dy < 3 else 0.4)
+		c.draw_texture(tex, Vector2(x, top + dy), ex)
+	c.draw_texture(tex, Vector2(x, top), Palette.DAY_TITLE if day else Palette.INK)
+	# The band of moonlight: the letters lit gold as it passes, left to right (style.css title-shimmer), in
+	# three steps out from its middle, two pixels at a time.
+	if shine >= 0.0:
+		var band := x - 20.0 + (w + 40.0) * ease(shine, -2.0)
+		var fade := 1.0 if shine < 0.9 else (1.0 - shine) / 0.1
+		for cx in range(0, int(w), 2):
+			var k := ceilf(clampf(1.0 - absf(x + cx + 1.0 - band) / (28.0 if blast else 16.0), 0.0, 1.0) * 3.0) / 3.0
+			if k > 0.0:
+				c.draw_texture_rect_region(
+					tex,
+					Rect2(x + cx, top, 2, tex.get_height()),
+					Rect2(cx, 0, 2, tex.get_height()),
+					Color(
+						(Palette.CREAM if blast else Palette.GOLD).lerp(Palette.WHITE if blast else Palette.CREAM, k),
+						(1.0 if blast else 0.85) * k * fade
+					)
+				)
+	# The sparkles: a little four-point star growing, turning and gone in a second (style.css title-twinkle).
+	for sp: Dictionary in sparkles:
+		var t: float = sp["t"]
+		var g := t / 0.4 if t < 0.4 else 1.0 - (t - 0.4) / 0.6
+		var arm := roundi(g * (6.0 if sp.get("big", false) else 3.0))
+		if arm <= 0:
+			continue
+		var spot: Vector2 = sp["at"]
+		var at := (Vector2(x, top + 27 - size * 0.8) + Vector2(w, size * 0.9) * spot).round()
+		var col := Color(Palette.GOLD, 0.9 * g)
+		var core := 1 if arm > 1 else 0
+		c.draw_rect(
+			Rect2(at - Vector2(core, core), Vector2(1 + 2 * core, 1 + 2 * core)), Color(Palette.CREAM, 0.95 * g)
+		)
+		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			for k in range(1 + core, arm + 1):
+				c.draw_rect(Rect2(at + d * k, Vector2(1, 1)), col)
