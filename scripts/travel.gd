@@ -66,6 +66,8 @@ func _ready() -> void:
 	if landing_only:
 		_ark_in = 3.0
 		_quick = 1.0
+		# (No music until the shuttle has lifted off again: _finish releases it.)
+		Music.hold = true
 		_arrive()
 		return
 	_shuttle.fly("pick")
@@ -100,9 +102,6 @@ func _process(delta: float) -> void:
 			_light.queue_redraw()
 			var l := (t - _land_at) / _quick
 			if l >= 0.0:
-				# The music as the angler steps off onto the pier (as the opening's).
-				if l >= 3.94 and main.heard_hello():
-					Music.begin()
 				var g := minf(l / Opening.LANDING, 1.0)
 				disembark(main, g, l > 3.94 and l < 5.45)
 
@@ -214,6 +213,8 @@ func _finish(skipped := false) -> void:
 	_light.queue_free()
 	_cues.clear()
 	_shuttle.fly("leave")
+	# The music once the shuttle is up in the air (owner, 2026-12-08), held till then (landing_only's start).
+	get_tree().create_timer(1.4).timeout.connect(Music.release)
 	var ark: Sprite2D = main._layer["ark"]
 	ark.offset = Vector2.ZERO
 	ark.modulate.a = 1.0

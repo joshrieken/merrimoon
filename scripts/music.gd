@@ -192,8 +192,21 @@ func _stem(path: String, layer: String) -> String:
 
 
 ## Starts the music (once; later calls do nothing while it plays or rests).
+## Held off for a moment the game asks (the arrival's landing: not until the shuttle is up in the air again);
+## `release()` lets whatever asked meanwhile start.
+var hold := false
+
+
+func release() -> void:
+	hold = false
+	if _wanted:
+		begin()
+
+
 func begin() -> void:
 	_wanted = true
+	if hold:
+		return
 	if not _loaded:
 		_await_loaded()
 		return

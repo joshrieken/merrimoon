@@ -144,9 +144,10 @@ func _fade_title(delta: float) -> void:
 		if t >= 10.0 or (_title_out == 0.0 and t > 0.0):
 			_grand = false
 	else:
-		ta = clampf(t / 0.7, 0.0, 1.0)
+		# (Slowly and gradually, owner 2026-12-08: the title over about 2.5 s, eased, the subtitle a second after.)
+		ta = smoothstep(0.0, 2.5, t)
 		_rise = 6.0 * pow(1.0 - ta, 2.0)
-		_sub_a = clampf((t - 0.1) / 0.7, 0.0, 1.0)
+		_sub_a = smoothstep(1.0, 3.5, t)
 	if not Settings.motion_ok():
 		_rise = 0.0
 	_title_k = minf(ta, _sub_a) * _title_out
