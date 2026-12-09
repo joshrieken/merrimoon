@@ -92,13 +92,18 @@ func finish(save: Dictionary, report: Dictionary) -> Dictionary:
 	var streak := words.any(func(w: Dictionary) -> bool: return w["rush"])
 	var key := str(int(spot["id"]))
 
+	# (Where the XP stood before, for the report's bar; the species new to the register, for its "New!".)
+	score["xp_before"] = [int(save["level"]), int(save["xp"])]
 	var lx := Rules.add_xp(int(save["level"]), int(save["xp"]), int(score["xp"]))
 	save["level"] = lx[0]
 	save["xp"] = lx[1]
+	var new_species := []
 	for name: String in score["haul"]:
 		save["inventory"][name] = int(save["inventory"].get(name, 0)) + 1
 		if not name in save["collection"]:
 			save["collection"].append(name)
+			new_species.append(name)
+	score["new_species"] = new_species
 
 	# Goals: met now or before; the next spot opens with the first star here.
 	var mastered_before := Rules.demo_mastered(save["stars"])

@@ -86,6 +86,26 @@ func show_score(score: Dictionary) -> void:
 		counts.append([n, int(l[1]), "+", ""])
 		ledger.add_child(row)
 	box.add_child(ledger)
+	# The level's bar, filling from where it stood to where it is now (round again on a level up).
+	var xp_row := HBoxContainer.new()
+	xp_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	xp_row.add_theme_constant_override("separation", 4)
+	var before: Array = score.get("xp_before", [int(Save.data["level"]), int(Save.data["xp"])])
+	var lv := UiBits.label(tr("Level %d") % int(before[0]), 10, Palette.DIM)
+	xp_row.add_child(lv)
+	var bar := Control.new()
+	bar.custom_minimum_size = Vector2(120, 5)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.set_meta("k", float(before[1]) / Rules.xp_to_next(int(before[0])))
+	bar.draw.connect(
+		func() -> void:
+			bar.draw_rect(Rect2(Vector2.ZERO, bar.size), Color(Palette.FRAME_DIM, 0.6))
+			bar.draw_rect(Rect2(Vector2(1, 1), Vector2((bar.size.x - 2.0) * float(bar.get_meta("k")), 3)), Palette.GOLD)
+	)
+	xp_row.add_child(bar)
+	box.add_child(xp_row)
+	later.append(xp_row)
+	xp_row.set_meta("fill", _fill_xp.bind(bar, lv, before))
 	# The goals, the pace and what opened on the left; Odile's notes in a column beside them.
 	var notes: Array = score["odile"]
 	var middle := HBoxContainer.new()
@@ -96,11 +116,11 @@ func show_score(score: Dictionary) -> void:
 	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	middle.add_child(left)
 	var lines: Array = []
-	var add_line := func(text: String, col: Color) -> void: lines.append([text, col])
+	var add_line := func(text: String, col: Color) -> void: lines.append([text, col, {}])
+	# The spot's goals, each with its star (owner, 2026-12-08: the stars are the progress; a new one pops in).
 	for g: Dictionary in score["goals"]:
-		var mark := "[x]" if g["met"] else "[ ]"
 		var col := Palette.GOLD if g["new"] else (Palette.INK if g["met"] else Palette.FRAME_DIM)
-		add_line.call("%s %s%s" % [mark, g["text"], tr(" new!") if g["new"] else ""], col)
+		lines.append([g["text"], col, g])
 	var pace: Dictionary = score["pace"]
 	if int(pace["after"]) > 0:
 		var b := int(pace["before"])
@@ -113,10 +133,23 @@ func show_score(score: Dictionary) -> void:
 		add_line.call(tr("That's the end of the demo. More of Stillglass is on the way!"), Palette.GOLD)
 	_note_w = _note_width(notes, lines)
 	var left_w := LEFT_ALONE if notes.is_empty() else LEFT_BESIDE - (_note_w - NOTE_TEXT)
+	var new_stars: Array[Control] = []
 	for line: Array in lines:
-		var l := _line(line[0], line[1], left_w)
-		left.add_child(l)
-		later.append(l)
+		var goal: Dictionary = line[2]
+		if goal.is_empty():
+			var l := _line(line[0], line[1], left_w)
+			left.add_child(l)
+			later.append(l)
+			continue
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 3)
+		var star := _star(goal["met"])
+		row.add_child(star)
+		row.add_child(_line(line[0], line[1], left_w - STAR_W - 3.0))
+		left.add_child(row)
+		later.append(row)
+		if goal["new"]:
+			new_stars.append(star)
 	if not notes.is_empty():
 		var right := VBoxContainer.new()
 		right.add_theme_constant_override("separation", 2)
@@ -152,6 +185,11 @@ func show_score(score: Dictionary) -> void:
 			"%s  x%d" % [name, same.size()] if same.size() > 1 else "%s  %s" % [name, Fmt.lb(float(same[0]["lb"]))]
 		)
 		line.add_child(UiBits.label(what, 10, Palette.INK))
+		# A first of its kind: new to the register, in gold, sparkling as it shows.
+		if name in score.get("new_species", []):
+			var tag := UiBits.label(tr("New!"), 10, Palette.GOLD)
+			line.add_child(tag)
+			new_stars.append(tag)
 		bucket.add_child(line)
 	later.append(bucket)
 	# The foot (trip_live.ex report-foot): Cast again here, Sell the catch in the bag, Other spots on the map; the
@@ -210,6 +248,89 @@ func show_score(score: Dictionary) -> void:
 	if not visible:
 		return
 	_rest(later, buttons, cleared, level_up, catches, score, still)
+	_pop_stars(new_stars, still)
+
+
+## A goal's star (SpotMap's): gold once met, dim until then; a new one waits hidden to pop in (_pop_stars).
+const STAR_W := 9.0
+
+
+func _star(met: bool) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(STAR_W, 9)
+	c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	c.set_meta("met", met)
+	c.draw.connect(
+		func() -> void:
+			var lit: bool = c.get_meta("met")
+			for y in SpotMap.STAR.size():
+				for x: int in SpotMap.STAR[y].length():
+					if SpotMap.STAR[y][x] == "#":
+						c.draw_rect(
+							Rect2(Vector2(1 + x, 2 + y), Vector2.ONE),
+							Palette.GOLD if lit else Color(UiTheme.FRAME, 0.45)
+						)
+			if c.has_meta("burst"):
+				CatchFx.sparkles(c, Vector2(4.5, 5.5), float(c.get_meta("burst")), Palette.GOLD, 8, 10.0)
+	)
+	return c
+
+
+## The goals newly met and the species new to the register, one after another once the rest is in: each pops in
+## (small, a bit too big, settled) with a burst of sparkles and a chime (owner, 2026-12-08: a report to look
+## forward to). With reduced motion they're simply there.
+func _pop_stars(items: Array[Control], still: bool) -> void:
+	if still:
+		return
+	for c in items:
+		c.modulate.a = 0.0
+	await get_tree().create_timer(0.5).timeout
+	for c in items:
+		if not visible:
+			return
+		c.modulate.a = 1.0
+		c.pivot_offset = c.size / 2.0
+		Sfx.play("pokeChime")
+		var tw := create_tween()
+		tw.tween_method(func(t: float) -> void: c.scale = Vector2.ONE * CatchFx.pop(t, 0.3), 0.0, 0.3, 0.3)
+		tw.parallel().tween_method(
+			func(t: float) -> void:
+				c.set_meta("burst", t)
+				c.queue_redraw(),
+			0.0,
+			1.0,
+			0.6
+		)
+		await get_tree().create_timer(0.35).timeout
+
+
+## The level's bar filling to where the XP is now: up to the end and round again for each level gained, the level
+## beside it ticking up.
+func _fill_xp(bar: Control, lv: Label, before: Array) -> void:
+	var level := int(before[0])
+	var now_level := int(Save.data["level"])
+	var tw := create_tween()
+	while level < now_level:
+		tw.tween_method(func(k: float) -> void: _set_bar(bar, k), float(bar.get_meta("k")), 1.0, 0.45)
+		var next := level + 1
+		tw.tween_callback(
+			func() -> void:
+				lv.text = tr("Level %d") % next
+				bar.set_meta("k", 0.0)
+		)
+		level += 1
+	var to := float(Save.data["xp"]) / Rules.xp_to_next(now_level)
+	tw.tween_method(
+		func(k: float) -> void: _set_bar(bar, k),
+		0.0 if now_level > int(before[0]) else float(bar.get_meta("k")),
+		to,
+		0.6
+	)
+
+
+func _set_bar(bar: Control, k: float) -> void:
+	bar.set_meta("k", k)
+	bar.queue_redraw()
 
 
 ## A line of the goals' column, wrapped at `w`.
@@ -331,6 +452,8 @@ func _rest(
 		tw.tween_property(c, "modulate:a", 1.0, 0.5).set_ease(Tween.EASE_OUT)
 		if c.has_meta("pop"):
 			c.get_meta("pop").call()
+		if c.has_meta("fill"):
+			c.get_meta("fill").call()
 	for btn in buttons:
 		btn.disabled = false
 	buttons[0].grab_focus()
