@@ -408,7 +408,9 @@ func _look(k: float) -> void:
 
 func _draw_seam() -> void:
 	var r := Screen.rect()
-	var color := _seam_colors[0].lerp(_seam_colors[1], DayNight.k)
+	# (The day color in the day's light, as the shader grades the space above it: ungraded, Morning showed a hard
+	# line where space met the lake's sky; owner, 2026-12-09.)
+	var color := _seam_colors[0].lerp(DayNight.graded(_seam_colors[1]), DayNight.k)
 	var clear := Color(color, 0.0)
 	_seam.draw_polygon(
 		PackedVector2Array(
