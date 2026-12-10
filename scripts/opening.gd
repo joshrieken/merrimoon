@@ -459,6 +459,7 @@ func _end_space(skipped: bool) -> void:
 		fade.tween_callback(seam.queue_free)
 	_ark.visible = false
 	main._layer["ark"].visible = true
+	main.ark_still_at = main._t
 	create_tween().tween_property(_hum, "volume_db", -60.0, 0.6 if skipped else 2.0)
 	Ambience.to(Ambience.FULL, 1.0 if skipped else 2.0)
 	for l: Control in _lines:

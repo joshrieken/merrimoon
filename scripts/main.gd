@@ -86,6 +86,8 @@ var _layer := {}
 var _t := 0.0
 var _theme: Theme
 var _ui: Control
+## When the opening parked the ark: its bob grows in from still then, so the hand-over doesn't hop.
+var ark_still_at := -1e9
 var _patches_root: Node2D
 var _line: Node2D
 var _lilies: Node2D
@@ -639,11 +641,11 @@ func _process(delta: float) -> void:
 	(_clouds.material as ShaderMaterial).set_shader_parameter("moon", Vector2(248.5, 38.5 + _layer["moon"].offset.y))
 	if Settings.motion_ok():
 		_layer["shimmer"].modulate.a = 0.7 + 0.3 * sin(_t * 2.1)
-		_layer["ark"].position.y = sin(_t * 0.5) * 1.0
-	# (Row r of the ark's picture shows at 200 - r: mirrored about the horizon at y 100.)
+		var u := (_t - ark_still_at) * 0.5
+		_layer["ark"].position.y = sin(u) * minf(1.0, u / PI)
+	# (ArkLook draws the ark and its reflection; this places the reflection, mirrored about the horizon.)
 	var ark: Sprite2D = _layer["ark"]
 	_ark_refl.visible = ark.visible
-	# (ArkLook draws both and keeps their day look; this only places the reflection.)
 	_ark_refl.position = Vector2(ark.position.x, 21.0 - ark.position.y)
 	for m in _patches_root.get_children():
 		m.queue_redraw()
