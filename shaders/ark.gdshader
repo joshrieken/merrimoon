@@ -5,18 +5,45 @@
 shader_type canvas_item;
 
 uniform float sun : hint_range(0.0, 1.0) = 1.0;
+// On the lake as well as in the opening (owner, 2026-12-09: the big ark stays, crisp): its day look by
+// DayNight.follow's `day` (mixed as shaders/day_night.gdshader does, graded by the day's light), and on the water
+// its reflection's sway (`ripple`, as day_night's).
+uniform float day = 0.0;
+uniform sampler2D day_tex : filter_nearest, repeat_disable;
+uniform vec3 grade = vec3(1.0);
+uniform vec3 grade_add = vec3(0.0);
+uniform float ripple = 0.0;
+varying vec2 world;
 uniform vec4 shade : source_color = vec4(0.07, 0.06, 0.16, 1.0);
 // The node's modulate (in fragment(), COLOR already holds the texture's pixel times it).
 varying vec4 tint;
 
 void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	tint = COLOR;
 }
 
 
 void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	vec2 px = floor(UV / TEXTURE_PIXEL_SIZE);
+	vec2 uv = UV;
+	if (ripple > 0.0) {
+		float row = floor(world.y);
+		float near = clamp((row - 100.0) / 80.0, 0.0, 1.0);
+		float sway = sin(TIME * 1.7 + row * 0.73) * 0.6 + sin(TIME * 0.9 - row * 0.31) * 0.4;
+		// (In screen pixels: the art is drawn at a tenth of a screen pixel or so, so sway by screen pixels' worth.)
+		float per = length(vec2(dFdx(uv.x), dFdy(uv.x)));
+		uv.x += floor(sway * ripple * (0.4 + 0.6 * near) + 0.5) * per;
+	}
+	vec4 c = texture(TEXTURE, uv);
+	if (day > 0.0) {
+		float w = smoothstep(0.0, 1.0, day);
+		vec4 d = texture(day_tex, uv);
+		d.rgb = clamp(d.rgb * grade + grade_add * clamp(dot(d.rgb, vec3(0.299, 0.587, 0.114)) * 4.0, 0.0, 1.0), 0.0, 1.0);
+		float a = mix(c.a, d.a, w);
+		vec3 rgb = (c.rgb * c.a * (1.0 - w) + d.rgb * d.a * w) / max(a, 0.0001);
+		c = vec4(rgb, a);
+	}
+	vec2 px = floor(uv / TEXTURE_PIXEL_SIZE);
 	// (Only under the hull, rows 63 on: the faint pixels higher up are its other glows, which stay still.)
 	if (c.a > 0.0 && c.a < 0.5 && px.y >= 63.0) {
 		float step_n = floor(TIME * 7.0);

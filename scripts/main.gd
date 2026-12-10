@@ -169,7 +169,6 @@ func _ready() -> void:
 	_galaxy_up.material = gm
 	_sky.add_child(_galaxy_up)
 	_ark_refl.texture = _layer["ark"].texture
-	# Its own copy of the ark's material, to ripple (shaders/day_night.gdshader).
 	var rm := _layer["ark"].material.duplicate() as ShaderMaterial
 	rm.set_shader_parameter("ripple", 1.5)
 	DayNight.follow(rm)
@@ -179,6 +178,7 @@ func _ready() -> void:
 	_ark_refl.modulate.a = 0.22
 	add_child(_ark_refl)
 	move_child(_ark_refl, _layer["reflection"].get_index() + 1)
+	ArkLook.dress(_layer["ark"], _ark_refl)
 	# The lily pads, over the water and its glints, under its shimmer: each bobs on its own slow swell.
 	_lilies = Node2D.new()
 	_lilies.draw.connect(_draw_lilies)
@@ -433,8 +433,8 @@ func set_spot(id: int) -> void:
 
 
 ## A lake layer's art as it's drawn (past the picture's edges the shader mirrors it).
-func _lake_tex(_name: String, file: String) -> Texture2D:
-	return load(file)
+func _lake_tex(name: String, file: String) -> Texture2D:
+	return null if name == "ark" else load(file)  # (The ark is the opening's big one: ArkLook.)
 
 
 ## The lake as this spot: its own version of any layer (`<layer>_<id>.png`) and its features.

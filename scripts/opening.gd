@@ -136,6 +136,10 @@ func _ready() -> void:
 		s.position = -(ARK_BB.position + ARK_BB.size / 2.0)
 		var m := ShaderMaterial.new()
 		m.shader = ARK_SHADER
+		if look == "night":
+			# (By day its day look, as ArkLook's on the lake, which takes over from it exactly where it parks.)
+			m.set_shader_parameter("day_tex", ArkLook.DAY)
+			DayNight.follow(m)
 		s.material = m
 		_ark.add_child(s)
 		if look == "space":
