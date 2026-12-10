@@ -27,7 +27,7 @@ const BEGIN_FADE := 3.0
 ## The line alone before Get up starts coming in, and how slowly it comes.
 const LINE_ALONE := 2.5
 const BUTTON_FADE := 4.0
-## Get up fading out once pressed.
+## Get up and the lines over it fading out together once it's pressed.
 const BEGIN_OUT := 2.0
 const LAUNCH := 3.5
 const LANDING := 9.0
@@ -335,8 +335,9 @@ func _on_begin() -> void:
 	# (Whatever was still fading in stops, so nothing comes back after it fades out.)
 	if _begin_in and _begin_in.is_valid():
 		_begin_in.kill()
+	# (The lines fade with it, the same time and curve: owner, 2026-12-09.)
 	for l: Label in _begin_lines:
-		create_tween().tween_property(l, "modulate:a", 0.0, 1.2)
+		create_tween().tween_property(l, "modulate:a", 0.0, BEGIN_OUT).set_trans(Tween.TRANS_SINE)
 	_hum.play()
 	create_tween().tween_property(_hum, "volume_db", linear_to_db(0.5), 6.0)
 	# The stars come out slowly (owner, 2026-12-08: twice the prototype's), still coming as the ark drifts in.
