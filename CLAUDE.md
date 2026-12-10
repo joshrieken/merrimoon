@@ -68,6 +68,11 @@ Rules for this repo:
   prototype), with each song's trip layers as stems a trip brings in (`set_mood`, `set_rush`). `Ambience` loops the night around the lake (`audio/ambience/`, calm or open by spot, under half under a song, its own slider). `Ink.through(change)` is the one fade between screens (pages, the map, the dock; PORT.md "Screen changes"). `Announce.say()` tells a screen reader what just happened (a polite live region, the prototype's announce). `Sfx` plays `audio/sfx/*.ogg` (recorded from the
   prototype's synth as placeholders). `Trip` does the bookkeeping, `Fight` the typing, `Rules` the numbers, `Save` the file.
 - Untyped declarations are errors (`project.godot` [debug]), loop variables included. Tool scripts run with `-s` must not name game classes in types (`var t: Node`, not `Tuning`): that compiles them before the autoloads exist. Throwaway film scripts can start with `@warning_ignore_start("untyped_declaration", "inferred_declaration")`.
+- **Drawings are sprites** (owner, 2026-12-09): anything that is a picture (a creature, a prop, scenery, a device
+  part) lives in an Aseprite source, never drawn shape by shape in code, so the owner can repaint it. Code draws
+  only motion and effects (sparkles, ripples, rain, trails, glows, lines) and moves, mirrors and picks frames. A
+  first pass may be scripted (`tools/art/*.py` writes PNGs, `tools/art/emotes_to_aseprite.lua` with `w`/`h` makes
+  the source once); the source is the truth after that (critters, catch, device, spots, emotes, odile48).
 - **Crisp art** (owner, 2026-12-07: "none of the art blurry or otherwise off"): draw art at the size it's shown and
   show it pixel for pixel; never a linear filter, never 2x art at scale 0.5, never a static sprite at a fractional
   scale (a thing that shrinks in flight may, with nearest filtering). Nothing baked into a background that is its
