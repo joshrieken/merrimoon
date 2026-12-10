@@ -2,8 +2,9 @@ class_name TitleDrop
 extends RefCounted
 ## The title coming out of the shuttle's trail (owner, 2026-12-09): after the arrival's lift-off, as the shuttle
 ## climbs back to the ark, each letter of the name comes out of its trail in turn (SPACING apart along it) and drifts
-## slowly up toward its place, hanging just under it; once the shuttle is back in the ark's bay (`land`), they
-## settle into place one after another (owner, 2026-12-09: "land in place after the shuttle gets into the bay").
+## up, way past its place, out over the top of the screen; once the shuttle is back in the ark's bay (`land`), they
+## fall into place one after another (owner, 2026-12-09: "land in place after the shuttle gets into the bay", "fly way
+## up then fall into place instead of falling into place from below").
 ## The music starts with the first. Home draws it in place of the title's fade until every letter has landed
 ## (`done`), then the subtitle fades in as usual. The letters are the title picture's columns between its gaps.
 
@@ -11,10 +12,10 @@ const TITLE: Texture2D = preload("res://art/title/title.png")
 ## Out of the trail evenly along the shuttle's climb (owner, 2026-12-09: equidistant as it goes up, not bunched at
 ## its end): a letter each SPACING units it travels from the start, then each slowly into place, growing.
 const SPACING := 7.0
-## How slowly a letter drifts toward its place before the landing (seconds to get most of the way), how far under
-## its place it hangs, and then how long each takes to settle, LAND_GAP apart.
+## How slowly a letter flies up before the landing (seconds to get most of the way), how far above its place it
+## waits (out of sight over the top), and then how long each takes to fall in, LAND_GAP apart.
 const DRIFT := 1.8
-const HANG := 9.0
+const HANG := -44.0
 const SETTLE := 1.3
 const LAND_GAP := 0.14
 ## The soft blip each letter makes as it first lands, a step up a pentatonic scale each, quiet (owner, 2026-12-09:
@@ -107,8 +108,8 @@ func _settle(i: int) -> float:
 	return clampf((_t - start) / SETTLE, 0.0, 1.0)
 
 
-## Each letter that's out, drifting from where it came out toward its slot of the title at (x, top), hanging just
-## under it, then settling in, with the title's own depth under it (Home's passes: by night a purple extrusion, by
+## Each letter that's out, flying up from where it came out to wait high over its slot of the title at (x, top),
+## then falling in, with the title's own depth under it (Home's passes: by night a purple extrusion, by
 ## day pale).
 func draw(c: CanvasItem, tex: Texture2D, x: float, top: float, day: bool) -> void:
 	var h := float(tex.get_height())
@@ -120,15 +121,18 @@ func draw(c: CanvasItem, tex: Texture2D, x: float, top: float, day: bool) -> voi
 		var age := _t - float(l["at"])
 		var slot := Vector2(x + float(l["x"]), top)
 		var from: Vector2 = l["from"] - Vector2(float(l["w"]) / 2.0, h / 2.0)
-		# Drifting: easing out toward a spot just under its place, swaying gently, bobbing once it's near.
+		# Flying up: easing out toward a spot high over its place, swaying gently.
 		var d := 1.0 - exp(-age / DRIFT)
 		var hang := from.lerp(slot + Vector2(0, HANG), d)
 		hang.x += sin(age * 1.7 + float(i)) * 2.0 * (1.0 - d * 0.6)
 		hang.y += sin(age * 2.3 + float(i) * 0.8) * 1.5 * d
-		# Settling: from wherever it hangs up into its place, easing in and out.
+		# Falling in: from wherever it waits down into its place, gathering speed, then a small hop as it lands.
 		var s := _settle(i)
-		var e := s * s * (3.0 - 2.0 * s)
+		var e := minf(1.0, pow(s / 0.7, 2.0))
 		var at := hang.lerp(slot, e)
+		if s > 0.7:
+			var b := (s - 0.7) / 0.3
+			at.y -= sin(b * PI) * 3.0
 		var src := Rect2(float(l["x"]), 0, float(l["w"]), h)
 		var a := minf(1.0, age * 2.0)
 		# Out of the trail small, most of its size as it drifts, full size as it settles; scaled about its middle.
