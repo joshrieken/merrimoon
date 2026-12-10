@@ -63,7 +63,7 @@ var _light_t := 0.0
 var _ui: Control
 var _lines: Array = []
 var _begin: Button
-var _begin_line: Label
+var _begin_lines: Array[Label] = []
 var _far_up: Sprite2D
 ## Over the lake sky's top rows while the view comes down: the space's own dark fading into it, so no edge shows.
 var _seam: Node2D
@@ -188,16 +188,18 @@ func _ready() -> void:
 		_seam_colors[look] = base.get_pixel(base.get_width() / 2, base.get_height() - 1)
 	Screen.follow(self, _fit_space)
 	main._sky.modulate.a = 0.0
-	# A moment of the dark, then the line fades in and stays alone a while, then Get up fades in slowly under it
-	# (owner, 2026-12-09). The button takes no press or focus until it's half there.
+	# A moment of the dark, then the lines fade in one by one, the last staying alone a while, then Get up fades
+	# in slowly under it (owner, 2026-12-09). The button takes no press or focus until it's half there.
 	var holder := _begin.get_parent() as Node2D
 	holder.modulate.a = 0.0
-	_begin_line.modulate.a = 0.0
 	_begin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tw := create_tween()
 	tw.tween_interval(BEGIN_WAIT)
-	tw.tween_property(_begin_line, "modulate:a", 1.0, BEGIN_FADE).set_trans(Tween.TRANS_SINE)
-	tw.tween_interval(LINE_ALONE)
+	for i in _begin_lines.size():
+		var l := _begin_lines[i]
+		l.modulate.a = 0.0
+		tw.tween_property(l, "modulate:a", 1.0, BEGIN_FADE if i == 2 else 2.0).set_trans(Tween.TRANS_SINE)
+		tw.tween_interval(LINE_ALONE if i == 2 else 1.5)
 	tw.tween_property(holder, "modulate:a", 1.0, BUTTON_FADE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.parallel().tween_callback(_begin_ready).set_delay(BUTTON_FADE / 2.0)
 
@@ -305,7 +307,8 @@ func _on_begin() -> void:
 	phase = "space"
 	t = 0.0
 	_begin.visible = false
-	create_tween().tween_property(_begin_line, "modulate:a", 0.0, 1.2)
+	for l: Label in _begin_lines:
+		create_tween().tween_property(l, "modulate:a", 0.0, 1.2)
 	_hum.play()
 	create_tween().tween_property(_hum, "volume_db", linear_to_db(0.5), 6.0)
 	# The stars come out slowly (owner, 2026-12-08: twice the prototype's), still coming as the ark drifts in.
@@ -712,15 +715,19 @@ func _build_ui() -> void:
 	# Out in the dark: a line, and under it the button (owner, 2026-12-09).
 	_begin = _gate_button(tr("Get up"), _on_begin)
 	_begin.position = Vector2(160 - _begin.size.x / 2.0, 120)
-	_begin_line = Label.new()
-	_begin_line.text = tr("You're okay. Up you get.")
-	_begin_line.theme = main._theme
-	_begin_line.add_theme_font_size_override("font_size", 11)
-	_begin_line.add_theme_color_override("font_color", C_TEXT)
-	_begin_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_begin_line.size = Vector2(320, 14)
-	_begin_line.position = Vector2(0, 100)
-	_ui.add_child(_begin_line)  # (Still: only the button bobs; owner, 2026-12-09.)
+	# Over it, one at a time, two blank lines apart: *sigh*, ..., then "You're okay. Up you get." (owner, 2026-12-09).
+	# Still: only the button bobs.
+	for i in 3:
+		var l := Label.new()
+		l.text = [tr("*sigh*"), tr("..."), tr("You're okay. Up you get.")][i]
+		l.theme = main._theme
+		l.add_theme_font_size_override("font_size", 11)
+		l.add_theme_color_override("font_color", C_TEXT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.size = Vector2(320, 14)
+		l.position = Vector2(0, 28 + i * 36)
+		_ui.add_child(l)
+		_begin_lines.append(l)
 	_launch = _gate_button(tr("Launch shuttle"), _on_launch)
 	_launch.position = Vector2(ARK_LIGHT.x - _launch.size.x / 2.0, 72)
 	_launch.visible = false
