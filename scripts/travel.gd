@@ -72,7 +72,7 @@ func _ready() -> void:
 		_arrive()
 		return
 	_shuttle.fly("pick")
-	Sfx.play("shuttleIn")
+	Sfx.play("shuttleIn", 0.0, 0.0, -9.0)
 	for c: Array in [[2.4, "hatch"], [2.58, "ramp"], [4.38, "ramp"], [4.8, "shuttleOut"], [5.04, "hatch"]]:
 		_cue(c[0], Sfx.play.bind(c[1]))
 	_cue(PICKUP + ARK_MOVE, _arrive)
@@ -198,7 +198,7 @@ func _arrive() -> void:
 		_land_at,
 		func() -> void:
 			_shuttle.fly("land", _quick < 1.0)
-			Sfx.play("shuttleIn")
+			Sfx.play("shuttleIn", 0.0, 0.0, -9.0)
 	)
 	for c: Array in [[3.0, "hover"], [3.0, "hatch"], [3.25, "ramp"], [5.75, "bucketDown"]]:
 		_cue(_land_at + c[0] * _quick, Sfx.play.bind(c[1]))

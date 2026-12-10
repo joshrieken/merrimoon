@@ -51,8 +51,14 @@ const QUICK_DOORS := 0.7
 var held := false
 var _held_t := 0.0
 var _going := false
+## Its engine, heard through every flight (owner, 2026-12-09): one loop, louder the nearer the ship is (the bigger
+## it's drawn), so it comes up as it flies in, ticks over quietly on the pier and dies away as it goes back up.
 var _idle: AudioStreamPlayer
 const IDLE := preload("res://audio/sfx/shuttleIdle.ogg")
+## The engine's loudness on the pier, at full size.
+const ENGINE_DB := -22.0
+## The middle of its body (the body art's, in its own space): what sits on the bay's middle as it drops out.
+const BODY_MID := Vector2(40.5, 22.5)
 var trail := Node2D.new()
 var _ship := Node2D.new()
 var _beam: Sprite2D
@@ -112,14 +118,24 @@ func shut_and_wait() -> void:
 	held = true
 	_held_t = 0.0
 	fly("leave")
+	_engine_on()
+
+
+func _engine_on() -> void:
 	if _idle == null:
 		_idle = AudioStreamPlayer.new()
 		_idle.stream = IDLE
 		_idle.bus = "Sfx"
 		add_child(_idle)
-	_idle.volume_db = -40.0
-	_idle.play()
-	_idle.create_tween().tween_property(_idle, "volume_db", -14.0, 1.2).set_delay(0.6)
+	if not _idle.playing:
+		_idle.volume_db = -60.0
+		_idle.play()
+
+
+## How loud the engine is for where the ship is: by its size (near is big), squared so far off is faint.
+func _engine_db() -> float:
+	var near := clampf(scale.x, 0.0, 1.0) * modulate.a
+	return ENGINE_DB + linear_to_db(maxf(near * near, 0.001))
 
 
 ## Off it goes from waiting, once its bob comes back level (so the lift-off starts without a jump).
@@ -136,6 +152,7 @@ func fly(kind: String, quick := false) -> void:
 	_door_k = QUICK_DOORS if quick else 1.0
 	_last = Vector2.INF
 	visible = true
+	_engine_on()
 	_pose()
 	# (Only a small step, as a bob leaves it: a skip mid-flight still puts it straight on its new path.)
 	if was != Vector2.INF and was.distance_to(position) < 4.0:
@@ -172,6 +189,8 @@ func stop() -> void:
 	visible = false
 	_specks.clear()
 	trail.queue_redraw()
+	if _idle != null:
+		_idle.stop()
 
 
 func _layer(name: String, parent: Node2D, at: Vector2) -> Sprite2D:
@@ -202,16 +221,16 @@ func _process(delta: float) -> void:
 			_going = false
 			_t = float(_flight["delay"])
 			Sfx.play("shuttleOut")
-			if _idle != null:
-				var tw := _idle.create_tween()
-				tw.tween_property(_idle, "volume_db", -40.0, 0.9)
-				tw.tween_callback(_idle.stop)
 	else:
 		_t += delta
 	_pose()
+	if _idle != null and _idle.playing:
+		_idle.volume_db = move_toward(_idle.volume_db, _engine_db(), delta * 40.0)
 	if _t >= float(_flight["delay"]) + _fly_len:
 		_flight = {}
 		visible = false
+		if _idle != null:
+			_idle.stop()
 		flown.emit()
 
 
@@ -241,6 +260,12 @@ func _pose() -> void:
 	position = Vector2(Keyframes.value(place, "x", f), Keyframes.value(place, "y", f) + hover)
 	position += _carry * smoothstep(1.0, 0.0, minf(_t / CARRY, 1.0))
 	scale = Vector2(Keyframes.value(place, "sx", f), Keyframes.value(place, "sy", f))
+	# Small, by the ark: its middle on the bay's middle, riding the ark's bob (owner, 2026-12-09: out of exactly the
+	# middle of the opening; it grows from its corner, which put it 1.6 px off), easing off as it nears.
+	if _main != null:
+		var by_ark := 1.0 - smoothstep(0.04, 0.25, scale.x)
+		var ark: Sprite2D = _main._layer["ark"]
+		position += (Vector2(Bay.AT.x - 88.0 - BODY_MID.x * scale.x, 0) + ark.position + ark.offset) * by_ark
 	modulate.a = Keyframes.value(place, "opacity", f)
 	var flip := Keyframes.value(pitch, "sx", f)
 	var rot := Keyframes.value(pitch, "rot", f)

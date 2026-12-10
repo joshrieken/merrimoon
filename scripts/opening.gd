@@ -528,7 +528,7 @@ func _on_launch() -> void:
 			_light_mode = "eject"
 			_light_t = 0.0
 			Sfx.play("eject")
-			Sfx.play("shuttleIn")
+			Sfx.play("shuttleIn", 0.0, 0.0, -9.0)
 			_shuttle.fly("land")
 	)
 	var at := func(s: float) -> float: return LAUNCH + s
