@@ -69,6 +69,9 @@ var _mood_t := 0.0
 var _mood_len := 2.0
 var _run_dir := Vector2.ZERO
 var _rush := 0.0
+## A short word on a mistake ("Too hard", "Too tight"), and when it was said.
+var _note := ""
+var _note_t := -9.0
 ## (A run it was startled into by a drag: a short one.)
 var _startled := false
 var _links: Array[float] = []
@@ -240,6 +243,7 @@ func _swim(delta: float) -> void:
 			if _rush > DRAG_SECS:
 				_rush = 0.0
 				_stress = minf(1.0, _stress + 0.07)
+				_say("Too hard: it spooked")
 				_ripple(_fish, 0.6)
 				_to_mood("warn")
 				_startled = true
@@ -259,6 +263,8 @@ func _swim(delta: float) -> void:
 			_fish_v = _fish_v.lerp(_run_dir * speed, 1.0 - exp(-delta * 6.0))
 			_strain = clampf((gap - SLACK) / 12.0, 0.0, 1.0)
 			_stress = minf(1.0, _stress + _strain * 0.45 * delta)
+			if _strain > 0.4:
+				_say("Too tight: follow it")
 			var ahead := _fish + _run_dir * 6.0
 			if _mood_t > _mood_len or not WATER.grow(-4.0).has_point(ahead):
 				_to_mood("rest")
@@ -281,6 +287,12 @@ func _swim(delta: float) -> void:
 			_phase = "rest"
 			_t = 0.0
 			Sfx.play("cleared", 0.0, 0.0, -6.0)
+
+
+func _say(note: String) -> void:
+	if _note != note or _t - _note_t > 1.2:
+		_note = note
+		_note_t = _t
 
 
 func _to_mood(m: String) -> void:
@@ -327,7 +339,10 @@ func _ripple(at: Vector2, secs: float) -> void:
 	_ripples.append([at, 0.0, secs])
 
 
-# --- drawing (placeholder: effects only, the fish a shadow) -------------------------------------------------
+# --- drawing (placeholder: effects only, the fish a silhouette) -------------------------------------------
+# Made to read at a glance (owner, 2026-12-10: "this is not obvious how to play"): one bright star at a time and a
+# moving trail to it while the fish rests, a big "!" before it runs and an arrow where it's going, a clear lure on
+# the line's end, the line pink when it's too tight, and a card with the three rules before the hook.
 
 
 func _draw_fx() -> void:
@@ -335,66 +350,100 @@ func _draw_fx() -> void:
 	for r: Array in _ripples:
 		var k: float = r[1] / r[2]
 		_fx.draw_arc(r[0], 3.0 + 10.0 * k, 0.0, TAU, 20, Color(Palette.LINE, 0.5 * (1.0 - k)), 1.0)
+	_draw_guide()
 	_draw_fish()
 	_draw_line()
 	_draw_words()
+	if _phase == "wait":
+		_draw_card()
 
 
 func _draw_stars() -> void:
-	# The links so far, then each star: linked ones steady, the next one big and beating, the rest faint.
+	# The links so far; then only the next star, big and beating (the rest of the shape stays hidden until it's
+	# swum, so there's one thing to aim for).
 	for i in range(1, _next):
-		_fx.draw_line(STARS[i - 1], STARS[i], Color(Palette.GOLD, 0.55 + 0.35 * _flash), 1.0)
+		_fx.draw_line(STARS[i - 1], STARS[i], Color(Palette.GOLD, 0.6 + 0.35 * _flash), 1.0)
 	var done := _phase in ["landed"]
 	for i in STARS.size():
 		var p := STARS[i]
-		var a := 0.35
-		var r := 1.0
-		if i < _next or done:
-			a = 0.9
-		elif i == _next and _phase == "swim":
-			var throb := 0.5 + 0.5 * sin(_t * 5.0)
-			a = 0.7 + 0.3 * throb
-			r = 1.5 + throb
-			_fx.draw_circle(p, r + 3.0, Color(Palette.GOLD, 0.12))
 		if done:
-			# Landed: the whole shape flashes, then fades.
-			a *= clampf(1.6 - _t, 0.0, 1.0) + 0.3 * sin(_t * 12.0) * clampf(1.0 - _t, 0.0, 1.0)
-		_fx.draw_circle(p, r, Color(Palette.GOLD, a))
+			var a := clampf(1.6 - _t, 0.0, 1.0)
+			_fx.draw_circle(p, 1.5, Color(Palette.GOLD, a))
+			continue
+		if i < _next:
+			_fx.draw_circle(p, 1.0, Color(Palette.GOLD, 0.95))
+		elif i == _next and _phase in ["swim", "wait"]:
+			var throb := 0.5 + 0.5 * sin(_t * 5.0)
+			_fx.draw_circle(p, 6.0 + 2.0 * throb, Color(Palette.GOLD, 0.1))
+			_fx.draw_arc(p, 4.0 + throb, 0.0, TAU, 16, Color(Palette.GOLD, 0.6), 1.0)
+			_fx.draw_circle(p, 1.5, Palette.GOLD)
 	if done:
 		for i in range(1, STARS.size()):
 			_fx.draw_line(STARS[i - 1], STARS[i], Color(Palette.GOLD, clampf(1.4 - _t, 0.0, 1.0)), 1.0)
 
 
+## While it rests, a trail of dots running from the fish to its star: the way to lead it. While it runs, an arrow
+## the way it's going: the way to follow.
+func _draw_guide() -> void:
+	if _phase != "swim":
+		return
+	if _mood == "rest":
+		var to := STARS[_next]
+		var d := _fish.distance_to(to)
+		var dir := (to - _fish) / maxf(d, 0.01)
+		var off := fmod(_t * 12.0, 5.0)
+		var k := 6.0 + off
+		while k < d - 4.0:
+			_fx.draw_rect(Rect2((_fish + dir * k).floor(), Vector2(1, 1)), Color(Palette.GOLD, 0.8))
+			k += 5.0
+	elif _mood == "run":
+		var tip := _fish + _run_dir * 12.0
+		var side := _run_dir.orthogonal() * 3.0
+		_fx.draw_line(_fish + _run_dir * 7.0, tip, Color(Palette.WARN, 0.9), 1.0)
+		_fx.draw_colored_polygon(
+			PackedVector2Array([tip + _run_dir * 3.0, tip + side, tip - side]), Color(Palette.WARN, 0.9)
+		)
+
+
 func _draw_fish() -> void:
 	if _phase == "landed" and _t > 0.4:
 		return
-	var a := 0.55
+	var a := 1.0
 	if _phase == "lost":
-		a *= clampf(1.0 - _t, 0.0, 1.0)
+		a = clampf(1.0 - _t, 0.0, 1.0)
 		if a <= 0.0:
 			return
 	var face := _fish_v.normalized() if _fish_v.length() > 1.0 else Vector2.RIGHT
-	if _phase in ["wait", "rest"]:
-		face = Vector2(cos(_t * 0.9), 0).normalized() if _phase == "wait" else Vector2.RIGHT
+	if _phase == "wait":
+		face = Vector2(1.0 if cos(_t * 0.9) >= 0.0 else -1.0, 0)
 	var swish := sin(_t * (8.0 if _phase == "swim" else 3.0)) * 0.5
-	# A flick of the tail before it bolts.
+	var hot := _phase == "swim" and _mood in ["run", "warn"]
 	if _phase == "swim" and _mood == "warn":
 		swish = sin(_t * 40.0) * 1.4
-	# Running: a glow round it, so a run reads at a glance; resting, a faint one.
+	# Its state as a color round it: orange running, blue resting.
 	if _phase == "swim":
-		var hot := _mood in ["run", "warn"]
-		_fx.draw_circle(_fish, 7.0, Color(Palette.WARN if hot else Palette.GLOW, 0.22 if hot else 0.12))
+		_fx.draw_circle(_fish, 8.0, Color(Palette.WARN if hot else Palette.GLOW, 0.3 if hot else 0.18))
 	var side := face.orthogonal()
 	var body: PackedVector2Array = []
-	for j in 12:
-		var ang := j * TAU / 12.0
-		body.append(_fish + face * cos(ang) * 5.0 + side * sin(ang) * 2.0)
-	_fx.draw_colored_polygon(body, Color(Palette.SHADOW, a))
-	var tail := _fish - face * 5.0
-	_fx.draw_colored_polygon(
-		PackedVector2Array([tail, tail - face * 3.0 + side * (2.0 + swish), tail - face * 3.0 - side * (2.0 - swish)]),
-		Color(Palette.SHADOW, a)
+	for j in 14:
+		var ang := j * TAU / 14.0
+		body.append(_fish + face * cos(ang) * 6.0 + side * sin(ang) * 2.5)
+	var tail := _fish - face * 6.0
+	var fin := PackedVector2Array(
+		[tail, tail - face * 3.5 + side * (2.5 + swish), tail - face * 3.5 - side * (2.5 - swish)]
 	)
+	var edge := Color(Palette.WARN if hot else Palette.LINE, 0.8 * a)
+	body.append(body[0])
+	_fx.draw_colored_polygon(fin, Color(Palette.DEEP_NIGHT, a))
+	_fx.draw_colored_polygon(body, Color(Palette.DEEP_NIGHT, a))
+	_fx.draw_polyline(body, edge, 1.0)
+	_fx.draw_circle(_fish + face * 3.5 - side * 0.5, 0.6, Color(Palette.EYE, a))
+	# About to run: a big "!" over it.
+	if _phase == "swim" and _mood == "warn":
+		var font := UiTheme.font()
+		var at := (_fish + Vector2(-2, -9)).round()
+		_fx.draw_string(font, at + Vector2(1, 1), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Palette.SHADOW)
+		_fx.draw_string(font, at, "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Palette.WARN)
 
 
 func _draw_line() -> void:
@@ -402,9 +451,10 @@ func _draw_line() -> void:
 		return
 	var tip: Vector2 = main.angler.rod_tip()
 	var to := _fish if _phase != "wait" else _end
-	# Its glow: orange while the fish is scared, blue as it calms, throbbing on each beat.
+	# Its glow: blue when easy, orange when the fish is scared, pink when it's pulled too tight; throbbing on each
+	# beat.
 	var calm := clampf(float(_next) / STARS.size() * 0.6 + (1.0 - _stress) * 0.4, 0.0, 1.0)
-	var col := Palette.WARN.lerp(Palette.GLOW, calm)
+	var col := Palette.WARN.lerp(Palette.GLOW, calm).lerp(Palette.PINK, _strain)
 	var throb := pow(1.0 - _beat, 6.0) if _phase == "swim" else 0.0
 	var sag := (1.0 - _strain) * 6.0
 	var mid := (tip + to) / 2.0 + Vector2(0, sag)
@@ -412,39 +462,60 @@ func _draw_line() -> void:
 	for j in 17:
 		var k := j / 16.0
 		pts.append(tip.lerp(mid, k).lerp(mid.lerp(to, k), k))
-	_fx.draw_polyline(pts, Color(col, 0.25 + 0.35 * throb), 3.0)
-	_fx.draw_polyline(pts, Color(Palette.LINE, 0.75), 1.0)
-	# Where the line's end is being led: a small ring.
+	_fx.draw_polyline(pts, Color(col, 0.3 + 0.35 * throb + 0.3 * _strain), 3.0)
+	_fx.draw_polyline(pts, Color(Palette.LINE.lerp(Palette.PINK, _strain), 0.8), 1.0)
+	# The lure on the line's end: what you steer, joined to the fish by a short leader.
 	if _phase == "swim":
-		_fx.draw_arc(_end, 2.5, 0.0, TAU, 12, Color(col, 0.8), 1.0)
+		_fx.draw_line(_fish, _end, Color(Palette.LINE, 0.5), 1.0)
+		_fx.draw_circle(_end, 2.0, Palette.PINK)
+		_fx.draw_arc(_end, 3.5, 0.0, TAU, 14, Color(Palette.WHITE, 0.7), 1.0)
 
 
 func _draw_words() -> void:
 	var say := ""
+	var col := Palette.INK
 	match _phase:
-		"wait":
-			say = "Click, Space or A to hook it"
 		"swim":
-			say = (
-				"It's running. Let it go" if _mood in ["run", "warn"] else "It's resting. Lead it to the glowing star"
-			)
+			if _note != "" and _t - _note_t < 1.2:
+				say = _note
+				col = Palette.PINK
+			elif _mood in ["run", "warn"]:
+				say = "It's running: follow it"
+				col = Palette.WARN
+			else:
+				say = "It's resting: lead it to the star"
+				col = Palette.GOOD
 		"rest":
-			say = "It's calm. Click, Space or A to lift it in"
+			say = "It's calm: press to lift it in"
 		"landed":
-			say = "Landed. Click, Space or A to go again"
+			say = "Landed! Press to go again"
 		"lost":
-			say = "It slipped away. Click, Space or A to try again"
-	var font := UiTheme.tiny()
-	var w := font.get_string_size(say, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-	var at := Vector2(roundf(160.0 - w / 2.0), 104.0)
-	_fx.draw_string(font, at + Vector2(1, 1), say, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(Palette.SHADOW, 0.8))
-	_fx.draw_string(font, at, say, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Palette.INK)
+			say = "It got away. Press to try again"
+	if say != "":
+		_text(say, Vector2(160, 108), col, 10)
 	if _phase == "swim":
-		# How scared it is: a small bar under the words.
-		_fx.draw_rect(Rect2(140, 108, 40, 2), Color(Palette.SHADOW, 0.6))
-		_fx.draw_rect(Rect2(140, 108, 40 * _stress, 2), Palette.WARN.lerp(Palette.PINK, _stress))
-	var leave := "Right click, Esc or B to leave"
-	var lw := font.get_string_size(leave, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-	_fx.draw_string(
-		font, Vector2(roundf(160.0 - lw / 2.0), 118.0), leave, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(Palette.DIM, 0.8)
-	)
+		# How scared it is: a bar under the words; full, it gets away.
+		_fx.draw_rect(Rect2(130, 112, 60, 2), Color(Palette.SHADOW, 0.6))
+		_fx.draw_rect(Rect2(130, 112, 60 * _stress, 2), Palette.WARN.lerp(Palette.PINK, _stress))
+
+
+## The three rules on a card before the hook.
+func _draw_card() -> void:
+	var box := Rect2(56, 40, 208, 64)
+	_fx.draw_rect(Rect2(box.position + Vector2(1, 1), box.size), Color(Palette.SHADOW, 0.6))
+	_fx.draw_rect(box, Color(Palette.WINDOW_DEEP, 0.92))
+	_fx.draw_rect(box, Palette.FRAME_DIM, false, 1.0)
+	var mover := "Move the mouse or stick: steers the lure"
+	_text(mover, Vector2(160, 52), Palette.INK, 10)
+	_text("Blue, resting: lead it to the star", Vector2(160, 63), Palette.GOOD, 10)
+	_text("Orange, running: follow it", Vector2(160, 74), Palette.WARN, 10)
+	_text("Too hard and it gets away", Vector2(160, 85), Palette.DIM, 10)
+	_text("Click, Space or A to hook. Esc, B or right click to leave", Vector2(160, 99), Palette.DIM, 8)
+
+
+func _text(say: String, center: Vector2, col: Color, size: int) -> void:
+	var font := UiTheme.font() if size >= 10 else UiTheme.tiny()
+	var w := font.get_string_size(say, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var at := Vector2(roundf(center.x - w / 2.0), center.y)
+	_fx.draw_string(font, at + Vector2(1, 1), say, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(Palette.SHADOW, 0.85))
+	_fx.draw_string(font, at, say, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
