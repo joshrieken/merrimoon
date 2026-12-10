@@ -145,6 +145,8 @@ func _ready() -> void:
 		# Drawn at ARK_PX pixels to a unit, so at its biggest (_big) it's shown pixel for pixel.
 		s.offset = Vector2(-5, -25)
 		s.scale = Vector2.ONE / ARK_PX
+		# (Averaged as it shrinks, as ArkLook's on the lake, so the hand-over doesn't change its look.)
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 		s.position = -(ARK_BB.position + ARK_BB.size / 2.0)
 		var m := ShaderMaterial.new()
 		m.shader = ARK_SHADER

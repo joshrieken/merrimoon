@@ -38,6 +38,8 @@ func _init(src: Sprite2D, mirror: bool) -> void:
 	s.centered = false
 	s.offset = Vector2(-5, -25)
 	s.scale = Vector2.ONE / Opening.ARK_PX
+	# Shown at a tenth of its size here: averaged (mipmaps), not every tenth pixel picked, which speckled it.
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	s.position = -mid
 	var m := ShaderMaterial.new()
 	m.shader = SHADER
