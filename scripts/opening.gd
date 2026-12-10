@@ -20,9 +20,12 @@ const PAN := 16.0
 const PAN_AT := STARS + DRIFT + 0.4
 const FROM := -620.0
 const HOLD := 0.7
-## The first button (Get up, under its line): the dark alone this long, then the button fading in over BEGIN_FADE.
+## The opening line ("You're okay. Up you get."): the dark alone this long, then the line fading in over BEGIN_FADE.
 const BEGIN_WAIT := 1.5
 const BEGIN_FADE := 3.0
+## The line alone before Get up starts coming in, and how slowly it comes.
+const LINE_ALONE := 2.5
+const BUTTON_FADE := 4.0
 const LAUNCH := 3.5
 const LANDING := 9.0
 const FLIGHT := 11.0
@@ -185,17 +188,18 @@ func _ready() -> void:
 		_seam_colors[look] = base.get_pixel(base.get_width() / 2, base.get_height() - 1)
 	Screen.follow(self, _fit_space)
 	main._sky.modulate.a = 0.0
-	# The first button: a moment of the dark first, then it fades in slowly (owner, 2026-12-08). It takes no press or
-	# focus until it's half there.
+	# A moment of the dark, then the line fades in and stays alone a while, then Get up fades in slowly under it
+	# (owner, 2026-12-09). The button takes no press or focus until it's half there.
 	var holder := _begin.get_parent() as Node2D
 	holder.modulate.a = 0.0
+	_begin_line.modulate.a = 0.0
 	_begin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tw := create_tween()
 	tw.tween_interval(BEGIN_WAIT)
-	tw.tween_property(holder, "modulate:a", 1.0, BEGIN_FADE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_begin_line.modulate.a = 0.0
-	tw.parallel().tween_property(_begin_line, "modulate:a", 1.0, BEGIN_FADE).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_callback(_begin_ready).set_delay(BEGIN_FADE / 2.0)
+	tw.tween_property(_begin_line, "modulate:a", 1.0, BEGIN_FADE).set_trans(Tween.TRANS_SINE)
+	tw.tween_interval(LINE_ALONE)
+	tw.tween_property(holder, "modulate:a", 1.0, BUTTON_FADE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_callback(_begin_ready).set_delay(BUTTON_FADE / 2.0)
 
 
 ## The first button takes presses and focus.
