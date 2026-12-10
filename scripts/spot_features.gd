@@ -35,6 +35,14 @@ const WISPS := [
 	[286, 100, 9.5, 7.0]
 ]
 const C_WISP := Palette.WISP
+## The sketched spots' still scenery, sprites in art/src/spots.aseprite at the lake's 320x180 (owner, 2026-12-09:
+## drawings the owner can repaint); what moves is drawn here over them.
+const LAMPS_ART := preload("res://art/spots/lamps_8.png")
+const FALLS_ART := preload("res://art/spots/falls_2.png")
+const WEIR_ART := preload("res://art/spots/weir_9.png")
+const DEEP_ART := preload("res://art/spots/deep_10.png")
+## The pale thing far down, its middle at pixel (40, 20), at its brightest.
+const DEEP_PALE := preload("res://art/spots/deep_pale.png")
 
 var spot_id := 0
 var _t := 0.0
@@ -134,32 +142,20 @@ func _draw_wisps() -> void:
 
 ## Lantern Shallows' lamps: foot x, foot y (on the water), post height. Nearer ones lower on the screen and taller.
 const LAMPS := [[132, 112, 11], [178, 107, 8], [226, 121, 15], [282, 110, 10], [306, 128, 18]]
-## Stones under the clear shallows: x, y, width.
-const STONES := [[118, 150, 7], [160, 166, 10], [204, 141, 5], [248, 158, 8], [292, 171, 11], [140, 176, 6]]
 
 
 func _draw_lamps() -> void:
-	# Stones showing through the clear water, dim, their tops a shade lighter.
-	for st: Array in STONES:
-		var w: int = st[2]
-		draw_rect(Rect2(st[0], st[1], w, 2), Color(Palette.SLATE, 0.35))
-		draw_rect(Rect2(st[0] + 1, st[1] - 1, w - 2, 1), Color(Palette.STONE, 0.3))
+	# The stones under the water, the posts and lamps (art/src/spots.aseprite), then their light on the water.
+	draw_texture(LAMPS_ART, Vector2.ZERO)
 	for i in LAMPS.size():
 		var l: Array = LAMPS[i]
 		var x: float = l[0]
 		var foot: float = l[1]
-		var h: float = l[2]
 		# The light rippling on the water under it: short gold dashes, each row swaying on its own.
 		for r in range(1, 14):
 			var sway := sin(_t * 1.6 + r * 0.9 + i) * (1.0 + r * 0.15)
 			var w := maxf(1.0, 3.0 - r * 0.15)
 			draw_rect(Rect2(x - w / 2.0 + sway, foot + r, w, 1), Color(Palette.LAMP, 0.55 - r * 0.035))
-		# The post, its lit side, the lamp at the top with a stepped glow round it.
-		draw_rect(Rect2(x, foot - h, 1, h), Palette.WOOD)
-		for ring: Array in [[6.0, 0.06], [4.0, 0.1]]:
-			draw_circle(Vector2(x + 0.5, foot - h - 1.5), ring[0], Color(Palette.LAMP, ring[1]))
-		draw_rect(Rect2(x - 1, foot - h - 3, 3, 3), Palette.LAMP)
-		draw_rect(Rect2(x - 1, foot - h - 4, 3, 1), Palette.WOOD)
 	# Gold motes lifting off the water now and then.
 	for m in 5:
 		var k := fmod(_t * 0.12 + m * 0.21, 1.0)
@@ -178,11 +174,7 @@ func _draw_falls() -> void:
 	# Narrow where it pours over the notch, wider as it falls; pale water, brighter streaks running down at
 	# their own pace, darker gaps between.
 	var rows := int(FALLS_FOOT - FALLS_TOP)
-	for r in rows:
-		var w := 4.0 + r * 4.0 / rows
-		var y := FALLS_TOP + r
-		var x0 := roundf(FALLS_X - w / 2.0)
-		draw_rect(Rect2(x0, y, w, 1), Color(Palette.WHITE, 0.4))
+	draw_texture(FALLS_ART, Vector2.ZERO)
 	for c in 8:
 		var speed := 26.0 + float((c * 13) % 5) * 6.0
 		for n in 3:
@@ -195,8 +187,6 @@ func _draw_falls() -> void:
 		var k := fmod(_t * 0.7 + p * 0.29, 1.0)
 		var px := FALLS_X + (p - 4) * 2.0 + sin(p * 2.3) * 1.5
 		draw_rect(Rect2(px - 1, FALLS_FOOT - 1.0 - k * 6.0, 2, 2), Color(Palette.WHITE, (1.0 - k) * 0.55))
-	draw_rect(Rect2(FALLS_X - 8, FALLS_FOOT, 16, 1), Color(Palette.WHITE, 0.55))
-	draw_rect(Rect2(FALLS_X - 5, FALLS_FOOT + 1, 10, 1), Color(Palette.WHITE, 0.3))
 
 
 ## Old Weir: a low line of stones across the water at WEIR_Y from the pier's end to the far side, a gap where it
@@ -206,20 +196,7 @@ const WEIR_GAP := Vector2(196, 210)
 
 
 func _draw_weir() -> void:
-	var x := 98.0
-	var i := 0
-	while x < 320.0:
-		var sw := 4.0 + float((i * 7) % 3)
-		if x + sw > WEIR_GAP.x and x < WEIR_GAP.y:
-			x = WEIR_GAP.y
-			continue
-		var top := WEIR_Y - float((i * 5) % 2)
-		draw_rect(Rect2(x, top, sw - 1.0, WEIR_Y + 3.0 - top), Palette.SLATE)
-		draw_rect(Rect2(x, top, sw - 1.0, 1), Palette.STONE)
-		# Water lapping over its foot.
-		draw_rect(Rect2(x, WEIR_Y + 3.0, sw - 1.0, 1), Color(Palette.WHITE, 0.25))
-		x += sw
-		i += 1
+	draw_texture(WEIR_ART, Vector2.ZERO)
 	# The spill through the gap: white streaks pouring, foam spreading below.
 	for c in int(WEIR_GAP.y - WEIR_GAP.x):
 		var y := WEIR_Y + fmod(_t * (12.0 + c % 3 * 4.0) + c * 3.0, 6.0)
@@ -236,12 +213,7 @@ func _draw_deep() -> void:
 	draw_rect(Rect2(-200, 101, 720, 200), Color(Palette.WATER_DEEP, 0.18))
 	# The cold hole itself: the water darkening round the middle where the bottom drops out of sight, a faint
 	# lighter edge where the shelf ends (flattened by the view).
-	var hole := Vector2(206, 146)
-	draw_set_transform(hole, 0.0, Vector2(1.0, 0.3))
-	for ring: Array in [[78.0, 0.1], [62.0, 0.12], [46.0, 0.14]]:
-		draw_circle(Vector2.ZERO, ring[0], Color(Palette.WATER_DEEP, ring[1]))
-	draw_arc(Vector2.ZERO, 80.0, 0, TAU, 64, Color(Palette.PING, 0.12), 1.0)
-	draw_set_transform(Vector2.ZERO)
+	draw_texture(DEEP_ART, Vector2.ZERO)
 	for m in 4:
 		var k := fmod(_t * 0.08 + m * 0.27, 1.0)
 		var mx := 110.0 + fmod(m * 61.7, 200.0)
@@ -249,12 +221,8 @@ func _draw_deep() -> void:
 	var swim := fmod(_t, 45.0)
 	if swim < 12.0:
 		var k := swim / 12.0
-		var a := sin(k * PI) * 0.1
 		var at := Vector2(lerpf(330.0, 90.0, k), 150.0)
-		draw_set_transform(at, 0.0, Vector2(1.0, 0.32))
-		draw_circle(Vector2.ZERO, 34.0, Color(Palette.WHITE, a))
-		draw_circle(Vector2(40, 0), 14.0, Color(Palette.WHITE, a * 0.8))
-		draw_set_transform(Vector2.ZERO)
+		draw_texture(DEEP_PALE, at - Vector2(40, 20), Color(1, 1, 1, sin(k * PI)))
 
 
 ## Where a practice word on the water would be hard to see (owner, 2026-12-09: never where the scene hides it),
