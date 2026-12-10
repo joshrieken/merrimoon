@@ -93,6 +93,22 @@ func _open_spots() -> void:
 			Save.data["stars"][str(int(s["id"]))] = [0]
 
 
+## The window as the CRT filter sees it (owner, 2026-12-10: lines uneven after a fullscreen launch): its size,
+## the view's, and how many window pixels an art pixel is.
+func _window_numbers() -> String:
+	var root := get_tree().root
+	return (
+		"win %dx%d view %dx%d x%.2f"
+		% [
+			root.size.x,
+			root.size.y,
+			root.content_scale_size.x,
+			root.content_scale_size.y,
+			get_viewport().get_final_transform().x.x
+		]
+	)
+
+
 func _skip_intro() -> void:
 	if is_instance_valid(main.opening):
 		main.opening.skip_to_launch()
@@ -116,9 +132,10 @@ func _process(_delta: float) -> void:
 		return
 	var d: Dictionary = Save.data
 	_label.text = (
-		"%d fps\n%s  spot %d\ntrips %d  $%d  lv %d\npace %d wpm%s\n%s"
+		"%d fps  %s\n%s  spot %d\ntrips %d  $%d  lv %d\npace %d wpm%s\n%s"
 		% [
 			Engine.get_frames_per_second(),
+			_window_numbers(),
 			main.State.keys()[main.state],
 			int(d["spot"]),
 			int(d["trips"]),

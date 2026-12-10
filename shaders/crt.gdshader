@@ -6,12 +6,14 @@
 shader_type canvas_item;
 
 uniform sampler2D screen : hint_screen_texture, filter_nearest;
-// The view's size in art pixels and the picture's top left in them (scripts/crt.gd). How many screen pixels an
-// art pixel is comes from the screen texture itself, so it is right on a Retina screen too (owner, 2026-12-10:
-// "every fourth or so line is lighter": the window's scale and the screen's pixels disagreed and the lines drifted
-// across the rows); the lines are counted from the picture's first row, so each runs along one art row.
-uniform vec2 view_size = vec2(320.0, 180.0);
-uniform vec2 origin = vec2(0.0);
+// From Godot's own numbers each frame (scripts/crt.gd): how many window pixels an art pixel is (`scale_px`), where
+// the picture's first art pixel starts in the window (`origin_px`), and the window's width in its pixels
+// (`win_px`), against which the screen texture's own size gives the screen pixels per window pixel (2 on some
+// Retina setups). So the lines are an art row apart and run along the rows whatever the window did (owner,
+// 2026-12-10: "every fourth or so line is lighter", after a fullscreen launch, and still after leaving it).
+uniform float scale_px = 4.0;
+uniform vec2 origin_px = vec2(0.0);
+uniform float win_px = 1280.0;
 uniform float strength = 0.5;
 
 float luma(vec3 c) {
@@ -21,7 +23,8 @@ float luma(vec3 c) {
 void fragment() {
 	vec2 uv = SCREEN_UV;
 	vec3 c = texture(screen, uv).rgb;
-	float step_px = 1.0 / (SCREEN_PIXEL_SIZE.y * view_size.y);
+	float k = 1.0 / (SCREEN_PIXEL_SIZE.x * win_px);
+	float step_px = scale_px * k;
 	vec2 one = SCREEN_PIXEL_SIZE * step_px;
 	// The glow: the eight neighbours an art pixel away, and four two away, lifting a pixel toward the bright
 	// ones (never darkening it), most from the brightest.
@@ -39,7 +42,7 @@ void fragment() {
 	vec3 bloom = max(g - c, vec3(0.0)) * 0.3 + max(far - c, vec3(0.0)) * 0.12;
 	bloom *= smoothstep(0.35, 0.9, luma(max(g, far)));
 	c += bloom * strength;
-	vec2 at = uv / SCREEN_PIXEL_SIZE - origin * step_px;
+	vec2 at = uv / SCREEN_PIXEL_SIZE - origin_px * k;
 	// Lines only when an art pixel is big enough on the screen to show them (3 screen pixels or more).
 	float big = smoothstep(2.4, 3.2, step_px);
 	// The beam across its row: d is 0 at the row's middle, 1 at its edges; its width grows with the pixel's
