@@ -32,11 +32,11 @@ R = [
   "..rbmbbdKnkkkkkkkkkkkkknQEmsmbd.",  # 22
   "..rbmbbdKnkkkkkkkkkkkkknEFmsmbd.",  # 23
   "..rbmbbdKnkkkkkkkkkkkkkndbmsmbd.",  # 24
-  "..rbmbbddKkkkkkkkkkkkkkndbmsmbd.",  # 25
+  "..rbmbbddKkkkkkkkkkkkkndbbmsmbd.",  # 25
   "..rbmbbddKnkkkkkkkkkkkndbbmsmbd.",  # 26
   "..rbmbbdddKkkkkkkkkkkndbbbmsmbd.",  # 27
-  "..rbmbbddddKnkkkkkknddbbbbmsmbd.",  # 28
-  "..rbmbbdddddKKKKKKKdddbbbbmsmbd.",  # 29
+  "..rbmbbdddddKkkkkkkndbbbbbmsmbd.",  # 28
+  "..rbmbbddddddKKKKKKdddbbbbmsmbd.",  # 29
   "..rbmbbddddd......ddddbbbbmsmbd.",  # 30
   "..rbmbbdddd........dddbbbbmsmbd.",  # 31
   "..rbmbbd.................bmsmbd.",  # 32
