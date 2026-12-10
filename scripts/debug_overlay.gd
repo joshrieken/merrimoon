@@ -1,12 +1,15 @@
 class_name DebugOverlay
 extends CanvasLayer
 ## F1 in a debug build: the frame rate, the screen's state, the spot and the save's main numbers, top right, and
-## test keys while it shows (F5 $500, F6 every gear a level up, F7 this spot mastered, F8 every spot in the build
-## open, F9 straight to fishing: the opening, Odile's hello and the tuning done; F10 the next weather, F12 the next
-## time of day: neither is on the pause menu, owner 2026-12-09). Not added at all in a release build. (F3 and F4
-## are DeviceSim's.)
+## test keys while it shows (F2 past the opening's words to Launch shuttle, F5 $500, F6 every gear a level up, F7
+## this spot mastered, F8 every spot in the build open, F9 straight to fishing: the opening, Odile's hello and the
+## tuning done; F10 the next weather, F12 the next time of day: neither is on the pause menu, owner 2026-12-09).
+## Not added at all in a release build. (F3 and F4 are DeviceSim's.)
 
-const HELP := "F5 +$500  F6 gear+1\nF7 master spot\nF8 open spots\nF9 skip to fishing\nF10 weather  F12 time of day"
+const HELP := (
+	"F2 skip intro text\nF5 +$500  F6 gear+1\nF7 master spot\nF8 open spots\nF9 skip to fishing\n"
+	+ "F10 weather  F12 time of day"
+)
 
 var main: Node
 var _label: Label
@@ -41,6 +44,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif visible and event is InputEventKey and event.pressed and not event.echo:
 		var tool: Callable = (
 			{
+				KEY_F2: _skip_intro,
 				KEY_F5: _money,
 				KEY_F6: _gear,
 				KEY_F7: _master,
@@ -87,6 +91,11 @@ func _open_spots() -> void:
 				Save.data["permits"].append(int(s["id"]))
 		elif Save.data["stars"].get(str(int(s["id"])), []).is_empty():
 			Save.data["stars"][str(int(s["id"]))] = [0]
+
+
+func _skip_intro() -> void:
+	if is_instance_valid(main.opening):
+		main.opening.skip_to_launch()
 
 
 func _skip_to_fishing() -> void:

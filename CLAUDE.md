@@ -26,7 +26,7 @@ Rules for this repo:
   save with ordered migrations, English first (UI words via `tr()`, translation kept possible), typed GDScript (untyped warnings are errors), audio buses Music /
   Sfx / Ambience / Voice, the accessibility baseline, `screens/<name>/` folders, one ink fade between screens,
   a gold focus outline, `Fmt` for lb and coins. Addons only GUT, GodotSteam, an Aseprite importer; Steam only
-  through `Platform`; F1 debug overlay in debug builds (with test keys while it shows: F5 money, F6 gear, F7 master this spot, F8 open every spot, F9 straight to fishing); saves written temp-then-rename with 3 backups.
+  through `Platform`; F1 debug overlay in debug builds (with test keys while it shows: F2 past the opening's words to Launch shuttle, F5 money, F6 gear, F7 master this spot, F8 open every spot, F9 straight to fishing); saves written temp-then-rename with 3 backups.
 - **The device owns the save** (`user://`, versioned JSON). The server only checks trip reports for the
   leaderboards and keeps optional cloud saves (PORT.md).
 - **Keyboard required for typing**; everything else works on a controller too. Keep the input kind in saves and

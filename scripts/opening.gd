@@ -464,6 +464,13 @@ func _draw_seam() -> void:
 	)
 
 
+## Debug (F2 in the overlay; owner, 2026-12-09): straight past Begin and the words in space to Launch shuttle.
+func skip_to_launch() -> void:
+	if phase == "begin":
+		_on_begin()
+	_end_space(true)
+
+
 func _end_space(skipped: bool) -> void:
 	if phase != "space":
 		return
@@ -582,18 +589,23 @@ func _on_launch() -> void:
 				_shuttle.shut_and_wait()
 	)
 	_cue(at.call(LANDING), func() -> void: _end_landing(true))
+	# The ark's docking warning and the dock only for a shuttle that's coming back now; one held on the pier for
+	# Odile's call is still down there (owner, 2026-12-09: "the ark warning still played while the shuttle was down
+	# there").
 	_cue(
 		at.call(LANDING + 0.4),
 		func() -> void:
-			_light_mode = "dock-warn"
-			Sfx.play("dockWarn")
+			if is_instance_valid(_shuttle) and not _shuttle.held:
+				_light_mode = "dock-warn"
+				Sfx.play("dockWarn")
 	)
 	_cue(
 		at.call(LANDING + 1.95),
 		func() -> void:
-			_light_mode = "docked"
-			_light_t = 0.0
-			Sfx.play("dock")
+			if is_instance_valid(_shuttle) and not _shuttle.held:
+				_light_mode = "docked"
+				_light_t = 0.0
+				Sfx.play("dock")
 	)
 	_cue(
 		at.call(FLIGHT + 0.2),

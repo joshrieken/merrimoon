@@ -295,6 +295,9 @@ func _process(delta: float) -> void:
 			lifted.emit()
 			if _main != null:
 				Bay.of(_main).pulse(maxf(0.0, _fly_len - 0.9), 0.8)
+				# The ark's docking warning and the dock as it gets home, held back from the landing (opening.gd).
+				_later(maxf(0.0, _fly_len - 1.55), Sfx.play.bind("dockWarn"))
+				_later(_fly_len, Sfx.play.bind("dock"))
 	else:
 		_t += delta
 	_pose()
