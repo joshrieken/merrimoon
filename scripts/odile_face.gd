@@ -175,7 +175,4 @@ func _draw() -> void:
 		_put("sweat", h)
 	_put("e_" + _eye_set(), h)
 	_put("m_" + _mouth_set(), h)
-	# The screen's scanlines and a faint flicker (style.css .comm-face::after), light enough not to gray her face.
-	var dim := 0.6 if fmod(_mood_t + 1.5, 3.2) / 3.2 > 0.47 and fmod(_mood_t + 1.5, 3.2) / 3.2 < 0.48 else 1.0
-	for y in range(0, SIZE, 3):
-		draw_rect(Rect2(0, y * px, s.x, px), Color(0, 0, 0, 0.06 * dim))
+	# (No scanlines over her face: owner, 2026-12-09, "what's with these horizontal bars across her face".)

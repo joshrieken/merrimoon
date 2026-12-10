@@ -118,7 +118,7 @@ func _init() -> void:
 	_keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_keys.draw.connect(_draw_keys)
 	screen.add_child(_keys)
-	# Scanlines over the glass.
+	# Scanlines on the glass, under what's on the screen (owner, 2026-12-09: not across her face).
 	var lines := Control.new()
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lines.draw.connect(
@@ -127,6 +127,7 @@ func _init() -> void:
 				lines.draw_rect(Rect2(0, y, lines.size.x, 1), Color(Palette.VEIL, 0.16))
 	)
 	screen.add_child(lines)
+	screen.move_child(lines, inside.get_index())
 	# Contacts: Odile, her face, who she is, the call icon.
 	var contacts := VBoxContainer.new()
 	var odile := Button.new()
