@@ -2,7 +2,7 @@
 had glints of translucent white with no glass under them (holes that showed the sky through the domes) and an
 outline a little short of solid. Each glint is put over the glass beside it and made as solid as the look is; the
 outline is made as solid as the look. The night look is the whole ark at 60%, so "solid" there is its alpha.
-Also pairs the left running light with a green one on the right. Writes fixed PNGs to OUT for tools/art/add_layer.lua (art/src/opening_ark.aseprite is the truth after)."""
+Also outlines the domes' flat tops, pairs the left running light with a green one on the right. Writes fixed PNGs to OUT for tools/art/add_layer.lua (art/src/opening_ark.aseprite is the truth after)."""
 import sys
 from PIL import Image
 
@@ -56,5 +56,13 @@ for look in ["space", "night", "day"]:
     green = (118, 232, 160) if look != "day" else (150, 245, 185)
     for y in (49, 50):
         px[174, y] = (*green, solid)
+    # The domes' flat tops had no outline (owner, 2026-12-09): glass straight against the sky. A run of 3 or more
+    # glass pixels with nothing above gets the outline's color above it (the corners of the steps already have it).
+    rim = (214, 224, 255) if look != "day" else (237, 242, 255)
+    for y in range(1, 45):
+        run = [x for x in range(W) if px[x, y][3] and px[x, y][1] > 200 and px[x, y][0] < 160 and not px[x, y - 1][3]]
+        for x in run:
+            if sum(1 for d in (-2, -1, 1, 2) if x + d in run) >= 2:
+                px[x, y - 1] = (*rim, solid)
     im.save(f"{OUT}/ark_big_{look}.png")
     print(look, "solid", solid, "fixed", fixed)

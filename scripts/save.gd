@@ -10,11 +10,21 @@ const BACKUPS := 3
 ## The pace before any tuning (the tuning comes with the demo; PORT.md).
 const START_PACE := 30
 
-var path := "user://save.json"
+## Run with a script (`-s`: tests, tools/*.gd, film scripts) or for a few frames (`--quit-after`: the checks) it
+## is a file of its own, as Settings' is, emptied at launch: a run must never read or change the owner's save
+## (2026-12-09: the Days tests wrote a fresh save, at night, over it on every check).
+const TOOL_PATH := "user://tool_save.json"
+var scripted := Array(OS.get_cmdline_args()).any(
+	func(a: String) -> bool: return a in ["-s", "--script", "--quit-after"]
+)
+var path := TOOL_PATH if scripted else "user://save.json"
 var data: Dictionary = {}
 
 
 func _init() -> void:
+	if scripted:
+		for p: String in [path] + range(1, BACKUPS + 1).map(func(i: int) -> String: return "%s.%d" % [path, i]):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	load_save()
 
 

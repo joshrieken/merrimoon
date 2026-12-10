@@ -64,8 +64,8 @@ func _draw() -> void:
 ## "Hold Space to skip" in the bottom right corner of the screen, on a dark tag so it reads over any sky (owner,
 ## 2026-12-08: it was too faint to read); `held` 0..1 fills the ring beside it while a hold is on (-1: none). `fade`
 ## eases it in. Shared with the opening.
-## How much of the hint shows while nothing is on it.
-const QUIET := 0.45
+## How much of the hint shows while nothing is on it: about as much as the menu button (owner, 2026-12-09).
+const QUIET := 0.3
 
 
 static func draw_hint(canvas: CanvasItem, font: Font, held: float, fade := 1.0) -> void:
@@ -81,7 +81,7 @@ static func draw_hint(canvas: CanvasItem, font: Font, held: float, fade := 1.0) 
 	var base := mid + UiTheme.CAP_10 / 2.0
 	# Quiet until the pointer is on it (or a hold is on), then full, easing between (owner, 2026-12-08). Quiet, not
 	# gone (2026-12-09: at 22% on a plain dark tag it vanished, and over the morning sky it couldn't be seen at all):
-	# a darker tag under lighter words, so it reads over any sky.
+	# a dark tag under its words, so it reads over any sky, as the menu button does.
 	var box := Rect2(c.x - 7.0, mid - 6.0, right - (c.x - 7.0), 12.0)
 	var want := 1.0 if held >= 0.0 or box.has_point(canvas.get_local_mouse_position()) else QUIET
 	var k: float = move_toward(float(canvas.get_meta("hint_k", QUIET)), want, 0.08)
@@ -90,7 +90,15 @@ static func draw_hint(canvas: CanvasItem, font: Font, held: float, fade := 1.0) 
 	canvas.draw_rect(
 		Rect2(c.x - 7.0, mid - 6.0, right - (c.x - 7.0), 12.0), Color(Palette.LABEL_SHADOW, minf(1.0, 1.5 * a))
 	)
-	canvas.draw_arc(c, 3.0, 0.0, TAU, 14, Color(Palette.INK, 0.6 * a), 1.0)
+	canvas.draw_arc(c, 3.0, 0.0, TAU, 14, Color(Palette.DIM, a), 1.0)
 	if held >= 0.0:
 		canvas.draw_arc(c, 3.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(held, 0.0, 1.0), 14, Color(Palette.GOOD, a), 1.0)
-	canvas.draw_string(font, Vector2(text_x, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.INK, a))
+	canvas.draw_string(
+		font,
+		Vector2(text_x, base),
+		label,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		10,
+		Color(Palette.DIM if held < 0.0 else Palette.INK, a)
+	)

@@ -9,7 +9,9 @@ extends Node
 ## and never goes fullscreen: a run must never read or change the owner's settings, or cover the screen. Each run
 ## starts from the defaults (the file is cleared at launch), so what one run changed never leaks into the next.
 const TOOL_PATH := "user://tool_settings.cfg"
-var scripted := "-s" in OS.get_cmdline_args() or "--script" in OS.get_cmdline_args()
+var scripted := Array(OS.get_cmdline_args()).any(
+	func(a: String) -> bool: return a in ["-s", "--script", "--quit-after"]
+)
 var path := TOOL_PATH if scripted else "user://settings.cfg"
 ## Volume sliders by bus, 0-100, heard on a square curve so the middle sounds like the middle (as the prototype).
 ## The audio buses (PORT.md): Music, Sfx, Ambience (the night around the lake), and Voice, which goes through Sfx
