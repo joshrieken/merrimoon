@@ -53,6 +53,17 @@ const SLACK := 24.0
 ## off (owner, 2026-12-10: a pointer far past the fish left the lure out of reach when it ran).
 const LEASH := 40.0
 
+## Things floating off the straight way in (owner, 2026-12-10: "things you can navigate to... like treasure chests"):
+## steer the lure over one to pick it up. Each: its icon (the game's pixel icons; a chest needs drawing) and words.
+const FINDS: Array[Array] = [
+	["🍾", "A bottle with a note"],
+	["🌟", "A star shard"],
+	["🗺", "A scrap of star chart"],
+	["🎣", "Someone's lost lure"],
+]
+## How near the lure (or the fish) must pass to pick one up.
+const PICK := 7.0
+
 ## The keys that steer the lure, like the stick (owner, 2026-12-10).
 const MOVE_KEYS := {
 	KEY_W: Vector2.UP,
@@ -85,6 +96,8 @@ var _run_strain := 0.0
 var _landed := 0
 ## A feeding frenzy, while one runs (F or Y between fish).
 var _frenzy: Frenzy = null
+## This fish's finds in the water: [position, FINDS index, picked up (seconds since, or -1)].
+var _finds: Array = []
 var _fx := Node2D.new()
 var _phase := "wait"
 var _t := 0.0
@@ -164,6 +177,14 @@ func _reset() -> void:
 	_t = 0.0
 	_stress = 0.0
 	_fish = HOME + Vector2(_start_d, 2.0)
+	# One find (two from level 3), off to the side of the straight way in, so getting it is a detour.
+	_finds.clear()
+	for i in 1 if _level < 3 else 2:
+		var along := randf_range(0.3, 0.8)
+		var side := (1.0 if randf() < 0.5 else -1.0) * randf_range(12.0, 20.0)
+		var at := HOME.lerp(_fish, along) + Vector2(0, side)
+		at = at.clamp(WATER.position + Vector2(6, 6), WATER.end - Vector2(6, 6))
+		_finds.append([at, randi() % FINDS.size(), -1.0])
 	_end = _fish + Vector2(-6, 0)
 	_end_v = Vector2.ZERO
 	_fish_v = Vector2.ZERO
@@ -294,6 +315,7 @@ func _process(delta: float) -> void:
 			_rumble(0.4, 0.5, 0.3)
 	if _phase == "swim":
 		_swim(delta)
+		_pick_up()
 	elif _phase == "rest":
 		# Resting at the surface by the pier, calm, bobbing a little.
 		_fish = _fish.lerp(HOME + Vector2(0, sin(_t * 2.0)), 1.0 - exp(-delta * 2.0))
@@ -301,6 +323,9 @@ func _process(delta: float) -> void:
 	elif _phase == "wait":
 		# Nosing about the hook.
 		_fish = HOME + Vector2(_start_d + sin(_t * 0.9) * 5.0, 2.0 + sin(_t * 1.7) * 2.0)
+	for f: Array in _finds:
+		if float(f[2]) >= 0.0:
+			f[2] = float(f[2]) + delta
 	_turn(delta)
 	_pulse(delta)
 	for r: Array in _ripples:
@@ -432,6 +457,18 @@ func _swim(delta: float) -> void:
 		Sfx.play("cleared", 0.0, 0.0, -6.0)
 
 
+## A find under the lure or the fish: picked up, with a pop.
+func _pick_up() -> void:
+	for f: Array in _finds:
+		var at: Vector2 = f[0]
+		if float(f[2]) < 0.0 and (at.distance_to(_end) < PICK or at.distance_to(_fish) < PICK):
+			f[2] = 0.0
+			_ripple(at, 0.7)
+			Sfx.play("coin", 0.0, 0.0, -6.0)
+			_rumble(0.15, 0.2, 0.08)
+			_say("Got it: %s" % FINDS[int(f[1])][1].to_lower())
+
+
 ## A run over: it tires; followed without straining the line, a "Nice!", a sparkle, and it tires more.
 func _end_run() -> void:
 	var clean := _run_strain < 0.25
@@ -526,6 +563,7 @@ func _ripple(at: Vector2, secs: float) -> void:
 
 func _draw_fx() -> void:
 	_draw_home()
+	_draw_finds()
 	for r: Array in _ripples:
 		var k: float = r[1] / r[2]
 		_fx.draw_arc(r[0], 3.0 + 10.0 * k, 0.0, TAU, 20, Color(Palette.LINE, 0.5 * (1.0 - k)), 1.0)
@@ -547,6 +585,29 @@ func _draw_home() -> void:
 	var throb := 0.5 + 0.5 * sin(_t * 4.0)
 	_fx.draw_arc(HOME, 6.0 + throb, 0.0, TAU, 18, Color(Palette.GOLD, 0.35 + 0.2 * throb), 1.0)
 	_fx.draw_circle(HOME, 1.5, Color(Palette.GOLD, 0.8))
+
+
+## The finds bobbing in the water, a faint glint round each; picked up, it rises and fades.
+func _draw_finds() -> void:
+	if _phase == "frenzy":
+		return
+	var font := UiTheme.font()
+	for i in _finds.size():
+		var f: Array = _finds[i]
+		var at: Vector2 = f[0]
+		var since := float(f[2])
+		var a := 1.0
+		if since >= 0.0:
+			a = clampf(1.0 - since / 0.8, 0.0, 1.0)
+			if a <= 0.0:
+				continue
+			at += Vector2(0, -14.0 * since)
+		else:
+			at += Vector2(0, sin(_t * 2.0 + i * 1.7) * 0.8)
+			_fx.draw_arc(at, 6.0 + sin(_t * 3.0 + i), 0.0, TAU, 14, Color(Palette.GOLD, 0.3), 1.0)
+		var icon := Icons.swap(FINDS[int(f[1])][0])
+		var w := font.get_string_size(icon, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		_fx.draw_string(font, at + Vector2(-w / 2.0, 4), icon, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 1, 1, a))
 
 
 ## Lifted in: the fish rises out of the water toward the rod, its star pattern lighting up on its back and joining
@@ -764,6 +825,9 @@ func _draw_words() -> void:
 	var tally := "Level %d of 5: %s   Landed %d" % [_level, names[_level], _landed]
 	if _phase in ["landed", "lost"] and _t > 0.6:
 		tally = "Press to go again   Landed %d" % _landed
+		var got := _finds.filter(func(f: Array) -> bool: return float(f[2]) >= 0.0)
+		if not got.is_empty():
+			tally += "   Found %d" % got.size()
 	_text(tally, Vector2(160, 121), Color(Palette.GOLD, 0.9), 8)
 	if _phase == "swim":
 		# How scared it is: a bar under the words; full, it gets away.
@@ -799,7 +863,7 @@ func _draw_card() -> void:
 	var mover := "Mouse, stick, WASD or arrows: steer the lure"
 	_text(mover, Vector2(160, 52), Palette.INK, 10)
 	_text("Blue, resting: lead it in to the pier", Vector2(160, 63), Palette.GOOD, 10)
-	_text("Orange, running: follow it", Vector2(160, 74), Palette.WARN, 10)
+	_text("Orange, running: follow it. Steer over finds", Vector2(160, 74), Palette.WARN, 10)
 	_text("Too hard and it gets away. F or Y: a frenzy", Vector2(160, 85), Palette.DIM, 10)
 	_text("Click, Space or A to hook. Esc, B or right click to leave", Vector2(160, 99), Palette.DIM, 8)
 
