@@ -64,6 +64,8 @@ const BOTTOM_ROW := 176.0
 ## The clouds drifting (owner, 2026-12-08): each cloud cut from the clouds layer (left, top, width, height) and
 ## how many seconds it takes to move a pixel right; they come round again past the screen's edge.
 const CLOUDS := [[35, 19, 50, 12, 1.3], [152, 10, 36, 9, 0.95], [240, 16, 44, 11, 1.6]]
+## Thin cirrus higher up, slower (farther off; owner, 2026-12-09); the same art layer (tools/art/cirrus.py).
+const WISPS := [[8, 2, 40, 3, 3.2], [98, 1, 52, 3, 4.1], [198, 4, 36, 3, 2.7], [284, 2, 30, 3, 3.6]]
 var _clouds: Node2D
 var _cloud_t := 0.0
 var _sky_colors := [Palette.SHADOW, Palette.SHADOW]  # (the sky over the picture, [night, day]; the water's below)
@@ -506,7 +508,7 @@ func _fit_screen() -> void:
 	_clouds.queue_redraw()
 
 
-## The clouds drift, each at its own pace (c[4] seconds a pixel, livelier since 2026-12-09), gliding smoothly.
+## The clouds and cirrus drift, each at its own pace (c[4] seconds a pixel), gliding smoothly.
 func _drift_clouds(delta: float) -> void:
 	_cloud_t += delta
 	_clouds.queue_redraw()
@@ -515,8 +517,7 @@ func _drift_clouds(delta: float) -> void:
 func _draw_clouds() -> void:
 	var tex: Texture2D = _layer["clouds"].texture
 	var r := Screen.rect()
-	for i in CLOUDS.size():
-		var c: Array = CLOUDS[i]
+	for c: Array in CLOUDS + WISPS:
 		var w := float(c[2])
 		var step := _cloud_t / float(c[4])
 		# Round the screen: off the right edge, back in from the left.
@@ -643,7 +644,6 @@ func _process(delta: float) -> void:
 		_layer["shimmer"].modulate.a = 0.7 + 0.3 * sin(_t * 2.1)
 		var u := (_t - ark_still_at) * 0.5
 		_layer["ark"].position.y = sin(u) * minf(1.0, u / PI)
-	# (ArkLook draws the ark and its reflection; this places the reflection, mirrored about the horizon.)
 	var ark: Sprite2D = _layer["ark"]
 	_ark_refl.visible = ark.visible
 	_ark_refl.position = Vector2(ark.position.x, 21.0 - ark.position.y)
