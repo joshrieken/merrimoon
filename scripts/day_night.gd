@@ -28,6 +28,29 @@ const LIGHTS := {
 	"evening": {"grade": Vector3(1.0, 0.8, 0.72), "add": Vector3(0.13, 0.05, 0.0), "sun": 30.0},
 }
 
+## A day running past on a clock (owner, 2026-12-10: trying a real-time day; Shift+F12 in the debug overlay): the
+## hour, 0 to 24, or -1 when off. While it runs, the clock sets everything below, blending all the time: dawn
+## fading night into day, the lights easing morning to noon to afternoon to evening, the sun sliding down, dusk
+## fading day into night. Nothing is saved.
+var clock := -1.0
+## How many real seconds the whole day takes while it runs.
+const CLOCK_DAY := 60.0
+## How much is day (`k`) through the day: hour, amount; dawn and dusk are the slopes.
+const DAYLIGHT: Array[Vector2] = [
+	Vector2(0, 0), Vector2(5, 0), Vector2(7, 1), Vector2(19, 1), Vector2(21, 0), Vector2(24, 0)
+]
+## The day's light through the day: hour, LIGHTS key (night hides it, so it only matters from dawn to dusk).
+const LIGHT_HOURS: Array = [
+	[0.0, "evening"],
+	[5.0, "morning"],
+	[8.0, "morning"],
+	[12.0, "noon"],
+	[14.0, "noon"],
+	[16.0, "afternoon"],
+	[18.5, "evening"],
+	[24.0, "evening"],
+]
+
 var day := false
 var k := 0.0
 ## The light by day (LIGHTS), and what's shown of it now: easing over TURN from the last one when it changes.
@@ -105,6 +128,9 @@ var lapsing := false
 func _process(delta: float) -> void:
 	# (Its own clock runs on real time, whatever the lapse.)
 	delta /= Engine.time_scale
+	if clock >= 0.0:
+		_run_clock(delta)
+		return
 	var turning_now := k != (1.0 if day else 0.0) or _lk < 1.0
 	var lapse: bool = turning_now and not Settings.scripted and not get_tree().paused and calm.call()
 	if lapse != lapsing:
@@ -123,6 +149,57 @@ func _process(delta: float) -> void:
 		_show(move_toward(k, target, delta / TURN))
 		if k == target:
 			turned.emit(day)
+
+
+## Starts or stops the day running past, from an hour that matches what's shown (5 pm by day, 10 pm by night: no
+## jump, and dusk or dawn comes soon); stopped, it settles back on what the slot says.
+func run_clock(on: bool) -> void:
+	if on:
+		clock = 17.0 if k >= 0.5 else 22.0
+		if lapsing:
+			lapsing = false
+			Engine.time_scale = 1.0
+		return
+	clock = -1.0
+	_from = {"grade": grade, "add": add, "sun": sun}
+	light = wants_light()
+	_lk = 0.0
+	day = k >= 0.5
+	refresh()
+
+
+func _run_clock(delta: float) -> void:
+	clock = fmod(clock + delta * 24.0 / CLOCK_DAY, 24.0)
+	var v := _between(DAYLIGHT, clock)
+	# The light: between the two LIGHTS around this hour, eased.
+	for i in range(1, LIGHT_HOURS.size()):
+		var b: Array = LIGHT_HOURS[i]
+		if clock <= float(b[0]):
+			var a: Array = LIGHT_HOURS[i - 1]
+			var e := smoothstep(float(a[0]), float(b[0]), clock)
+			var la: Dictionary = LIGHTS[a[1]]
+			var lb: Dictionary = LIGHTS[b[1]]
+			grade = (la["grade"] as Vector3).lerp(lb["grade"], e)
+			add = (la["add"] as Vector3).lerp(lb["add"], e)
+			sun = lerpf(float(la["sun"]), float(lb["sun"]), e)
+			light = String(b[1]) if e > 0.5 else String(a[1])
+			break
+	var was := day
+	day = v >= 0.5
+	if day != was:
+		turning.emit(day)
+		turned.emit(day)
+	_push(v)
+
+
+## A curve's value at `x`: eased between the points around it.
+static func _between(points: Array[Vector2], x: float) -> float:
+	for i in range(1, points.size()):
+		if x <= points[i].x:
+			var a := points[i - 1]
+			var b := points[i]
+			return lerpf(a.y, b.y, smoothstep(a.x, b.x, x))
+	return points[-1].y
 
 
 ## A day color in the day's light now (as the shaders grade the day art).
@@ -152,6 +229,12 @@ func _show(v: float) -> void:
 	grade = (_from.get("grade", to["grade"]) as Vector3).lerp(to["grade"], e)
 	add = (_from.get("add", to["add"]) as Vector3).lerp(to["add"], e)
 	sun = lerpf(float(_from.get("sun", to["sun"])), float(to["sun"]), e)
+	_push(v)
+
+
+## What's shown: `v` of day, in the light now, on every material following.
+func _push(v: float) -> void:
+	k = v
 	_materials = _materials.filter(func(w: WeakRef) -> bool: return w.get_ref() != null)
 	for w: WeakRef in _materials:
 		var m := w.get_ref() as ShaderMaterial
