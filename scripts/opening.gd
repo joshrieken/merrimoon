@@ -35,6 +35,10 @@ const BEGIN_OUT := 2.0
 const RISE_SECS := 2.4
 const RISE_SINK := 4.0
 const RISE_TAP := 0.06
+## Its notes, a smidge melancholy (owner, 2026-12-10): each quarter climbs a minor scale (root, minor third, fourth),
+## and the top lands on a low, quiet minor chord rather than a jingle. Pitch ratios.
+const RISE_NOTES: Array[float] = [0.8, 0.952, 1.068]
+const RISE_CHORD: Array[float] = [0.6, 0.713, 0.899]
 const LAUNCH := 3.5
 const LANDING := 9.0
 const FLIGHT := 11.0
@@ -372,7 +376,7 @@ func _rise_step(delta: float) -> void:
 	else:
 		_rise_k = maxf(0.0, _rise_k - delta / RISE_SINK)
 	if floorf(_rise_k * 4.0) > floorf(was * 4.0) and _rise_k < 1.0:
-		Sfx.play("blip", 0.0, 0.8 + 0.12 * floorf(_rise_k * 4.0), -14.0)
+		Sfx.play("blip", 0.0, RISE_NOTES[int(_rise_k * 4.0) - 1], -14.0)
 	_rise_fill.queue_redraw()
 	if _rise_k >= 1.0:
 		_rise_held = false
@@ -383,7 +387,9 @@ func _rise_step(delta: float) -> void:
 ## Up you get (owner, 2026-12-10: "something cool when finished holding"): the button flashes bright and pops, and
 ## rays of sunrise burst out of it with a few sparks, while it fades as before.
 func _rise_up() -> void:
-	Sfx.play("cleared", 0.0, 0.0, -6.0)
+	for i in RISE_CHORD.size():
+		# (A soft strum: each note a hair after the last.)
+		Sfx.play("blip", i * 0.06, RISE_CHORD[i], -9.0)
 	_burst_t = 0.0
 	_burst = Node2D.new()
 	# (Drawn on the node it's given: a redraw can still come after _burst is let go.)
