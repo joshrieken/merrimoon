@@ -37,7 +37,7 @@ R = [
   "..rbmbbdddKkkkkkkkkkkndbbbmsmbd.",  # 27
   "..rbmbbdddddKkkkkkkndbbbbbmsmbd.",  # 28
   "..rbmbbddddddKKKKKKdddbbbbmsmbd.",  # 29
-  "..rbmbbddddd......ddddbbbbmsmbd.",  # 30
+  "..rbmbbddddd.......dddbbbbmsmbd.",  # 30
   "..rbmbbdddd........dddbbbbmsmbd.",  # 31
   "..rbmbbd.................bmsmbd.",  # 32
   ".rbmmbd...................bmsmbd",  # 33
