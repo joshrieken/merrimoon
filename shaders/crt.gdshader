@@ -1,34 +1,67 @@
-// The CRT filter (scripts/crt.gd): the finished screen seen through an old monitor. Scanlines on the art's own
-// rows (each art pixel's row darker at its edges), a faint phosphor grille across the screen's columns, a little
-// glow bleeding from bright pixels into their neighbours, and darker corners. `strength` 0..1.
+// The CRT filter (scripts/crt.gd): the finished screen seen through an old monitor (owner, 2026-12-10: made
+// better). Each art row is a scan of the beam: brightest down its middle, falling off to dark at its edges, and
+// a bright pixel's beam wider than a dark one's (so light things stay solid, dark ones show their lines). A soft
+// glow from bright pixels into their neighbours, a faint phosphor grille across the screen's columns, darker
+// corners; what the lines take is given back so the picture keeps its brightness. `strength` 0..1.
 shader_type canvas_item;
 
 uniform sampler2D screen : hint_screen_texture, filter_nearest;
-uniform float step_px = 4.0;
+// The view's size in art pixels and the picture's top left in them (scripts/crt.gd). How many screen pixels an
+// art pixel is comes from the screen texture itself, so it is right on a Retina screen too (owner, 2026-12-10:
+// "every fourth or so line is lighter": the window's scale and the screen's pixels disagreed and the lines drifted
+// across the rows); the lines are counted from the picture's first row, so each runs along one art row.
+uniform vec2 view_size = vec2(320.0, 180.0);
+uniform vec2 origin = vec2(0.0);
 uniform float strength = 0.5;
+
+float luma(vec3 c) {
+	return dot(c, vec3(0.299, 0.587, 0.114));
+}
 
 void fragment() {
 	vec2 uv = SCREEN_UV;
 	vec3 c = texture(screen, uv).rgb;
+	float step_px = 1.0 / (SCREEN_PIXEL_SIZE.y * view_size.y);
 	vec2 one = SCREEN_PIXEL_SIZE * step_px;
-	vec3 g = texture(screen, uv + vec2(one.x, 0.0)).rgb + texture(screen, uv - vec2(one.x, 0.0)).rgb
-		+ texture(screen, uv + vec2(0.0, one.y)).rgb + texture(screen, uv - vec2(0.0, one.y)).rgb;
-	g *= 0.25;
-	// The glow: bright neighbours lift a pixel, never darken it.
-	c += max(g - c, vec3(0.0)) * 0.35 * strength + g * g * 0.08 * strength;
-	vec2 at = uv / SCREEN_PIXEL_SIZE;
-	float big = step(2.5, step_px);
-	// Scanlines: across each art row, darkest at its top and bottom edges.
-	float f = fract(at.y / step_px) * 2.0 - 1.0;
-	float line = 1.0 - big * strength * 0.55 * f * f;
-	// The grille: each screen column leans red, green or blue in turn.
+	// The glow: the eight neighbours an art pixel away, and four two away, lifting a pixel toward the bright
+	// ones (never darkening it), most from the brightest.
+	vec3 g = vec3(0.0);
+	for (int i = -1; i <= 1; i++) {
+		for (int j = -1; j <= 1; j++) {
+			if (i != 0 || j != 0) {
+				g += texture(screen, uv + vec2(float(i), float(j)) * one).rgb * (i == 0 || j == 0 ? 1.0 : 0.6);
+			}
+		}
+	}
+	g /= 6.4;
+	vec3 far = (texture(screen, uv + vec2(2.0 * one.x, 0.0)).rgb + texture(screen, uv - vec2(2.0 * one.x, 0.0)).rgb
+		+ texture(screen, uv + vec2(0.0, 2.0 * one.y)).rgb + texture(screen, uv - vec2(0.0, 2.0 * one.y)).rgb) * 0.25;
+	vec3 bloom = max(g - c, vec3(0.0)) * 0.3 + max(far - c, vec3(0.0)) * 0.12;
+	bloom *= smoothstep(0.35, 0.9, luma(max(g, far)));
+	c += bloom * strength;
+	vec2 at = uv / SCREEN_PIXEL_SIZE - origin * step_px;
+	// Lines only when an art pixel is big enough on the screen to show them (3 screen pixels or more).
+	float big = smoothstep(2.4, 3.2, step_px);
+	// The beam across its row: d is 0 at the row's middle, 1 at its edges; its width grows with the pixel's
+	// brightness.
+	float d = abs(fract(at.y / step_px + 1000.0) - 0.5) * 2.0;
+	float w = mix(0.75, 1.15, sqrt(luma(c)));
+	float beam = exp(-1.6 * pow(d / w, 2.4));
+	// (Divided by the beam's own average across a row, so a row keeps its brightness on the whole.)
+	float avg = 0.0;
+	for (int k = 0; k < 8; k++) {
+		avg += exp(-1.6 * pow((float(k) + 0.5) / 8.0 / w, 2.4));
+	}
+	avg /= 8.0;
+	float line = mix(1.0, beam / avg, big * strength * 0.5);
+	// The grille: each screen column leans red, green or blue in turn, faintly.
 	float col = mod(floor(at.x), 3.0);
-	vec3 mask = vec3(col == 0.0 ? 1.0 : 0.82, col == 1.0 ? 1.0 : 0.82, col == 2.0 ? 1.0 : 0.82);
-	mask = mix(vec3(1.0), mask, big * strength * 0.45);
+	vec3 mask = vec3(col == 0.0 ? 1.0 : 0.86, col == 1.0 ? 1.0 : 0.86, col == 2.0 ? 1.0 : 0.86);
+	mask = mix(vec3(1.0), mask, big * strength * 0.5);
 	// Darker corners.
 	vec2 v = uv * (1.0 - uv);
-	float vig = pow(clamp(v.x * v.y * 16.0, 0.0, 1.0), 0.18 * strength);
-	// What the lines and grille take away, given back in brightness.
-	c *= 1.0 + 0.3 * strength * big;
+	float vig = pow(clamp(v.x * v.y * 18.0, 0.0, 1.0), 0.16 * strength);
+	// What the grille takes away, given back.
+	c /= mix(1.0, 0.907, big * strength * 0.5);
 	COLOR = vec4(c * line * mask * vig, 1.0);
 }

@@ -31,5 +31,7 @@ func _process(_delta: float) -> void:
 	_rect.position = r.position
 	_rect.size = r.size
 	var m := _rect.material as ShaderMaterial
-	m.set_shader_parameter("step_px", get_viewport().get_final_transform().x.x)
+	m.set_shader_parameter("view_size", r.size)
+	# (The picture's own top left in the view: Screen.frame's, which can be a fraction.)
+	m.set_shader_parameter("origin", Screen.frame.position - r.position)
 	m.set_shader_parameter("strength", STRENGTH[mode])
