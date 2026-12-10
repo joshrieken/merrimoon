@@ -32,8 +32,8 @@ func _ready() -> void:
 	Screen.follow(
 		self,
 		func() -> void:
-			_label.size = Vector2(150, 100)
-			_label.position = Vector2(Screen.safe.end.x - 154, Screen.safe.position.y + 2)
+			_label.size = Vector2(200, 110)
+			_label.position = Vector2(Screen.safe.end.x - 204, Screen.safe.position.y + 2)
 	)
 
 
@@ -98,7 +98,7 @@ func _open_spots() -> void:
 func _window_numbers() -> String:
 	var root := get_tree().root
 	return (
-		"win %dx%d view %dx%d x%.2f"
+		"win %dx%d view %dx%d x%.1f"
 		% [
 			root.size.x,
 			root.size.y,
@@ -132,7 +132,7 @@ func _process(_delta: float) -> void:
 		return
 	var d: Dictionary = Save.data
 	_label.text = (
-		"%d fps  %s\n%s  spot %d\ntrips %d  $%d  lv %d\npace %d wpm%s\n%s"
+		"%d fps\n%s\n%s  spot %d\ntrips %d  $%d  lv %d\npace %d wpm%s\n%s"
 		% [
 			Engine.get_frames_per_second(),
 			_window_numbers(),
