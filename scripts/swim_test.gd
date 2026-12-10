@@ -48,6 +48,9 @@ const DRAG := 20.0
 const DRAG_SECS := 0.35
 ## Slack: how far the fish can trail the line before it strains.
 const SLACK := 24.0
+## How far the lure can get from the fish: it's on the end of the line in the fish's mouth, so it never wanders
+## off (owner, 2026-12-10: a pointer far past the fish left the lure out of reach when it ran).
+const LEASH := 40.0
 
 var main: Node
 ## The level, 1 to 5 (owner, 2026-12-10: "easier at first and increase in difficulty"): up one for each fish landed,
@@ -272,7 +275,13 @@ func _move_line(delta: float) -> void:
 	_end_v = _end_v.lerp(want, 1.0 - exp(-delta * LINE_GRIP))
 	var turn := (_end_v - before).length() / maxf(delta, 0.001)
 	_yank = lerpf(_yank, clampf((turn - 150.0) / 250.0, 0.0, 1.0), 1.0 - exp(-delta * 12.0))
+	var was := _end
 	_end = (_end + _end_v * delta).clamp(WATER.position, WATER.end)
+	if _phase in ["swim", "rest"] and _end.distance_to(_fish) > LEASH:
+		_end = _fish + (_end - _fish).normalized() * LEASH
+	# (Held at an edge or the leash, it stops there rather than pressing on, so it answers at once on the way back.)
+	if delta > 0.0:
+		_end_v = (_end - was) / delta
 
 
 func _swim(delta: float) -> void:
@@ -316,7 +325,9 @@ func _swim(delta: float) -> void:
 				* (1.0 - 0.6 * smoothstep(0.6, 1.0, _mood_t / _mood_len))
 			)
 			_fish_v = _fish_v.lerp(_run_dir * speed, 1.0 - exp(-delta * 6.0))
-			_strain = clampf((gap - _k(30.0, SLACK)) / 12.0, 0.0, 1.0)
+			# Strain is the line held back behind it, against the run; out ahead or to the side is slack given, fine.
+			var behind := (_fish - _end).dot(_run_dir)
+			_strain = clampf((behind - _k(30.0, SLACK)) / 12.0, 0.0, 1.0)
 			_stress = minf(1.0, _stress + _strain * _k(0.15, 0.36) * delta)
 			_run_strain = maxf(_run_strain, _strain)
 			if _strain > 0.4:
@@ -373,8 +384,8 @@ func _to_mood(m: String) -> void:
 		"warn":
 			_mood_len = _k(0.9, WARN_SECS)
 			# Its way picked now, so it can turn to face it while it warns (owner, 2026-12-10: a subtle quick hint).
-			# Away from the line, give or take (now and then toward its star, a gift), never straight into the edge.
-			_run_dir = (_fish - _end).normalized().rotated(randf_range(-1.1, 1.1))
+			# Away from the pier, give or take, never straight into the edge.
+			_run_dir = (_fish - HOME).normalized().rotated(randf_range(-1.1, 1.1))
 			if _run_dir == Vector2.ZERO:
 				_run_dir = Vector2.RIGHT
 			var c := WATER.get_center()
