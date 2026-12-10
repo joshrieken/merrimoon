@@ -85,6 +85,15 @@ im=Image.new('RGBA',(48,48));
 for y,row in enumerate(R):
     for c,ch in enumerate(row):
         if ch!='.': im.putpixel((8+c,4+y),(*K[ch],255))
+# The jaw narrowing from under the cheeks, to a narrower chin (owner, 2026-12-09: "the slimmer jaw is way better").
+SKIN = {K[c] for c in "kKnlpq"}
+for y, (a, b) in {23: (16, 31), 24: (17, 30), 25: (17, 30), 26: (18, 29), 27: (19, 28), 28: (20, 27), 29: (21, 26)}.items():
+    for x in range(48):
+        p = im.getpixel((x, y))
+        if p[3] and p[:3] in SKIN and (x < a or x > b):
+            im.putpixel((x, y), (*K["d"], 255))
+    im.putpixel((a, y), (*K["K"], 255))
+    im.putpixel((b, y), (*K["n" if y < 29 else "K"], 255))
 im.save(sys.argv[1]+'/head.png')
 # the hair behind: inside the locks, no edge of its own showing past them
 bk=Image.open('art/odile48/head_back.png').convert('RGBA'); bp=bk.load()
