@@ -80,7 +80,7 @@ var _secret := ""
 var _flash_box: PanelContainer
 var _ui: Control
 var _shell_btn: Button
-var _device: Device
+var device: Device  # (The Moonpager; main hides the dock while it's out, as it sits over it.)
 ## The Moonpager coming out or going back (the cloak moving): no other click starts it meanwhile.
 var _shell_busy := false
 ## Closed by calling Odile from Contacts: the call takes the Moonpager over.
@@ -318,7 +318,7 @@ func show_earshell(on: bool) -> void:
 
 ## Whether the lake is free for a practice word and clicks: home, nothing open, the angler standing about.
 func _free() -> bool:
-	return main.home_free() and not _tackle_open and (_device == null or not _device.visible)
+	return main.home_free() and not _tackle_open and (device == null or not device.visible)
 
 
 # --- the clock -----------------------------------------------------------------------------------------
@@ -329,7 +329,7 @@ func _process(delta: float) -> void:
 	var nudge := 1.5 * (1.0 - cos(_t * 3.0)) if Settings.motion_ok() else 0.0
 	_call_tip.position = _shell_btn.position + Vector2(_shell_btn.size.x + 3.0 + nudge, _shell_btn.size.y / 2.0)
 	# Grayed and dead while the Moonpager is coming out, open, or going back (owner, 2026-12-08).
-	var busy := _shell_busy or (_device != null and _device.visible)
+	var busy := _shell_busy or (device != null and device.visible)
 	_shell_btn.disabled = busy
 	_shell_btn.modulate.a = 0.45 if busy else 1.0
 	_call_tip.visible = (
@@ -337,7 +337,7 @@ func _process(delta: float) -> void:
 		and _call_wanted
 		and _shell_btn.visible
 		and not _shell_busy
-		and (_device == null or not _device.visible)
+		and (device == null or not device.visible)
 	)
 	_fade_title(delta)
 	_twinkle(delta)
@@ -1402,12 +1402,12 @@ func _build_ui() -> void:
 				_call_tip.draw_rect(Rect2(i, -i, 1, 1 + i * 2), Palette.GOLD)
 	)
 	ui.add_child(_call_tip)
-	_device = Device.new()
-	_device.visible = false
-	_device.call_odile.connect(
+	device = Device.new()
+	device.visible = false
+	device.call_odile.connect(
 		func() -> void:
 			_calling = true
-			_device.close()
+			device.close()
 			# The call she's waiting for, if there is one; otherwise just ringing her again.
 			if _call_wanted:
 				_call_wanted = false
@@ -1415,14 +1415,14 @@ func _build_ui() -> void:
 			else:
 				earshell_call.emit()
 	)
-	_device.closed.connect(_put_away_earshell)
+	device.closed.connect(_put_away_earshell)
 	# An app chosen on the Moonpager: put it away and open that page (the Logbook).
-	_device.open_app.connect(
+	device.open_app.connect(
 		func(id: String) -> void:
-			_device.close()
+			device.close()
 			main.open_page(id)
 	)
-	ui.add_child(_device)
+	ui.add_child(device)
 
 
 ## The Moonpager taken out: the hand eases the cloak open, the Moonpager glowing inside, then it's held out in
@@ -1443,7 +1443,7 @@ func open_earshell() -> void:
 		func() -> void:
 			angler.call_pose = "call"
 			_shell_busy = false
-			_device.open()
+			device.open()
 	)
 
 
@@ -1472,14 +1472,14 @@ func _put_away_earshell() -> void:
 
 
 func tackle_or_device_open() -> bool:
-	return _tackle_open or _device.visible
+	return _tackle_open or device.visible
 
 
 func close_open() -> void:
 	if _tackle_open:
 		_close_tackle()
-	elif _device.visible:
-		_device.close()
+	elif device.visible:
+		device.close()
 
 
 func _unhandled_input(event: InputEvent) -> void:

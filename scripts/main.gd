@@ -650,7 +650,8 @@ func _process(delta: float) -> void:
 	_lilies.queue_redraw()
 	home.show_title(state in [State.LOOK, State.PICK] and int(spot["id"]) == 0 and not home.tackle_or_device_open())
 	var lake := state == State.PICK
-	hud.show_for(lake, state in [State.PAGE, State.MAP])
+	# (Not the dock while the Moonpager is out: it sits to the right, over the dock's place.)
+	hud.show_for(lake and not home.device.visible, state in [State.PAGE, State.MAP])
 	hud.here = _page_kind if state == State.PAGE else ("fish" if state == State.MAP else "home")
 	_go_fish.visible = (
 		lake and Save.data.get("tutorial_done", false) and not Hud.is_open("fish") and Rules.open_spots(Save.data) >= 2

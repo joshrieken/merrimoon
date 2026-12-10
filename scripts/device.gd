@@ -359,9 +359,15 @@ func open() -> void:
 		_tell.visible = false
 		_slots.custom_minimum_size.y = 62.0
 	_stack.custom_minimum_size.y = tallest
-	# Held up at the bottom middle, as the prototype's.
+	# Where it sits during Odile's calls (Comm.CASE), to the right, so the angler on the pier stays in view (owner,
+	# 2026-12-10; it was held up at the bottom middle, as the prototype's). On a portrait screen, still the bottom
+	# middle, under the picture.
 	reset_size()
-	position = Vector2(roundf(160.0 - size.x / 2.0), 180.0 - size.y - 6.0)
+	if Screen.portrait:
+		position = Vector2(roundf(160.0 - size.x / 2.0), 180.0 - size.y - 6.0)
+	else:
+		var c := Comm.CASE
+		position = (c.position + (c.size - size) / 2.0).round()
 	Sfx.play("devOpen")
 	# Always back on Contacts (owner, 2026-12-08), whatever page it was put away on.
 	_tab("contacts", true)
