@@ -31,7 +31,7 @@
    [
     "{laugh !nod} Hello! You've caught me reorganizing the galley.",
     "{happy !laugh} The egg timer has its own drawer now. It earned it.",
-    "{deadpan !stare} The toaster is on notice.",
+    "{deadpan 🍞 !stare} The toaster is on notice.",
     "{grin !shrug} I don't eat, so I don't know why I care this much. I think it's the labels. I love a label.",
     "{happy !nod} The spare reel parts are in the blue box if you need them."
    ],
@@ -69,13 +69,13 @@
    "{beam 🎉 !hop} Career change! I made us a little banner for it.",
    "{grin !laugh} It's in the hold. You can't see it from there, but it's very good.",
    "{grin 🐟 !lean} And now the hold's all *tanks*. The galaxy's =best traveling aquarium=, or it will be.",
-   "{laugh 🎷 !laugh} Most of the *tanks* are still empty, but I play them jazz in the evenings anyway. It's practice for when someone moves in.",
+   "{laugh 🎵 !laugh} Most of the *tanks* are still empty, but I play them jazz in the evenings anyway. It's practice for when someone moves in.",
    "{smirk 🐠 !nod} Which is where you come in. *Any kind of fish we don't have yet* comes up to a tank, and I name it.",
    "{happy 🪐 !lookup} Some we'll settle on worlds that have lost theirs. The rest we sell in town to keep us flying.",
    "{beam 🌈 !laugh} I've already got a color-coded list of where we go next.",
    "{happy !nod} When this lake has nothing new left, we fly on to *the next location*.",
-   "{🍞 !nod} Your reel has keys, so you fish by *typing* what I send.",
-   "{grin !puzzled} I read a lot, so it could be anything. Yesterday it was a toaster manual.",
+   "{🎣 !nod} Your reel has keys, so you fish by *typing* what I send.",
+   "{grin 🍞 !puzzled} I read a lot, so it could be anything. Yesterday it was a toaster manual.",
    "{happy !nod} Fish here come to a steady tap on the line.",
    "{📱 !lean} If your keys are the tiny glass kind, I'll handle punctuation and capitals. It's only fair, so those trips stay off the speed board.",
    "{⏲️ !startle} I'll get the galley egg timer out and *tune your reel* to how fast you type. It takes twenty seconds."
@@ -100,7 +100,7 @@
    "HELLOOO!!"
   ],
   [
-   "🎷",
+   "🎵",
    "YOO-HOO!"
   ],
   [
