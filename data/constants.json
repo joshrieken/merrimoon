@@ -96,5 +96,44 @@
     4902462495591,
     7353693743386
   ],
-  "demo_path": 2
+  "demo_path": 2,
+  "slots": [
+    {
+      "id": "morning",
+      "name": "Morning",
+      "light": "morning"
+    },
+    {
+      "id": "midday",
+      "name": "Midday",
+      "light": "noon"
+    },
+    {
+      "id": "afternoon",
+      "name": "Afternoon",
+      "light": "afternoon"
+    },
+    {
+      "id": "evening",
+      "name": "Evening",
+      "light": "evening"
+    },
+    {
+      "id": "night",
+      "name": "Night",
+      "light": "night"
+    },
+    {
+      "id": "late",
+      "name": "Late night",
+      "light": "night",
+      "late": true
+    },
+    {
+      "id": "small_hours",
+      "name": "The small hours",
+      "light": "night",
+      "late": true
+    }
+  ]
 }

@@ -369,7 +369,6 @@ func _process(delta: float) -> void:
 	_idle_in -= delta
 	if _idle_in <= 0.0:
 		_idle_in = 8.0 + randf() * 7.0
-		# (Not with reduced motion: hooks.js Idle only when motionOk.)
 		if _free() and _cast_t < 0.0 and not main.angler.moving() and not main.angler.walking and Settings.motion_ok():
 			_idle()
 	_tackle.queue_redraw()
@@ -423,6 +422,8 @@ func poke(p: Vector2) -> void:
 		Sfx.play("pokeHum")
 		Sfx.play("arkChirp", 0.25)
 		_did("ark")
+		if int(Save.data["trips"]) > 0:
+			RestCard.ask(main)
 	elif p.distance_to(MOON) < 13.0:
 		_moon_flash = _t
 		_bit("streak", p + Vector2(20, -22), 1.0)
@@ -1299,8 +1300,7 @@ func _build_ui() -> void:
 			# above the ark; never higher than 12 px over the picture on a very tall one.
 			var base := maxf(Screen.rect().position.y, -16.0) + 4.0
 			var top := base + _rise
-			# Lettering with depth, as the prototype's: a faint ghost below, then a 3-pixel purple extrusion. By day
-			# (style.css light), deep violet letters over a pale extrusion.
+			# Lettering with depth: a faint ghost below, a 3-pixel purple extrusion; by day violet over pale.
 			var day := DayNight.k >= 0.5
 			if drop != null:
 				drop.draw(_title, title_tex, x, top, day)

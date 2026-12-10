@@ -57,6 +57,12 @@ static func fresh() -> Dictionary:
 		"keys_typed": 0,
 		"best_wpm": 0,
 		"money_earned": 0,
+		# The day (from 1) and its slot (an index into constants.json `slots`; Days), whether the angler dozed off
+		# past the small hours last night, and the counts at the day's start (for its summary).
+		"day": 1,
+		"slot": 0,
+		"tired": false,
+		"day_start": {},
 		# The newest trips first, at most 15: {at (unix seconds), spot, wpm, accuracy, fish, best, cleared}.
 		"log": [],
 	}

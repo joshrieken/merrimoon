@@ -111,7 +111,11 @@ people, orders) is the cost only the owner can pay (PROVENANCE.md). Keep the cou
 ## Decided 2026-12-08 (days, nights, the Moonpager)
 
 - **A day is five slots** (morning, midday, afternoon, evening, night), the light moving by slot; the number is one
-  value in the data, to tune after playtests. In the manner of the time-blocks genre (owner: "like in Recettear"),
+  value in the data, to tune after playtests. (Built 2026-12-09: `Days` autoload, the slots in `data/constants.json`
+  `slots` with the two late ones; a fishing outing spends a slot when its report closes; poking the ark at home
+  asks to rest; a card sums up the day each morning; Save `tired` is set when the angler dozes off, for the
+  tiredness still to build. A new afternoon light joined morning, noon, evening and night; the late slots share
+  night's look for now.) In the manner of the time-blocks genre (owner: "like in Recettear"),
   big activities each cost a slot and every slot is a choice:
   - a **fishing outing** (new species, the catch to sell, the passages' story);
   - **opening the ark to visitors** (steady money, more for rare fish and nicer rooms);

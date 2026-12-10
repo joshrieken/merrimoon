@@ -122,6 +122,7 @@ var _clock := 0.0
 
 func _ready() -> void:
 	_fit_window()
+	Days.new_day.connect(RestCard.morning.bind(self))
 	spot = GameData.spot(int(Save.data.get("spot", 0)))
 	if spot.is_empty() or not Rules.in_build(spot) or not Rules.is_open(Save.data, spot):
 		spot = GameData.spot(0)
@@ -642,11 +643,7 @@ func _process(delta: float) -> void:
 	# (Row r of the ark's picture shows at 200 - r: mirrored about the horizon at y 100.)
 	var ark: Sprite2D = _layer["ark"]
 	_ark_refl.visible = ark.visible
-	# (Its own copy of the material: keep its day art in step, or by day it drew the picture faintly white.)
-	var rm := _ark_refl.material as ShaderMaterial
-	rm.set_shader_parameter("day_tex", (ark.material as ShaderMaterial).get_shader_parameter("day_tex"))
-	_ark_refl.region_enabled = ark.region_enabled
-	_ark_refl.region_rect = ark.region_rect
+	# (ArkLook draws both and keeps their day look; this only places the reflection.)
 	_ark_refl.position = Vector2(ark.position.x, 21.0 - ark.position.y)
 	for m in _patches_root.get_children():
 		m.queue_redraw()
@@ -1430,6 +1427,7 @@ func _close_report(then := "") -> void:
 	angler.get_up()
 	angler.walk_to(Angler.HOME_X)
 	_show_patches()
+	Days.spend()
 	if TrophyShow.after_report(self):
 		return
 	if then == "bag":

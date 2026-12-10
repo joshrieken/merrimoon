@@ -101,8 +101,11 @@ Rules for this repo:
   sky (their `_day` layers are empty). The opening comes straight down into whichever it is, no turn: by day
   `space_base_day` (the prototype light theme's long dusk gradient), `space_dusk_day` (pink high wisps, the evening
   star) and `space_far_day` (stars thinning as the dusk lightens); `DayNight.locked` holds a time-of-day change
-  until the view has landed. Time of day is not a player setting (owner, 2026-12-09: the day's slots will set it);
-  F12 in the debug overlay steps it, and a release build always runs on Auto. Auto's own turns wait for `DayNight.calm` (home or the map, no call).
+  until the view has landed. Time of day is not a player setting (owner, 2026-12-09): Auto is the day's slot
+  (`Days`: day count and slot in the save, slots in `data/constants.json`; a trip spends one when its report closes,
+  poking the ark at home asks to rest via `RestCard`, which also sums up each new morning). F12 in the debug overlay
+  steps the time of day, and a release build always runs on Auto. A slot's turn waits for `DayNight.calm` (home or
+  the map, no call).
 - **Weather** (`Weather` autoload, PORT.md "weather"): clear, rain, fog, storm, snow; `WeatherView` in the lake
   scene draws it over everything but the UI (rain streaks and rings, fog banks by `shaders/fog.gdshader`, lightning,
   snow; the stars, galaxy and moon fade under cloud), `Ambience` plays its loops (`tools/port/weather_sounds.py`

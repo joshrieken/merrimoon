@@ -612,7 +612,12 @@ func _label_full() -> void:
 
 func _time_name(t: String) -> String:
 	return {
-		"auto": tr("Auto"), "morning": tr("Morning"), "day": tr("Day"), "evening": tr("Evening"), "night": tr("Night")
+		"auto": tr("Auto"),
+		"morning": tr("Morning"),
+		"day": tr("Day"),
+		"afternoon": tr("Afternoon"),
+		"evening": tr("Evening"),
+		"night": tr("Night")
 	}[t]
 
 

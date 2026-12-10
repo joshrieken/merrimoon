@@ -159,9 +159,10 @@ func _ready() -> void:
 	Screen.changed.connect(_place_dock)
 	_purse = Control.new()
 	_purse.position = Vector2(4, 3)
-	_purse.size = Vector2(200, 12)
+	_purse.size = Vector2(200, 22)
 	_purse.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_purse.draw.connect(_draw_purse)
+	Days.changed.connect(_purse.queue_redraw)
 	_ui.add_child(_purse)
 	_dock = HBoxContainer.new()
 	_dock.add_theme_constant_override("separation", 3)
@@ -323,6 +324,8 @@ func _draw_purse() -> void:
 	x += font.get_string_size(widest, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 5
 	if level > 1:
 		shadow.call("+%d%%" % Rules.level_bonus(level), Vector2(x, 9), 10, DIM)
+	# The day and its slot under it (Days; staying up past night shows in the late slots' names).
+	shadow.call(Days.label(), Vector2(0, 20), 10, Palette.WARN if Days.late() else DIM)
 
 
 func _count_xp(delta: float) -> void:

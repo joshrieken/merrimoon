@@ -1,16 +1,15 @@
 extends Node
-## Day or night (docs/PORT.md; owner, 2026-12-08): Settings.time_of_day chooses, or "auto" follows the local
-## clock as the prototype's theme.js does (day between a rough sunrise and sunset for the date, checked every
-## minute). An autoload.
+## Day or night and the day's light (docs/PORT.md; owner, 2026-12-08): Auto is the day's slot (`Days`; owner,
+## 2026-12-09: days have slots, the clock no longer chooses); Settings.time_of_day (a debug key, F12) holds one.
+## An autoload.
 ##
 ## `k` is what's shown: 0 night, 1 day. It moves over TURN seconds when the time changes while playing (time sped up:
 ## the light sweeps up from the horizon, the night or day sounds pause and come back as the other, the lake runs LAPSE
 ## times as fast, a tape winding over the song), and jumps when the game starts. Each material that `follow`s it gets it
 ## as its shader parameter `day` (shaders/day_night.gdshader), paused or not. (A global shader parameter never reached
 ## the shaders on the Compatibility renderer.) The opening comes down into whichever it is (owner, 2026-12-08: no turn
-## there, and no changing it until the view has come down: `locked`). The clock's own changes (Auto) wait for a calm
-## moment: not during a trip, the tuning, a call or the opening (`calm`, set by main); a change chosen in the menu
-## happens at once.
+## there, and no changing it until the view has come down: `locked`). A slot spent turns the light at the next calm
+## moment: not during a trip, the tuning, a call or the opening (`calm`, set by main; checked every second).
 
 signal turning(to_day: bool)
 signal turned(day: bool)
@@ -18,16 +17,16 @@ signal turned(day: bool)
 signal shown(k: float)
 
 const TURN := 6.0
-## The light of the day's times (owner, 2026-12-08: morning, noon, evening, night): the day art graded (each color
-## times `grade`, plus `add`) and the sun lowered `sun` pixels toward the hills. Morning soft and pink, evening
-## golden and low behind the mountains; noon as drawn.
+## The light of the day's times (owner, 2026-12-08: morning, noon, evening, night; afternoon added 2026-12-09):
+## the day art graded (each color times `grade`, plus `add`) and the sun lowered `sun` pixels toward the hills.
+## Morning soft and pink, afternoon a little warmer, evening golden and low behind the mountains; noon as drawn.
 const LIGHTS := {
 	"morning": {"grade": Vector3(1.0, 0.9, 0.93), "add": Vector3(0.1, 0.04, 0.07), "sun": 26.0},
 	"noon": {"grade": Vector3(1.0, 1.0, 1.0), "add": Vector3(0.0, 0.0, 0.0), "sun": 0.0},
+	# (Owner, 2026-12-09: the day's slots have an afternoon: a little warmer, the sun starting down.)
+	"afternoon": {"grade": Vector3(1.0, 0.95, 0.88), "add": Vector3(0.06, 0.025, 0.0), "sun": 12.0},
 	"evening": {"grade": Vector3(1.0, 0.8, 0.72), "add": Vector3(0.13, 0.05, 0.0), "sun": 30.0},
 }
-## Hours of morning after sunrise and of evening before sunset.
-const EDGE_HOURS := 2.5
 
 var day := false
 var k := 0.0
@@ -45,7 +44,6 @@ var calm: Callable = func() -> bool: return true
 ## Set while the opening comes down from space (owner, 2026-12-08): the menu's Time of day is dimmed until the
 ## view has settled on the lake.
 var locked := false
-var _waiting := false
 var _materials: Array[WeakRef] = []
 
 
@@ -57,56 +55,26 @@ func _ready() -> void:
 	_show(1.0 if day else 0.0)
 
 
-## Day between rough sunrise and sunset for the date (northern mid-latitudes, clock time: about 15 hours of day
-## in late June, 9 in late December, centered a little after noon), as theme.js.
-static func daytime(when: Dictionary) -> bool:
-	var jan1 := Time.get_unix_time_from_datetime_dict({"year": when["year"], "month": 1, "day": 1})
-	var today := Time.get_unix_time_from_datetime_dict(
-		{"year": when["year"], "month": when["month"], "day": when["day"]}
-	)
-	var n := int((today - jan1) / 86400) + 1
-	var length := 12.0 + 3.0 * cos(TAU * (n - 172) / 365.0)
-	var hour := float(when["hour"]) + float(when["minute"]) / 60.0
-	return absf(hour - 12.75) < length / 2.0
-
-
-## The time of day by the clock: "morning" for EDGE_HOURS after sunrise, "evening" for EDGE_HOURS before sunset,
-## "noon" between, "night" outside.
-static func phase(when: Dictionary) -> String:
-	if not daytime(when):
-		return "night"
-	var jan1 := Time.get_unix_time_from_datetime_dict({"year": when["year"], "month": 1, "day": 1})
-	var today := Time.get_unix_time_from_datetime_dict(
-		{"year": when["year"], "month": when["month"], "day": when["day"]}
-	)
-	var n := int((today - jan1) / 86400) + 1
-	var length := 12.0 + 3.0 * cos(TAU * (n - 172) / 365.0)
-	var hour := float(when["hour"]) + float(when["minute"]) / 60.0
-	if hour < 12.75 - length / 2.0 + EDGE_HOURS:
-		return "morning"
-	if hour > 12.75 + length / 2.0 - EDGE_HOURS:
-		return "evening"
-	return "noon"
-
-
+## Auto is the day's slot (Days; owner, 2026-12-09: days have slots now, not the clock); the setting (a debug key)
+## holds one.
 func wants_day() -> bool:
 	match Settings.time_of_day:
-		"morning", "day", "evening":
+		"morning", "day", "afternoon", "evening":
 			return true
 		"night":
 			return false
-	return daytime(Time.get_datetime_dict_from_system())
+	return Days.light() != "night"
 
 
 ## The day's light it should be in now (LIGHTS' keys).
 func wants_light() -> String:
 	match Settings.time_of_day:
-		"morning", "evening":
+		"morning", "afternoon", "evening":
 			return Settings.time_of_day
 		"day", "night":
 			return "noon"
-	var p := phase(Time.get_datetime_dict_from_system())
-	return "noon" if p == "night" else p
+	var l := Days.light()
+	return "noon" if l == "night" else l
 
 
 ## Whether it should be day now; a change turns the time over TURN seconds (or at once, `animate` false).
@@ -143,10 +111,9 @@ func _process(delta: float) -> void:
 		lapsing = lapse
 		Engine.time_scale = LAPSE if lapse else 1.0
 	_check += delta
-	if _check >= (3.0 if _waiting else 60.0):
+	if _check >= 1.0:
 		_check = 0.0
-		_waiting = (wants_day() != day or wants_light() != light) and not calm.call()
-		if not _waiting:
+		if calm.call() and not locked:
 			refresh()
 	if _lk < 1.0:
 		_lk = minf(1.0, _lk + delta / TURN)

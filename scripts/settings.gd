@@ -33,7 +33,7 @@ var pointer_size := "medium"
 const CRTS := ["off", "soft", "strong"]
 var crt := "soft"
 ## Day or night (docs/PORT.md; owner, 2026-12-08): "auto" follows the local clock (DayNight), or one chosen.
-const TIMES := ["auto", "morning", "day", "evening", "night"]
+const TIMES := ["auto", "morning", "day", "afternoon", "evening", "night"]
 var time_of_day := "auto"
 ## The weather (owner, 2026-12-08: a choice): "auto" (Weather's own changes) or one kind to keep.
 const WEATHERS := ["auto", "clear", "rain", "fog", "storm", "snow"]
