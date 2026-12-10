@@ -190,7 +190,7 @@ func _tick_clock() -> void:
 		return
 	var h := DayNight.clock
 	var hour := int(h)
-	var mins := int((h - hour) * 60.0)
+	var mins := int((h - hour) * 60.0) / 5 * 5
 	var shown := hour % 12
 	_clock.text = "%d:%02d %s" % [12 if shown == 0 else shown, mins, "am" if hour < 12 else "pm"]
 

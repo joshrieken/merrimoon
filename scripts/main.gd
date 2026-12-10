@@ -22,6 +22,7 @@ const LAYERS := [
 	"near_hills",
 	"water",
 	"reflection",
+	"moon_refl",
 	"ripples",
 	"star_glints",
 	"glitter",
@@ -34,7 +35,7 @@ const LAYERS := [
 ## Drawn where they are, never carried on sideways over a wider screen: they move, or stand alone in the sky.
 ## The stretch of pier repeated past the picture's left edge: art x 16 to 52, one post (36 apart), no rope.
 const PIER_TILE := Vector2(16, 52)
-const AS_DRAWN := ["moon", "ark", "clouds", "glitter", "lantern_glow", "reeds", "bucket"]
+const AS_DRAWN := ["moon", "moon_refl", "ark", "clouds", "glitter", "lantern_glow", "reeds", "bucket"]
 const ROD := Palette.DEEP_NIGHT
 const LINE := Palette.LINE
 const PATCH_Y := 131.0
@@ -441,6 +442,10 @@ func _dress_spot() -> void:
 		var file := own if ResourceLoader.exists(own) else path
 		var day_file := file.replace(".png", "_day.png")
 		if not ResourceLoader.exists(day_file):
+			# (A spot's own night art with no day art of its own goes by the lake's day art: the Reedbed's moon
+			# reflection has none, and the moon's reflection mustn't show by day.)
+			day_file = path.replace(".png", "_day.png") if file == own else file
+		if not ResourceLoader.exists(day_file):
 			day_file = file
 		_layer[name].texture = _lake_tex(name, file)
 		(_layer[name].material as ShaderMaterial).set_shader_parameter("day_tex", _lake_tex(name, day_file))
@@ -604,7 +609,7 @@ func _process(delta: float) -> void:
 		(_layer[n].material as ShaderMaterial).set_shader_parameter("twinkle", Settings.motion_ok())
 	# Rougher water in rain and much rougher in a storm.
 	var rough := 1.5 + 0.8 * Weather.amount("rain") + 2.0 * Weather.amount("storm")
-	for n: String in ["reflection", "glitter"]:
+	for n: String in ["reflection", "moon_refl", "glitter"]:
 		(_layer[n].material as ShaderMaterial).set_shader_parameter("ripple", rough if Settings.motion_ok() else 0.0)
 	(_layer["glitter"].material as ShaderMaterial).set_shader_parameter("sparkle", Settings.motion_ok())
 	# Under cloud (rain, a storm, fog, snow) the stars, the galaxy and the moon or sun fade, and their light on the
@@ -617,12 +622,11 @@ func _process(delta: float) -> void:
 	_clouds.modulate = Color(1, 1, 1, 1.0 - 0.6 * Weather.amount("fog")).lerp(
 		Color(0.6, 0.6, 0.68, 1.0), overcast * 0.8
 	)
-	for n: String in ["stars", "galaxy", "moon", "star_glints", "glitter"]:
+	for n: String in ["stars", "galaxy", "moon", "moon_refl", "star_glints", "glitter"]:
 		_layer[n].self_modulate.a = 1.0 - 0.85 * overcast
 	# The sun lower in the morning and evening (DayNight.sun), the clouds' silver lining following it.
 	_layer["moon"].offset.y = DayNight.body_y()
-	_layer["glitter"].self_modulate.a *= DayNight.body_shown() * DayNight.body_alpha()
-	_layer["moon"].self_modulate.a *= DayNight.body_alpha()
+	Gleam.place(_layer)  # (The sun or moon's light on the water.)
 	(_clouds.material as ShaderMaterial).set_shader_parameter("moon", Vector2(248.5, 38.5 + _layer["moon"].offset.y))
 	if Settings.motion_ok():
 		_layer["shimmer"].modulate.a = 0.7 + 0.3 * sin(_t * 2.1)
