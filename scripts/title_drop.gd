@@ -5,6 +5,10 @@ extends RefCounted
 ## up, way past its place, out over the top of the screen; once the shuttle is back in the ark's bay (`land`), they
 ## fall into place one after another (owner, 2026-12-09: "land in place after the shuttle gets into the bay", "fly way
 ## up then fall into place instead of falling into place from below").
+## Each letter its own way (owner, 2026-12-10: "be more creative ... it's a bit too uniform"): some swing wide or
+## corkscrew on the way up, each waits at its own height, they land from the middle out at uneven gaps, and each
+## comes down in one of four ways: a drop with bounces, a flutter like a leaf, a spin, or a spring past its place
+## and back. All of it eases into place (standing rule: animations blend).
 ## The music starts with the first. Home draws it in place of the title's fade until every letter has landed
 ## (`done`), then the subtitle fades in as usual. The letters are the title picture's columns between its gaps.
 
@@ -12,12 +16,13 @@ const TITLE: Texture2D = preload("res://art/title/title.png")
 ## Out of the trail evenly along the shuttle's climb (owner, 2026-12-09: equidistant as it goes up, not bunched at
 ## its end): a letter each SPACING units it travels from the start, then each slowly into place, growing.
 const SPACING := 7.0
-## How slowly a letter flies up before the landing (seconds to get most of the way), how far above its place it
-## waits (out of sight over the top), and then how long each takes to fall in, LAND_GAP apart.
+## How slowly a letter flies up before the landing (seconds to get most of the way, about), how far above its place
+## it waits (out of sight over the top, about); each letter's own are near these.
 const DRIFT := 1.8
-const HANG := -44.0
-const SETTLE := 1.3
-const LAND_GAP := 0.14
+const HANG := -46.0
+## The ways down, and how long each takes.
+const FALLS := ["drop", "flutter", "spin", "spring"]
+const FALL_SECS := {"drop": 1.2, "flutter": 1.9, "spin": 1.4, "spring": 1.3}
 ## The soft blip each letter makes as it first lands, a step up a pentatonic scale each, quiet (owner, 2026-12-09:
 ## a subtle noise that matches the rest).
 const NOTES := [1.0, 1.122, 1.26, 1.498, 1.682, 2.0, 2.245, 2.52, 2.997]
@@ -35,10 +40,13 @@ var _t := 0.0
 ## When the landing began (INF until the shuttle is in the bay).
 var _land := INF
 var done := false
+## (The same every time: each letter's ways are picked from a fixed seed.)
+var _rng := RandomNumberGenerator.new()
 
 
 func _init(from: Callable, title: Texture2D) -> void:
 	emitter = from
+	_rng.seed = 20261210
 	var img := title.get_image()
 	if img.is_compressed():
 		img.decompress()
@@ -52,6 +60,44 @@ func _init(from: Callable, title: Texture2D) -> void:
 			x += 1
 		if x > x0:
 			_letters.append({"x": x0, "w": x - x0, "from": Vector2.INF, "at": INF})
+	_give_ways()
+
+
+## Each letter's own rise, wait and fall, and the order they land in: from the middle out, at uneven gaps.
+func _give_ways() -> void:
+	var n := _letters.size()
+	var falls: Array = []
+	for i in n:
+		falls.append(FALLS[i % FALLS.size()])
+	_shuffle(falls)
+	var mid := (n - 1) / 2.0
+	var order: Array = range(n)
+	order.sort_custom(func(a: int, b: int) -> bool: return absf(a - mid) + a * 0.01 < absf(b - mid) + b * 0.01)
+	var wait := 0.0
+	for rank in n:
+		var l: Dictionary = _letters[order[rank]]
+		l["land_after"] = wait
+		wait += _rng.randf_range(0.07, 0.24)
+	for i in n:
+		var l: Dictionary = _letters[i]
+		l["fall"] = falls[i]
+		l["secs"] = FALL_SECS[falls[i]] * _rng.randf_range(0.9, 1.15)
+		l["drift"] = DRIFT * _rng.randf_range(0.7, 1.3)
+		l["hang"] = Vector2(_rng.randf_range(-14.0, 14.0), HANG + _rng.randf_range(-10.0, 8.0))
+		# On the way up: a swing to one side or the other, sometimes a corkscrew loop, a turn or so of spin.
+		l["sway"] = _rng.randf_range(2.0, 8.0) * (1.0 if _rng.randf() < 0.5 else -1.0)
+		l["sway_hz"] = _rng.randf_range(0.6, 1.4)
+		l["loop"] = _rng.randf_range(4.0, 7.0) if _rng.randf() < 0.4 else 0.0
+		l["spin"] = _rng.randf_range(-1.2, 1.2) * TAU
+		l["phase"] = _rng.randf() * TAU
+
+
+func _shuffle(a: Array) -> void:
+	for i in range(a.size() - 1, 0, -1):
+		var j := _rng.randi_range(0, i)
+		var tmp: Variant = a[i]
+		a[i] = a[j]
+		a[j] = tmp
 
 
 static func _empty(img: Image, x: int) -> bool:
@@ -104,8 +150,9 @@ func step(delta: float) -> void:
 func _settle(i: int) -> float:
 	if _land == INF:
 		return 0.0
-	var start := maxf(_land + i * LAND_GAP, float(_letters[i]["at"]) + 0.6)
-	return clampf((_t - start) / SETTLE, 0.0, 1.0)
+	var l: Dictionary = _letters[i]
+	var start := maxf(_land + float(l["land_after"]), float(l["at"]) + 0.6)
+	return clampf((_t - start) / float(l["secs"]), 0.0, 1.0)
 
 
 ## Each letter that's out, flying up from where it came out to wait high over its slot of the title at (x, top),
@@ -121,24 +168,56 @@ func draw(c: CanvasItem, tex: Texture2D, x: float, top: float, day: bool) -> voi
 		var age := _t - float(l["at"])
 		var slot := Vector2(x + float(l["x"]), top)
 		var from: Vector2 = l["from"] - Vector2(float(l["w"]) / 2.0, h / 2.0)
-		# Flying up: easing out toward a spot high over its place, swaying gently.
-		var d := 1.0 - exp(-age / DRIFT)
-		var hang := from.lerp(slot + Vector2(0, HANG), d)
-		hang.x += sin(age * 1.7 + float(i)) * 2.0 * (1.0 - d * 0.6)
-		hang.y += sin(age * 2.3 + float(i) * 0.8) * 1.5 * d
-		# Falling in: from wherever it waits down into its place, gathering speed, then a small hop as it lands.
+		# Flying up: easing out toward its own spot high over its place, swinging to one side and back, some
+		# corkscrewing (a loop that shrinks as it slows), turning as it goes.
+		var d := 1.0 - exp(-age / float(l["drift"]))
+		var hang := from.lerp(slot + Vector2(l["hang"]), d)
+		var ph: float = l["phase"]
+		hang.x += sin(age * TAU * float(l["sway_hz"]) * 0.5) * float(l["sway"]) * (1.0 - d)
+		var loop: float = l["loop"] * (1.0 - d)
+		hang += Vector2(cos(age * 5.0 + ph), sin(age * 5.0 + ph)) * loop
+		hang.y += sin(age * 2.3 + ph) * 1.5 * d
+		var turn: float = float(l["spin"]) * d
+		# Falling in, its own way: `e` how far down (0 waiting, 1 in place), `off` and `rot` on top, both 0 at the
+		# end, and `pop` a little extra size that settles to nothing.
 		var s := _settle(i)
-		var e := minf(1.0, pow(s / 0.7, 2.0))
-		var at := hang.lerp(slot, e)
-		if s > 0.7:
-			var b := (s - 0.7) / 0.3
-			at.y -= sin(b * PI) * 3.0
+		var e := 0.0
+		var off := Vector2.ZERO
+		var rot := 0.0
+		var pop := 0.0
+		match l["fall"]:
+			"drop":
+				# Gathering speed, then two bounces, each lower.
+				e = minf(1.0, pow(s / 0.6, 2.0))
+				if s > 0.6:
+					var b := (s - 0.6) / 0.4
+					off.y = -absf(sin(b * TAU)) * 4.0 * (1.0 - b)
+			"flutter":
+				# Drifting down slowly, swinging side to side and rocking, the swings dying away.
+				e = 1.0 - pow(1.0 - s, 2.2)
+				var sw := sin(s * TAU * 2.0) * (1.0 - s)
+				off.x = sw * 9.0
+				rot = sw * 0.35
+			"spin":
+				# A turn and a half on the way down, slowing into place, a little big as it arrives.
+				e = 1.0 - pow(1.0 - s, 3.0)
+				rot = TAU * 1.5 * pow(1.0 - s, 2.0)
+				pop = 0.25 * sin(clampf((s - 0.6) / 0.4, 0.0, 1.0) * PI)
+			"spring":
+				# Down fast, past its place, and back on a spring.
+				e = minf(1.0, pow(s / 0.45, 2.0))
+				if s > 0.45:
+					var u := (s - 0.45) / 0.55
+					off.y = 5.0 * sin(u * TAU * 1.5) * exp(-u * 4.0)
+		var at := hang.lerp(slot, e) + off
+		# (The spin it went up with comes off as it falls.)
+		rot += turn * (1.0 - e)
 		var src := Rect2(float(l["x"]), 0, float(l["w"]), h)
 		var a := minf(1.0, age * 2.0)
 		# Out of the trail small, most of its size as it drifts, full size as it settles; scaled about its middle.
-		var sc := lerpf(lerpf(0.3, 0.8, d), 1.0, e)
+		var sc := lerpf(lerpf(0.3, 0.8, d), 1.0, e) + pop
 		var size := src.size * sc
-		c.draw_set_transform(at + src.size / 2.0)
+		c.draw_set_transform(at + src.size / 2.0, rot)
 		var place := -size / 2.0
 		# A gold rim a pixel out while it's on its way, fading as it settles.
 		var glow := 1.0 - e
