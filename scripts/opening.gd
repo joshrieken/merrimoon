@@ -558,7 +558,14 @@ func _on_launch() -> void:
 	_cue(at.call(5.5), func() -> void: Sfx.play("ramp"))
 	_cue(at.call(5.75), func() -> void: Sfx.play("bucketDown"))
 	_cue(at.call(6.15), func() -> void: Sfx.play("hatch"))
-	_cue(at.call(7.05), func() -> void: Sfx.play("shuttleOut"))
+	# Its lift-off sound only when it lifts off now; held on the pier for Odile's call, it plays at its real lift-off
+	# (owner, 2026-12-09).
+	_cue(
+		at.call(7.05),
+		func() -> void:
+			if is_instance_valid(_shuttle) and not _shuttle.held:
+				Sfx.play("shuttleOut")
+	)
 	# Odile's first call still to come: the shuttle shuts up while it's still on the pier (its own flight lifts off at
 	# 7.2 s) and waits there through the call (owner, 2026-12-09: it flew off and warped back when held later).
 	_cue(
