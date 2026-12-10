@@ -718,7 +718,14 @@ func _build_ui() -> void:
 		_lines.append(l)
 	# Out in the dark: a line, and under it the button (owner, 2026-12-09).
 	_begin = _gate_button(tr("Get up"), _on_begin)
-	_begin.position = Vector2(160 - _begin.size.x / 2.0, 120)
+	# Big, a rising sun over its words, both centered (owner, 2026-12-09).
+	_begin.icon = preload("res://art/emotes/1f305-sunrise.png")
+	_begin.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_begin.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	_begin.add_theme_constant_override("h_separation", 2)
+	_begin.custom_minimum_size = Vector2(72, 0)
+	_begin.size = _begin.get_combined_minimum_size()
+	_begin.position = Vector2(160 - _begin.size.x / 2.0, 118)
 	# Over it, one at a time, two blank lines apart: ..., *sigh*, then "You're okay. Up you get." (owner, 2026-12-09).
 	# Still: only the button bobs.
 	for i in 3:
@@ -729,7 +736,7 @@ func _build_ui() -> void:
 		l.add_theme_color_override("font_color", C_TEXT)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.size = Vector2(320, 14)
-		l.position = Vector2(0, 28 + i * 36)
+		l.position = Vector2(0, 12 + i * 34)
 		_ui.add_child(l)
 		_begin_lines.append(l)
 	_launch = _gate_button(tr("Launch shuttle"), _on_launch)
