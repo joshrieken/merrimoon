@@ -100,12 +100,13 @@ Rules for this repo:
   `twinkle` makes each star fade on its own (stars, star glints, the opening's far stars). No stars in the lit day
   sky (their `_day` layers are empty). The opening comes straight down into whichever it is, no turn: by day
   `space_base_day` (the prototype light theme's long dusk gradient), `space_dusk_day` (pink high wisps, the evening
-  star) and `space_far_day` (stars thinning as the dusk lightens); `DayNight.locked` dims the menu's Time of day
-  until the view has landed. Auto's own turns wait for `DayNight.calm` (home or the map, no call).
+  star) and `space_far_day` (stars thinning as the dusk lightens); `DayNight.locked` holds a time-of-day change
+  until the view has landed. Time of day is not a player setting (owner, 2026-12-09: the day's slots will set it);
+  F12 in the debug overlay steps it, and a release build always runs on Auto. Auto's own turns wait for `DayNight.calm` (home or the map, no call).
 - **Weather** (`Weather` autoload, PORT.md "weather"): clear, rain, fog, storm, snow; `WeatherView` in the lake
   scene draws it over everything but the UI (rain streaks and rings, fog banks by `shaders/fog.gdshader`, lightning,
   snow; the stars, galaxy and moon fade under cloud), `Ambience` plays its loops (`tools/port/weather_sounds.py`
-  synthesized them, and the thunder). The menu's Weather page picks Auto (those random turns) or one kind to keep (`Settings.weather`); F10 in the debug overlay steps through it.
+  synthesized them, and the thunder). Weather is not a player setting either (owner, 2026-12-09): F10 in the debug overlay steps `Settings.weather`; a release build always runs on Auto (those random turns).
 - **Layer order follows the prototype's scene**: `Main.LAYERS` back to front as `TypecastWeb.Scene` draws them
   (stars just above the galaxy, behind the moon, ark and clouds). Check scene.ex before adding or moving a layer.
 - **Star fields**: thickened by hand need a lumpy density and mixed brightness (mostly faint, some middling, few

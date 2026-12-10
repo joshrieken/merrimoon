@@ -131,6 +131,10 @@ func _ready() -> void:
 		weather = str(cfg.get_value("display", "weather", "auto"))
 		if not weather in WEATHERS:
 			weather = "auto"
+		# (Debug keys only now, F12 and F10: a player's build always runs on Auto; owner, 2026-12-09.)
+		if not OS.is_debug_build():
+			time_of_day = "auto"
+			weather = "auto"
 	for a: String in KEYS:
 		_bind(a)
 	for bus: String in BUSES:

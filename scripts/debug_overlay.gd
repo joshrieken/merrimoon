@@ -2,10 +2,11 @@ class_name DebugOverlay
 extends CanvasLayer
 ## F1 in a debug build: the frame rate, the screen's state, the spot and the save's main numbers, top right, and
 ## test keys while it shows (F5 $500, F6 every gear a level up, F7 this spot mastered, F8 every spot in the build
-## open, F9 straight to fishing: the opening, Odile's hello and the tuning done; F10 the next weather). Not added
-## at all in a release build. (F3 and F4 are DeviceSim's.)
+## open, F9 straight to fishing: the opening, Odile's hello and the tuning done; F10 the next weather, F12 the next
+## time of day: neither is on the pause menu, owner 2026-12-09). Not added at all in a release build. (F3 and F4
+## are DeviceSim's.)
 
-const HELP := "F5 +$500  F6 gear+1\nF7 master spot\nF8 open spots\nF9 skip to fishing\nF10 next weather"
+const HELP := "F5 +$500  F6 gear+1\nF7 master spot\nF8 open spots\nF9 skip to fishing\nF10 weather  F12 time of day"
 
 var main: Node
 var _label: Label
@@ -45,7 +46,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				KEY_F7: _master,
 				KEY_F8: _open_spots,
 				KEY_F9: _skip_to_fishing,
-				KEY_F10: _next_weather
+				KEY_F10: _next_weather,
+				KEY_F12: _next_time
 			}
 			. get(event.keycode, Callable())
 		)
@@ -118,6 +120,13 @@ func _process(_delta: float) -> void:
 			HELP
 		]
 	)
+
+
+## The next time of day (Settings.TIMES in turn: Auto, then each held), turning as it would.
+func _next_time() -> void:
+	var i := Settings.TIMES.find(Settings.time_of_day)
+	Settings.time_of_day = Settings.TIMES[(i + 1) % Settings.TIMES.size()]
+	DayNight.refresh()
 
 
 ## The next weather (Weather.KINDS in turn), easing in as it would.

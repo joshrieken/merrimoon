@@ -29,11 +29,6 @@ var _pull: Button
 var _colors: Button
 var _pointer: Button
 var _crt: Button
-var _time: Button
-## The Time of day page's choices, by setting.
-var _time_btns := {}
-var _weather: Button
-var _weather_btns := {}
 var _access: VBoxContainer
 var _access_btn: Button
 ## The pages after the first, and the first page's row that opens each (focused again on the way back).
@@ -102,34 +97,8 @@ func build(base: Theme) -> void:
 			close()
 			tune.emit()
 	)
-	# Time of day on the first page (owner, 2026-12-08); it opens its own page of choices, so nothing changes
-	# while looking through them: a choice sets it and comes back.
-	var times := _page(tr("Time of day"))
-	_time = _button("", func() -> void: _show(times), _box)
-	_opener[times] = _time
-	for t: String in Settings.TIMES:
-		_time_btns[t] = _button(
-			"",
-			func() -> void:
-				Settings.time_of_day = t
-				DayNight.refresh()
-				_show(_box),
-			times
-		)
-	_back(times)
-	# Weather, the same way (owner, 2026-12-08): Auto or one kind kept.
-	var skies := _page(tr("Weather"))
-	_weather = _button("", func() -> void: _show(skies), _box)
-	_opener[skies] = _weather
-	for w: String in Settings.WEATHERS:
-		_weather_btns[w] = _button(
-			"",
-			func() -> void:
-				Settings.weather = w
-				_show(_box),
-			skies
-		)
-	_back(skies)
+	# (No Time of day or Weather here: the day's slots set the time, and both are debug keys now, F12 and F10;
+	# owner, 2026-12-09.)
 	var sound := _page(tr("Sound"))
 	var display := _page(tr("Display"))
 	_access = _page(tr("Accessibility"))
@@ -638,27 +607,7 @@ func _label_music() -> void:
 func _label_full() -> void:
 	_full.text = tr("Fullscreen      %s") % (tr("On") if Settings.fullscreen else tr("Off"))
 	_crt.text = tr("CRT filter      %s") % {"off": tr("Off"), "soft": tr("Soft"), "strong": tr("Strong")}[Settings.crt]
-	for t: String in _time_btns:
-		(_time_btns[t] as Button).text = ("> " if t == Settings.time_of_day else "  ") + _time_name(t)
-	_time.text = tr("Time of day     %s") % _time_name(Settings.time_of_day)
-	for w: String in _weather_btns:
-		(_weather_btns[w] as Button).text = ("> " if w == Settings.weather else "  ") + _weather_name(w)
-	_weather.text = tr("Weather         %s") % _weather_name(Settings.weather)
-	# Dimmed while the opening comes down from space (DayNight.locked), like Next song with the music off.
-	_time.disabled = DayNight.locked
-	_time.focus_mode = Control.FOCUS_NONE if DayNight.locked else Control.FOCUS_ALL
 	_label_pointer()
-
-
-func _weather_name(w: String) -> String:
-	return {
-		"auto": tr("Auto"),
-		"clear": tr("Clear"),
-		"rain": tr("Rain"),
-		"fog": tr("Fog"),
-		"storm": tr("Storm"),
-		"snow": tr("Snow")
-	}[w]
 
 
 func _time_name(t: String) -> String:
