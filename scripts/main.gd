@@ -61,13 +61,7 @@ var _galaxy_up: Sprite2D
 const DAY_NIGHT := preload("res://shaders/day_night.gdshader")
 ## Where the bottom row's buttons sit on (their bottom edge).
 const BOTTOM_ROW := 176.0
-## The clouds drifting (owner, 2026-12-08): each cloud cut from the clouds layer (left, top, width, height) and
-## how many seconds it takes to move a pixel right; they come round again past the screen's edge.
-const CLOUDS := [[35, 19, 50, 12, 1.3], [152, 10, 36, 9, 0.95], [240, 16, 44, 11, 1.6]]
-## Thin cirrus higher up, slower (farther off; owner, 2026-12-09); the same art layer (tools/art/cirrus.py).
-const WISPS := [[8, 2, 40, 3, 3.2], [98, 1, 52, 3, 4.1], [198, 4, 36, 3, 2.7], [284, 2, 30, 3, 3.6]]
-var _clouds: Node2D
-var _cloud_t := 0.0
+var _clouds: Clouds
 var _sky_colors := [Palette.SHADOW, Palette.SHADOW]  # (the sky over the picture, [night, day]; the water's below)
 var _water_colors := [Palette.SHADOW, Palette.SHADOW]
 ## Drops thrown up at the bobber: the drops as a fish leaves the water, the splash (style.css drop, splash).
@@ -142,15 +136,8 @@ func _ready() -> void:
 		s.material = dm
 		add_child(s)
 		_layer[name] = s
-	# The clouds layer stays as the art; what's drawn is _clouds, the same pieces drifting, lit where they cross
-	# the moon (shaders/clouds.gdshader).
-	_layer["clouds"].visible = false
-	_clouds = Node2D.new()
-	var cm := ShaderMaterial.new()
-	cm.shader = preload("res://shaders/clouds.gdshader")
-	DayNight.follow(cm)
-	_clouds.material = cm
-	_clouds.draw.connect(_draw_clouds)
+	# The clouds layer stays as the art; what's drawn is Clouds, its pieces drifting.
+	_clouds = Clouds.new(_layer["clouds"])
 	add_child(_clouds)
 	move_child(_clouds, _layer["clouds"].get_index() + 1)
 	# The clock turns the time only while the angler is at home or on the map, no call going.
@@ -458,7 +445,7 @@ func _dress_spot() -> void:
 	var water_day: Texture2D = (_layer["water"].material as ShaderMaterial).get_shader_parameter("day_tex")
 	_sky_colors = [_row_color(_layer["sky"].texture, 0), _row_color(sky_day, 0)]
 	_water_colors = [_row_color(_layer["water"].texture, 179), _row_color(water_day, 179)]
-	(_clouds.material as ShaderMaterial).set_shader_parameter("day_tex", load("res://art/stillglass/clouds_day.png"))
+	_clouds.set_day_art(load("res://art/stillglass/clouds_day.png"))
 	_sky.queue_redraw()
 	_features.spot_id = id
 	_features.queue_redraw()
@@ -506,26 +493,6 @@ func _fit_screen() -> void:
 	_galaxy_up.position = Vector2(r.position.x, -gu)
 	_sky.queue_redraw()
 	_clouds.queue_redraw()
-
-
-## The clouds and cirrus drift, each at its own pace (c[4] seconds a pixel), gliding smoothly.
-func _drift_clouds(delta: float) -> void:
-	_cloud_t += delta
-	_clouds.queue_redraw()
-
-
-func _draw_clouds() -> void:
-	var tex: Texture2D = _layer["clouds"].texture
-	var r := Screen.rect()
-	for c: Array in CLOUDS + WISPS:
-		var w := float(c[2])
-		var step := _cloud_t / float(c[4])
-		# Round the screen: off the right edge, back in from the left.
-		var left := r.position.x - w
-		var x := left + fposmod(float(c[0]) + step - left, r.size.x + w)
-		_clouds.draw_texture_rect_region(
-			tex, Rect2(x, float(c[1]), w, float(c[3])), Rect2(float(c[0]), float(c[1]), w, float(c[3]))
-		)
 
 
 ## The sky over the picture on a taller screen and the water under it (a phone held upright), the layers' edges
@@ -609,7 +576,7 @@ func open_tuning() -> void:
 
 
 func _process(delta: float) -> void:
-	_drift_clouds(delta)
+	_clouds.drift(delta)
 	_t += delta
 	_clock += delta * 1000.0
 	# A phone's keyboard up while the passage or the tuning takes typing.
