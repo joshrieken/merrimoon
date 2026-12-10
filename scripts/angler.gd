@@ -638,17 +638,26 @@ func _head_to(steps: Array) -> void:
 ## The reel just up the rod from the hand, and the other hand on its crank (owner, 2026-12-08: the reeling hand
 ## moves): it turns a quarter with each letter typed (`turns`), so reeling in shows. Drawn on `canvas`.
 ## The reel at the rod's hand, its crank's knob at angle `a`, and the other arm turning it (owner, 2026-12-09:
-## the hand reeling in, not a dot spinning on its own): a dark sleeve from `shoulder` to the knob, lit on top,
-## the hand on the knob.
+## the hand reeling in, not a dot spinning on its own): a dark sleeve from `shoulder`, bent down at the elbow, out
+## to the knob, lit on top, the hand on the knob. The reel hangs under the grip, as a reel does (owner,
+## 2026-12-09: the arm came out of the rod arm's sleeve, to a reel up the rod, and read as nobody's).
 static func draw_reel(canvas: CanvasItem, hand: Vector2, a: float, shoulder: Vector2, at := Vector2.INF) -> void:
-	# (Seated, the reel sits a little up the rod from the hand; standing, `at` puts it under the grip.)
 	if at == Vector2.INF:
-		at = hand + Vector2(4, -3)
+		at = hand + Vector2(1, 2)
 	canvas.draw_rect(Rect2(at - Vector2(1, 1), Vector2(3, 3)), Palette.STONE)
 	var knob := at + Vector2(0.5, 0.5) + Vector2(cos(a), sin(a)) * 2.5
-	canvas.draw_line(shoulder, knob, Palette.CLOAK, 2.0)
-	canvas.draw_line(shoulder + Vector2(0, -1), knob + Vector2(0, -1), Palette.CLOAK_LIT, 1.0)
+	# The elbow below the line from the shoulder to the hand, so the arm hangs from the chest into the lap and
+	# reaches forward, not straight out like a stick.
+	var elbow := (shoulder + knob) / 2.0 + Vector2(-1, 3)
+	for seg: Array in [[shoulder, elbow], [elbow, knob]]:
+		canvas.draw_line(seg[0], seg[1], Palette.CLOAK, 2.0)
+		canvas.draw_line(seg[0] + Vector2(0, -1), seg[1] + Vector2(0, -1), Palette.CLOAK_LIT, 1.0)
 	canvas.draw_rect(Rect2(knob - Vector2(1, 1), Vector2(2, 2)), C_HAND)
+
+
+## Where the reeling arm comes from while seated: out of the front of the cloak at the chest, under the rod arm.
+func reel_shoulder() -> Vector2:
+	return NECK + Vector2(6, 5) + position
 
 
 ## Where the rod starts and ends, in scene coordinates (seated only).

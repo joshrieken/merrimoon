@@ -713,7 +713,7 @@ func _draw_line() -> void:
 	for i in rod.size():
 		rod[i] += Vector2(0, -1)
 	_line.draw_polyline(rod, Palette.ROD_LIT, 1.0)
-	Angler.draw_reel(_line, hand, (fight.index if fight else 0) * PI / 2.0 + PI / 4.0, hand + Vector2(-9, -1))
+	Angler.draw_reel(_line, hand, (fight.index if fight else 0) * PI / 2.0 + PI / 4.0, angler.reel_shoulder())
 	_draw_flights()
 	if not _flights.is_empty():
 		var pose := _flight_pose(_flights.back())
