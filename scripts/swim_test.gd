@@ -35,22 +35,23 @@ const LINE_GRIP := 9.0
 ## The fish: how fast it comes when led, how fast it runs (fresh; it tires to about half), how long it runs and
 ## rests (fresh, then tired), and the tail flick before a run.
 const LED_SPEED := 20.0
-const RUN_SPEED := 36.0
+const RUN_SPEED := 32.0
 const RUN_SECS := Vector2(1.5, 0.8)
 const REST_SECS := Vector2(1.4, 2.8)
 const WARN_SECS := 0.45
 ## Dragging a resting fish: how far ahead of it the line can be before it notices, and for how long.
-const DRAG := 17.0
+const DRAG := 20.0
 const DRAG_SECS := 0.35
 ## How near the fish must come to a star to link it.
 const REACH := 6.0
 ## Slack: how far the fish can trail the line before it strains.
-const SLACK := 20.0
+const SLACK := 24.0
 
 var main: Node
 ## The level, 1 to 5 (owner, 2026-12-10: "easier at first and increase in difficulty"): up one for each fish landed,
 ## down one after two lost in a row. Level 1: it can't get away, doesn't run until its first star, has four
-## stars, slow runs with a long warning, long rests, and a hard pull mostly forgiven; level 5 is the constants above.
+## stars, slow runs with a long warning, long rests, and a hard pull mostly forgiven; level 5 is the constants
+## above (softened 2026-12-10: the step from 4 was stark).
 var _level := 1
 var _lost_run := 0
 ## This fish's stars (the first few of STARS on the easy levels).
@@ -81,6 +82,8 @@ var _note := ""
 var _note_t := -9.0
 ## (A run it was startled into by a drag: a short one.)
 var _startled := false
+## The way the fish faces, eased (`_turn`).
+var _face := Vector2.RIGHT
 var _links: Array[float] = []
 var _ripples: Array = []
 
@@ -203,6 +206,7 @@ func _process(delta: float) -> void:
 	elif _phase == "wait":
 		# Nosing about the hook.
 		_fish = _stars[0] + Vector2(-14 + sin(_t * 0.9) * 5.0, 6 + sin(_t * 1.7) * 2.0)
+	_turn(delta)
 	_pulse(delta)
 	for r: Array in _ripples:
 		r[1] += delta
@@ -257,7 +261,7 @@ func _swim(delta: float) -> void:
 			_rush = _rush + delta if gap > _k(28.0, DRAG) and _mood_t > 0.5 else maxf(0.0, _rush - delta * 2.0)
 			if _rush > _k(0.7, DRAG_SECS):
 				_rush = 0.0
-				_stress = minf(1.0, _stress + _k(0.03, 0.07))
+				_stress = minf(1.0, _stress + _k(0.03, 0.06))
 				_say("Too hard: it spooked")
 				_ripple(_fish, 0.6)
 				_to_mood("warn")
@@ -280,13 +284,13 @@ func _swim(delta: float) -> void:
 			)
 			_fish_v = _fish_v.lerp(_run_dir * speed, 1.0 - exp(-delta * 6.0))
 			_strain = clampf((gap - _k(30.0, SLACK)) / 12.0, 0.0, 1.0)
-			_stress = minf(1.0, _stress + _strain * _k(0.15, 0.45) * delta)
+			_stress = minf(1.0, _stress + _strain * _k(0.15, 0.36) * delta)
 			if _strain > 0.4:
 				_say("Too tight: follow it")
 			var ahead := _fish + _run_dir * 6.0
 			if _mood_t > _mood_len or not WATER.grow(-4.0).has_point(ahead):
 				_to_mood("rest")
-	_stress = minf(1.0, _stress + _yank * _k(0.08, 0.35) * delta)
+	_stress = minf(1.0, _stress + _yank * _k(0.08, 0.26) * delta)
 	_fish = (_fish + _fish_v * delta).clamp(WATER.position, WATER.end)
 	# (Level 1: it can't get away, the bar stops just short.)
 	if _level == 1:
@@ -329,6 +333,14 @@ func _to_mood(m: String) -> void:
 			_mood_len = lerpf(REST_SECS.x, REST_SECS.y, tired) * randf_range(0.8, 1.2) * _k(1.8, 1.0)
 		"warn":
 			_mood_len = _k(0.9, WARN_SECS)
+			# Its way picked now, so it can turn to face it while it warns (owner, 2026-12-10: a subtle quick hint).
+			# Away from the line, give or take (now and then toward its star, a gift), never straight into the edge.
+			_run_dir = (_fish - _end).normalized().rotated(randf_range(-1.1, 1.1))
+			if _run_dir == Vector2.ZERO:
+				_run_dir = Vector2.RIGHT
+			var c := WATER.get_center()
+			if not WATER.grow(-10.0).has_point(_fish + _run_dir * 25.0):
+				_run_dir = (_run_dir + (c - _fish).normalized() * 1.2).normalized()
 		"run":
 			_mood_len = (
 				lerpf(RUN_SECS.x, RUN_SECS.y, tired)
@@ -337,13 +349,23 @@ func _to_mood(m: String) -> void:
 				* _k(0.7, 1.0)
 			)
 			_startled = false
-			# Away from the line, give or take (now and then toward its star, a gift), never straight into the edge.
-			_run_dir = (_fish - _end).normalized().rotated(randf_range(-1.1, 1.1))
-			if _run_dir == Vector2.ZERO:
-				_run_dir = Vector2.RIGHT
-			var c := WATER.get_center()
-			if not WATER.grow(-10.0).has_point(_fish + _run_dir * 25.0):
-				_run_dir = (_run_dir + (c - _fish).normalized() * 1.2).normalized()
+
+
+## The way the fish faces, eased round (never snapped): the way it's swimming; nosing about before the hook; and
+## while it warns, quickly round toward where it's about to run, the hint to read.
+func _turn(delta: float) -> void:
+	var want := _face
+	var rate := 6.0
+	if _phase == "wait":
+		want = Vector2(1.0 if cos(_t * 0.9) >= 0.0 else -1.0, 0)
+		rate = 4.0
+	elif _phase == "swim" and _mood == "warn":
+		want = _run_dir
+		rate = _k(5.0, 9.0)
+	elif _fish_v.length() > 2.0:
+		want = _fish_v.normalized()
+	var turn := wrapf(want.angle() - _face.angle(), -PI, PI)
+	_face = _face.rotated(turn * (1.0 - exp(-delta * rate)))
 
 
 ## The fish's pulse: slower as more of its stars are linked, quicker when it's scared. Each beat throbs the line,
@@ -443,9 +465,7 @@ func _draw_fish() -> void:
 		a = clampf(1.0 - _t, 0.0, 1.0)
 		if a <= 0.0:
 			return
-	var face := _fish_v.normalized() if _fish_v.length() > 1.0 else Vector2.RIGHT
-	if _phase == "wait":
-		face = Vector2(1.0 if cos(_t * 0.9) >= 0.0 else -1.0, 0)
+	var face := _face
 	var swish := sin(_t * (8.0 if _phase == "swim" else 3.0)) * 0.5
 	var hot := _phase == "swim" and _mood in ["run", "warn"]
 	if _phase == "swim" and _mood == "warn":
