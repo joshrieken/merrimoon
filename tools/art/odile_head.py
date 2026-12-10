@@ -85,6 +85,11 @@ im=Image.new('RGBA',(48,48));
 for y,row in enumerate(R):
     for c,ch in enumerate(row):
         if ch!='.': im.putpixel((8+c,4+y),(*K[ch],255))
+# The nose (owner, 2026-12-09: "bridge + shadow ... make it better"): the bridge lit, its far side shaded, a deeper
+# shadow under the tip.
+for p, c in [((23, 21), "k"), ((24, 21), "p"), ((24, 20), "l"), ((23, 22), (186, 128, 114))]:
+    im.putpixel(p, (*(K[c] if isinstance(c, str) else c), 255))
+im.putpixel((23, 21), (*K["n"], 255))
 # The jaw narrowing from under the cheeks, to a narrower chin (owner, 2026-12-09: "the slimmer jaw is way better").
 SKIN = {K[c] for c in "kKnlpq"}
 for y, (a, b) in {23: (16, 31), 24: (17, 30), 25: (17, 30), 26: (18, 29), 27: (19, 28), 28: (20, 27), 29: (21, 26)}.items():

@@ -6,6 +6,8 @@ extends Control
 ## rendered from the prototype (art/odile, 24x24 each); drawn at `scale` pixels per pixel.
 
 const SIZE := 24
+## The part of the 48 px face shown at 1x: her head.
+const CLOSE := Rect2(12, 6, 24, 24)
 ## Moods with eyes of their own (her habits' blinks and winks still show through).
 const OWN_EYES := ["laugh", "surprised", "sad", "worried", "grin", "beam"]
 const MOOD_MOUTH := {
@@ -49,12 +51,25 @@ func _init(pixel_scale := 1) -> void:
 
 
 ## At twice the size or more (an even scale), her 48 px face (art/odile48, owner 2026-12-09: twice the detail at
-## the same pixel size, as the genre's portraits); smaller, the 24 px one.
+## the same pixel size, as the genre's portraits); at 1x a close-up of it, her head at full detail (CLOSE: owner,
+## 2026-12-09, on the Moonpager, over the 24 px face halved); otherwise the 24 px one.
 func _tx(name: String) -> Texture2D:
 	if not _tex.has(name):
 		var big := "res://art/odile48/%s.png" % name
-		_tex[name] = load(big) if px % 2 == 0 and ResourceLoader.exists(big) else load("res://art/odile/%s.png" % name)
+		_tex[name] = load(big) if _big() and ResourceLoader.exists(big) else load("res://art/odile/%s.png" % name)
 	return _tex[name]
+
+
+func _big() -> bool:
+	return px == 1 or px % 2 == 0
+
+
+## One layer into `r`: the whole picture, or at 1x the close-up of it.
+func _put(name: String, r: Rect2, tint := Color.WHITE) -> void:
+	if px == 1:
+		draw_texture_rect_region(_tx(name), r, CLOSE, tint)
+	else:
+		draw_texture_rect(_tx(name), r, false, tint)
 
 
 func _process(delta: float) -> void:
@@ -150,16 +165,16 @@ func _head_off() -> Vector2:
 func _draw() -> void:
 	var s := Vector2(SIZE, SIZE) * px
 	var r := Rect2(Vector2.ZERO, s)
-	draw_texture_rect(_tx("bg"), r, false)
+	_put("bg", r)
 	var h := Rect2(_head_off() * px, s)
-	draw_texture_rect(_tx("head_back"), h, false)
-	draw_texture_rect(_tx("body"), r, false)
-	draw_texture_rect(_tx("head"), h, false)
-	draw_texture_rect(_tx("blush"), h, false, Color(1, 1, 1, _blush()))
+	_put("head_back", h)
+	_put("body", r)
+	_put("head", h)
+	_put("blush", h, Color(1, 1, 1, _blush()))
 	if mood == "worried":
-		draw_texture_rect(_tx("sweat"), h, false)
-	draw_texture_rect(_tx("e_" + _eye_set()), h, false)
-	draw_texture_rect(_tx("m_" + _mouth_set()), h, false)
+		_put("sweat", h)
+	_put("e_" + _eye_set(), h)
+	_put("m_" + _mouth_set(), h)
 	# The screen's scanlines and a faint flicker (style.css .comm-face::after), light enough not to gray her face.
 	var dim := 0.6 if fmod(_mood_t + 1.5, 3.2) / 3.2 > 0.47 and fmod(_mood_t + 1.5, 3.2) / 3.2 < 0.48 else 1.0
 	for y in range(0, SIZE, 3):
