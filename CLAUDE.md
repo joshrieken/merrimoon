@@ -106,11 +106,14 @@ Rules for this repo:
   sky (their `_day` layers are empty). The opening comes straight down into whichever it is, no turn: by day
   `space_base_day` (the prototype light theme's long dusk gradient), `space_dusk_day` (pink high wisps, the evening
   star) and `space_far_day` (stars thinning as the dusk lightens); `DayNight.locked` holds a time-of-day change
-  until the view has landed. Time of day is not a player setting (owner, 2026-12-09): Auto is the day's slot
-  (`Days`: day count and slot in the save, slots in `data/constants.json`; a trip spends one when its report closes,
-  poking the ark at home asks to rest via `RestCard`, which also sums up each new morning). F12 in the debug overlay
-  steps the time of day, and a release build always runs on Auto. A slot's turn waits for `DayNight.calm` (home or
-  the map, no call).
+  until the view has landed. The time runs in real time (owner, 2026-12-10, PORT.md "Decided 2026-12-10: time"):
+  `Days` owns the clock (day and hour in the save, 18 minutes a day from 6:30 am, held by the opening, a call, the
+  menu's pause and anything in the `Days.HOLDS` group like `RestCard`); past 2 am the angler dozes off, poking the ark
+  asks to rest, and `RestCard` sums up each new morning. `DayNight` only draws the hour: the lights blended through
+  the day (a dusk grade darkens the day art into night), the sun and moon on `BODY_PATH`, their light on the water by
+  `Gleam`; a jump in time eases over (`DayNight.ease_in`). Debug overlay: F12 holds a time of day, Shift+F12 a day in
+  a minute, Ctrl+F12 three hours on; a release build always runs on the clock. The typing is shelved for now
+  (`Rules.TYPING` false: no practice words, so nothing leads on to the tuning or trips).
 - **Weather** (`Weather` autoload, PORT.md "weather"): clear, rain, fog, storm, snow; `WeatherView` in the lake
   scene draws it over everything but the UI (rain streaks and rings, fog banks by `shaders/fog.gdshader`, lightning,
   snow; the stars, galaxy and moon fade under cloud), `Ambience` plays its loops (`tools/port/weather_sounds.py`

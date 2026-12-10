@@ -5,7 +5,10 @@ extends Node
 ## read falls back to the newest backup that does. Older versions are brought up to date by `migrations`, in
 ## order, each taking the save from its index + 1 to the next.
 
-const VERSION := 3
+const VERSION := 4
+## Saves older than this start over (owner, 2026-12-10: the time of day moved to a real-time clock and the game
+## starts again from the beginning: "wipe everyone's saves"). The old file is kept beside it as save.json.wiped.
+const WIPED_BEFORE := 4
 const BACKUPS := 3
 ## The pace before any tuning (the tuning comes with the demo; PORT.md).
 const START_PACE := 30
@@ -67,10 +70,10 @@ static func fresh() -> Dictionary:
 		"keys_typed": 0,
 		"best_wpm": 0,
 		"money_earned": 0,
-		# The day (from 1) and its slot (an index into constants.json `slots`; Days), whether the angler dozed off
-		# past the small hours last night, and the counts at the day's start (for its summary).
+		# The day (from 1) and the hour (Days: from 6:30, past 24 after midnight), whether the angler dozed off
+		# last night, and the counts at the day's start (for its summary).
 		"day": 1,
-		"slot": 0,
+		"hour": 6.5,
 		"tired": false,
 		"day_start": {},
 		# The newest trips first, at most 15: {at (unix seconds), spot, wpm, accuracy, fish, best, cleared}.
@@ -86,6 +89,12 @@ func load_save() -> void:
 		# JSON.new().parse (not parse_string) so a broken file is quietly passed over for its backup.
 		var json := JSON.new()
 		if json.parse(FileAccess.get_file_as_string(p)) == OK and json.data is Dictionary:
+			if int((json.data as Dictionary).get("version", 1)) < WIPED_BEFORE:
+				DirAccess.copy_absolute(
+					ProjectSettings.globalize_path(p), ProjectSettings.globalize_path(path + ".wiped")
+				)
+				write()
+				return
 			data = migrate(json.data)
 			return
 

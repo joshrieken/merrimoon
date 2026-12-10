@@ -94,7 +94,7 @@ func test_every_setting_comes_back_after_a_restart() -> void:
 	assert_true(fresh.safe_colors)
 	assert_eq(fresh.pointer_size, "small")
 	assert_eq(fresh.crt, "strong")
-	assert_eq(fresh.time_of_day, "day")
+	assert_eq(fresh.time_of_day, "auto", "a held time of day isn't kept: the clock runs from the start")
 	assert_eq(fresh.keys["comm_back"], int(KEY_BACKSPACE))
 	fresh.free()
 	Settings.volume = was["volume"]

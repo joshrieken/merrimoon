@@ -146,6 +146,8 @@ func _ready() -> void:
 	move_child(_clouds, _layer["clouds"].get_index() + 1)
 	# The clock turns the time only while the angler is at home or on the map, no call going.
 	DayNight.calm = func() -> bool: return state in [State.LOOK, State.PICK, State.MAP, State.PAGE] and comm == null
+	# The day's clock stops for the opening and a call (and the menu, which pauses everything).
+	Days.hold = func() -> bool: return state == State.OPENING or comm != null or DayNight.locked
 	_sky = Node2D.new()
 	_sky.draw.connect(_draw_sky)
 	DayNight.shown.connect(func(_k: float) -> void: _sky.queue_redraw())
@@ -657,7 +659,8 @@ func _process(delta: float) -> void:
 	home.show_title(state in [State.LOOK, State.PICK] and int(spot["id"]) == 0 and not home.tackle_or_device_open())
 	var lake := state == State.PICK
 	# (Not the dock while the Moonpager is out: it sits to the right, over the dock's place.)
-	hud.show_for(lake and not home.device.visible, state in [State.PAGE, State.MAP])
+	var at_home := lake or (state == State.LOOK and not Rules.TYPING and comm == null)
+	hud.show_for(at_home and not home.device.visible, state in [State.PAGE, State.MAP])
 	hud.here = _page_kind if state == State.PAGE else ("fish" if state == State.MAP else "home")
 	_go_fish.visible = (
 		lake and Save.data.get("tutorial_done", false) and not Hud.is_open("fish") and Rules.open_spots(Save.data) >= 2

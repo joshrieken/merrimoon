@@ -127,9 +127,7 @@ func _ready() -> void:
 		crt = str(cfg.get_value("display", "crt", "soft"))
 		if not crt in CRTS:
 			crt = "soft"
-		time_of_day = str(cfg.get_value("display", "time_of_day", "auto"))
-		if not time_of_day in TIMES:
-			time_of_day = "auto"
+		# (The time of day held by the debug key isn't kept between launches: the clock runs from the start.)
 		weather = str(cfg.get_value("display", "weather", "auto"))
 		if not weather in WEATHERS:
 			weather = "auto"

@@ -43,12 +43,6 @@ var _fading := false
 var _wanted := false
 var _now_id := "the-ark"
 var _t := 0.0
-## While the time of day turns (DayNight's time-lapse), a tape on fast forward (owner, 2026-12-08: rather than the
-## song sped up): the song dips to a whisper under audio/sfx/tapeWind.ogg (tools/port/tape_sound.py), which fades in
-## and out over TAPE_FADE, a click as the tape stops.
-const TAPE_FADE := 0.35
-var _tape := AudioStreamPlayer.new()
-var _tape_k := 0.0
 
 
 func _ready() -> void:
@@ -62,12 +56,6 @@ func _ready() -> void:
 		p.bus = "Music"
 		add_child(p)
 		_layers[l] = p
-	var tape: AudioStreamOggVorbis = load("res://audio/sfx/tapeWind.ogg")
-	tape.loop = true
-	_tape.stream = tape
-	_tape.bus = "Sfx"
-	_tape.volume_db = -80.0
-	add_child(_tape)
 	_rest = Timer.new()
 	_rest.one_shot = true
 	_rest.timeout.connect(_next)
@@ -139,19 +127,7 @@ func _process(delta: float) -> void:
 	if _duck_at >= 0.0 and _t - _duck_at < 0.45:
 		target = 0.6
 	_duck = lerpf(_duck, target, 1.0 - exp(-delta / (0.03 if target < 1.0 else 0.5)))
-	# The tape whenever the lake's time-lapse runs (a turn of the light alone, morning to evening, too); its own
-	# clock is real time, whatever the lapse.
-	var real := delta / Engine.time_scale
-	var was := _tape_k
-	_tape_k = move_toward(_tape_k, 1.0 if DayNight.lapsing else 0.0, real / TAPE_FADE)
-	if _tape_k > 0.0 and not _tape.playing:
-		_tape.play()
-	elif _tape_k == 0.0 and _tape.playing:
-		_tape.stop()
-	if was == 1.0 and _tape_k < 1.0:
-		Sfx.play("click")
-	_tape.volume_db = linear_to_db(maxf(_tape_k * 0.55, 0.0001))
-	_player.volume_db = _level_db + linear_to_db(_duck * (1.0 - 0.85 * _tape_k))
+	_player.volume_db = _level_db + linear_to_db(_duck)
 	var want := {"m1": _mood >= 1, "m2": _mood >= 2, "rush": _rush}
 	for l: String in LAYERS:
 		_layer_k[l] = move_toward(_layer_k[l], 1.0 if want[l] else 0.0, delta / LAYER_FADE)

@@ -97,7 +97,7 @@ func build(base: Theme) -> void:
 			close()
 			tune.emit()
 	)
-	# (No Time of day or Weather here: the day's slots set the time, and both are debug keys now, F12 and F10;
+	# (No Time of day or Weather here: the day's clock sets the time, and both are debug keys now, F12 and F10;
 	# owner, 2026-12-09.)
 	var sound := _page(tr("Sound"))
 	var display := _page(tr("Display"))

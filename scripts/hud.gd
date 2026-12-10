@@ -215,7 +215,7 @@ static func is_open(part: String) -> bool:
 
 ## Shows the frame for what's on screen: the purse on the lake and on pages, the dock on the lake and pages.
 func show_for(on_lake: bool, on_page: bool) -> void:
-	_purse.visible = (on_lake or on_page) and is_open("purse")
+	_purse.visible = (on_lake or on_page) and (is_open("purse") or not Rules.TYPING)
 	_dock.visible = (on_lake or on_page) and is_open("home")
 	for id: String in _tiles:
 		var open := _tile_open(id)
@@ -298,6 +298,10 @@ func _draw_purse() -> void:
 	var shadow := func(t: String, at: Vector2, size: int, c: Color) -> void:
 		_purse.draw_string(font, at + Vector2(1, 1), t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(INK, 0.8))
 		_purse.draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+	if not Rules.TYPING:
+		# (Only the day and the time while the fishing is shelved: nothing to earn yet.)
+		shadow.call(Days.label(), Vector2(0, 9), 10, Palette.WARN if Days.late() else DIM)
+		return
 	var lv := tr("Level %d") % level
 	shadow.call(lv, Vector2(x, 9), 11, GOOD)
 	x += font.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 5
@@ -324,7 +328,7 @@ func _draw_purse() -> void:
 	x += font.get_string_size(widest, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 5
 	if level > 1:
 		shadow.call("+%d%%" % Rules.level_bonus(level), Vector2(x, 9), 10, DIM)
-	# The day and its slot under it (Days; staying up past night shows in the late slots' names).
+	# The day and the time under it (Days; past midnight in the warning color).
 	shadow.call(Days.label(), Vector2(0, 20), 10, Palette.WARN if Days.late() else DIM)
 
 

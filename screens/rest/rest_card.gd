@@ -48,6 +48,8 @@ static func morning(dozed: bool, summary: Dictionary, main: Node) -> void:
 
 
 func _init() -> void:
+	# (The day's clock stops while it's up: Days.HOLDS.)
+	add_to_group(Days.HOLDS)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	Screen.cover(self)
 	_panel = PanelContainer.new()

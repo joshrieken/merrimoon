@@ -10,13 +10,11 @@ extends CanvasLayer
 const HELP := (
 	"F2 skip intro text\nF5 +$500  F6 gear+1\nF7 master spot\nF8 open spots\nF9 skip to fishing\n"
 	+ "Shift+F9 fishing test\n"
-	+ "F10 weather  F12 time of day\nShift+F12 a day in a minute\nCtrl+F12 a day in real time"
+	+ "F10 weather  F12 time of day\nShift+F12 a day in a minute\nCtrl+F12 3 hours on"
 )
 
 var main: Node
 var _label: Label
-## The clock while a day runs past (Shift+F12), on its own layer so it shows with the overlay hidden.
-var _clock: Label
 
 
 func _init(owner_main: Node) -> void:
@@ -52,7 +50,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			return
 		if event.keycode == KEY_F12 and (event.shift_pressed or event.ctrl_pressed):
 			get_viewport().set_input_as_handled()
-			_day_clock(DayNight.CLOCK_REAL if event.ctrl_pressed else DayNight.CLOCK_DAY)
+			if event.ctrl_pressed:
+				Days.advance(3.0)
+			else:
+				Days.speed = 1.0 if Days.speed > 1.0 else Days.REAL_DAY / 60.0
 			return
 		var tool: Callable = (
 			{
@@ -162,43 +163,10 @@ func _process(_delta: float) -> void:
 	)
 
 
-## The next time of day (Settings.TIMES in turn: Auto, then each held), turning as it would.
-## A whole day running past in a minute, on a clock (DayNight.run_clock), the hour at the top left; again to stop.
-func _day_clock(secs: float) -> void:
-	var on := DayNight.clock < 0.0
-	DayNight.run_clock(on, secs)
-	if on and _clock == null:
-		var layer := CanvasLayer.new()
-		layer.layer = 50
-		main.add_child(layer)
-		_clock = Label.new()
-		_clock.theme = UiTheme.make()
-		_clock.add_theme_font_size_override("font_size", 11)
-		_clock.add_theme_color_override("font_shadow_color", Color.BLACK)
-		layer.add_child(_clock)
-		Screen.follow(layer, func() -> void: _clock.position = Screen.safe.position + Vector2(4, 30))
-		_clock.process_mode = Node.PROCESS_MODE_ALWAYS
-		get_tree().process_frame.connect(_tick_clock)
-	if not on and _clock != null:
-		_clock.get_parent().queue_free()
-		_clock = null
-		get_tree().process_frame.disconnect(_tick_clock)
-
-
-func _tick_clock() -> void:
-	if _clock == null:
-		return
-	var h := DayNight.clock
-	var hour := int(h)
-	var mins := int((h - hour) * 60.0) / 5 * 5
-	var shown := hour % 12
-	_clock.text = "%d:%02d %s" % [12 if shown == 0 else shown, mins, "am" if hour < 12 else "pm"]
-
-
+## The next time of day held (Settings.TIMES in turn: Auto, the clock, then each held), easing over.
 func _next_time() -> void:
 	var i := Settings.TIMES.find(Settings.time_of_day)
 	Settings.time_of_day = Settings.TIMES[(i + 1) % Settings.TIMES.size()]
-	DayNight.refresh()
 
 
 ## The next weather (Weather.KINDS in turn), easing in as it would.

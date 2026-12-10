@@ -293,6 +293,22 @@ consoles) and 4 in split screen, and never both in one game.
 Still to decide: Odile's calls with several players (one at a time, or everyone's screen), music per place,
 whether mini-arks can be upgraded, and what a guest keeps when they leave (a souvenir Log of their own catches).
 
+## Decided 2026-12-10: time
+
+The owner moved the game to a real-time day, like Stardew's, and started it over from the beginning:
+
+| What | Decided |
+|---|---|
+| The clock | Runs on its own while playing: 18 real minutes to the whole day (45 s a game hour), a first guess at the pace, still to tune. Stops for the menu, the opening, a call and the rest and morning cards. |
+| A day | Starts at 6:30 am, just before sunrise. Past 2 am the angler dozes off on the pier and wakes on the ark the next morning, tired; resting on the ark ends it sooner. |
+| The look | Everything follows the hour and blends: dawn 4:30 to 7:30, dusk 6:30 to 9:30 pm darkening the day art into the night's, the sun setting behind the hills before dusk and the moon rising after, their light on the water following them. |
+| Slots | Gone (the five slots of 2026-12-09). A fishing trip spends two hours for now. |
+| The typing | Shelved while the day is built (`Rules.TYPING`): no practice words, tuning or trips. |
+| Saves | Everyone's started over: saves older than version 4 begin again from the opening (the old file kept as `save.json.wiped`). |
+
+Still to decide: the day's length, shop and visitor hours, what a trip costs in time, weather per planet and day,
+and what tiredness does.
+
 ## Still open
 
 - (Times of day, open until 2026-12-09, is settled: the day's slots set it, `Days` and DESIGN.md; morning,

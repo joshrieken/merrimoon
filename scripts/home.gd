@@ -355,7 +355,7 @@ func _process(delta: float) -> void:
 		if _word_left <= 0.0 or not _free():
 			_drop_word()
 	# (Not while the title is still coming in: the title and subtitle both there first; owner, 2026-12-09.)
-	elif tackle_out and _cast_t < 0.0 and (not _title_shown or _sub_a >= 1.0):
+	elif tackle_out and Rules.TYPING and _cast_t < 0.0 and (not _title_shown or _sub_a >= 1.0):
 		_offer_in -= delta
 		if _offer_in <= 0.0:
 			if _free():

@@ -6,6 +6,9 @@ class_name Rules
 ## A word, as the fight records it: {chars, errors, ms, rush, net}. A bite: {at, len} (words).
 
 const REEL := 5.0
+## The typing (practice casts, the tuning, trips) is shelved for now (owner, 2026-12-10: "shelve the typing
+## mechanics", building the day first): off, home offers no practice words, so nothing leads on to the fishing.
+const TYPING := false
 
 
 static func default_rand_int() -> Callable:
