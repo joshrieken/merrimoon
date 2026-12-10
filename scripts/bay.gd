@@ -3,7 +3,8 @@ extends Node2D
 ## The ark's shuttle bay (owner, 2026-12-08): doors in the middle of its hull's underside that part, both halves
 ## sliding outward, while the alarm plays, so the shuttle comes out of the ark, and shut behind it; on the way back
 ## they open as it comes up and shut once it's in. Drawn over the ark's layer, riding the ark (its bob, glide and
-## jolt). `Bay.of(main)` finds or makes it; `to(open, secs, delay)` moves it.
+## jolt). `Bay.of(main)` finds or makes it; `to(open, secs, delay)` moves it. Heard as they move (owner,
+## 2026-12-09): bayOpen as they part, bayShut as they close (tools/port/bay_sound.py).
 
 ## Where the doors are on the ark's picture (art/stillglass ark: its underside, row 53, around x 88), how far each
 ## half slides.
@@ -33,7 +34,14 @@ func to(open: float, secs := 0.5, delay := 0.0) -> void:
 	_tween = create_tween()
 	if delay > 0.0:
 		_tween.tween_interval(delay)
+	_tween.tween_callback(func() -> void: _heard(open))
 	_tween.tween_property(self, "k", open, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## The doors' sound as they start to move, if they're moving.
+func _heard(to_k: float) -> void:
+	if not is_equal_approx(to_k, k):
+		Sfx.play("bayOpen" if to_k > k else "bayShut", 0.0, 0.0, -4.0)
 
 
 func _process(_delta: float) -> void:
@@ -67,6 +75,8 @@ func pulse(delay: float, hold: float) -> void:
 	_tween = create_tween()
 	if delay > 0.0:
 		_tween.tween_interval(delay)
+	_tween.tween_callback(func() -> void: _heard(1.0))
 	_tween.tween_property(self, "k", 1.0, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_tween.tween_interval(hold)
+	_tween.tween_callback(func() -> void: _heard(0.0))
 	_tween.tween_property(self, "k", 0.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
