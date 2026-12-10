@@ -20,7 +20,7 @@ const PAN := 16.0
 const PAN_AT := STARS + DRIFT + 0.4
 const FROM := -620.0
 const HOLD := 0.7
-## The opening line ("You're okay. Up you get."): the dark alone this long, then the line fading in over BEGIN_FADE.
+## The opening line ("You're okay. Let's get you up."): the dark alone this long, then the line fading in over BEGIN_FADE.
 const BEGIN_WAIT := 1.5
 const BEGIN_FADE := 3.0
 ## The line alone before Get up starts coming in, and how slowly it comes.
@@ -751,11 +751,11 @@ func _build_ui() -> void:
 		roundf((_begin.size.x - pair.size.x) / 2.0), roundf((_begin.size.y - 2.0 - pair.size.y) / 2.0) + BEGIN_NUDGE
 	)
 	_begin.position = Vector2(160 - _begin.size.x / 2.0, 118)
-	# Over it, one at a time, two blank lines apart: ..., *sigh*, then "You're okay. Up you get." (owner, 2026-12-09).
+	# Over it, one at a time, two blank lines apart: ..., *sigh*, then "You're okay. Let's get you up." (owner, 2026-12-09).
 	# Still: only the button bobs.
 	for i in 3:
 		var l := Label.new()
-		l.text = [tr("..."), tr("*sigh*"), tr("You're okay. Up you get.")][i]
+		l.text = [tr("..."), tr("*sigh*"), tr("You're okay. Let's get you up.")][i]
 		l.theme = main._theme
 		l.add_theme_font_size_override("font_size", 11)
 		l.add_theme_color_override("font_color", C_TEXT)
