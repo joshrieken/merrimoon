@@ -84,7 +84,6 @@ var _was := Vector2.INF
 var wash := Node2D.new()
 var _rings: Array = []
 var _ring_wait := 0.0
-var _ring_side := 0
 var _doors_shut := false
 var _spray: Array = []
 var _jet_at: Array = []
@@ -426,32 +425,36 @@ func _thrusters(delta: float) -> void:
 	# spray thrown out sideways where they hit, the water churning under each.
 	_ring_wait -= delta
 	if _jet_k > 0.12 and _ring_wait <= 0.0:
-		_ring_wait = 0.11 / _jet_k
-		var n: Vector2 = NOZZLES[_ring_side]
-		_ring_side = 1 - _ring_side
-		var at := transform * (_ship.transform * (n + ART_AT - MID))
-		_rings.append({"p": Vector2(at.x + randf_range(-1.5, 1.5), WASH_Y), "life": 0.0, "k": _jet_k})
-		for i in int(1 + 3 * _jet_k):
-			var side := -1.0 if randf() < 0.5 else 1.0
-			_spray.append(
-				{
-					"p": Vector2(at.x + side * randf_range(1, 3), WASH_Y),
-					"v": Vector2(side * randf_range(10, 28) * (0.5 + _jet_k), -randf_range(8, 22) * _jet_k),
-					"life": 0.0
-				}
-			)
+		_ring_wait = 0.22 / _jet_k
+		for n: Vector2 in NOZZLES:
+			_wash_at(transform * (_ship.transform * (n + ART_AT - MID)))
 	if _jet_k > 0.12:
 		for n: Vector2 in NOZZLES:
 			_jet_at.append((transform * (_ship.transform * (n + ART_AT - MID))).x)
+
+
+## A ring and spray off the water where a jet hits it.
+func _wash_at(at: Vector2) -> void:
+	_rings.append({"p": Vector2(at.x + randf_range(-1.5, 1.5), WASH_Y), "life": 0.0, "k": _jet_k})
+	for i in int(1 + 3 * _jet_k):
+		var side := -1.0 if randf() < 0.5 else 1.0
+		_spray.append(
+			{
+				"p": Vector2(at.x + side * randf_range(1, 3), WASH_Y),
+				"v": Vector2(side * randf_range(10, 28) * (0.5 + _jet_k), -randf_range(8, 22) * _jet_k),
+				"life": 0.0
+			}
+		)
 
 
 ## The landing jets: short stepped columns under the nozzles, flickering, longer the harder they push.
 func _draw_jets() -> void:
 	if _jet_k <= 0.02:
 		return
-	for i in NOZZLES.size():
-		var n: Vector2 = NOZZLES[i] + ART_AT - MID
-		var flick := 0.75 + 0.25 * sin(_held_t * 31.0 + i * 2.1 + _t * 27.0)
+	for nozzle: Vector2 in NOZZLES:
+		var n: Vector2 = nozzle + ART_AT - MID
+		# (Both in step: owner, 2026-12-09.)
+		var flick := 0.75 + 0.25 * sin(_held_t * 31.0 + _t * 27.0)
 		var length := roundf((2.0 + 5.0 * _jet_k) * flick)
 		_jets.draw_rect(Rect2(n.x - 1.5, n.y, 3, length), Color(_jet_glow, minf(1.0, 0.5 + _jet_k)))
 		_jets.draw_rect(Rect2(n.x - 0.5, n.y, 1, maxf(1.0, length - 1.0)), Color(_jet_core, minf(1.0, 0.6 + _jet_k)))

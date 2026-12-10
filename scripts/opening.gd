@@ -485,8 +485,16 @@ func _end_space(skipped: bool) -> void:
 	main.ark_still_at = main._t
 	create_tween().tween_property(_hum, "volume_db", -60.0, 0.6 if skipped else 2.0)
 	Ambience.to(Ambience.FULL, 1.0 if skipped else 2.0)
+	# Skipped: the words and Get up gone at once, even mid-fade (owner, 2026-12-09); else the lines fade.
 	for l: Control in _lines:
-		create_tween().tween_property(l, "modulate:a", 0.0, 0.5)
+		if skipped:
+			l.visible = false
+		else:
+			create_tween().tween_property(l, "modulate:a", 0.0, 0.5)
+	if skipped:
+		_begin.visible = false
+		for l: Label in _begin_lines:
+			l.visible = false
 	_hint_k = 0.0
 	_hold_since = -1.0
 	phase = "gate"
