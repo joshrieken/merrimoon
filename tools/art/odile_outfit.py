@@ -13,7 +13,7 @@ C = {
     "0": (26, 44, 54), "1": (42, 70, 80), "2": (62, 100, 108), "3": (90, 134, 136), "4": (138, 180, 174),
     "5": (182, 214, 204),
     "T": (36, 28, 54), "t": (54, 42, 76), "n": (78, 62, 104),
-    "z": (200, 204, 210), "Z": (112, 116, 128),
+    "z": (200, 204, 210), "Z": (112, 116, 128), "X": (76, 80, 92), "R": (116, 196, 186), "W": (255, 243, 196),
     "E": (111, 216, 196), "F": (64, 150, 140),
     "G": (255, 217, 138), "g": (214, 158, 98), "r": (210, 92, 96),
     "P": (240, 160, 120), "p": (196, 110, 90), "Q": (255, 210, 170),
@@ -71,7 +71,7 @@ for y in range(36, 48):
     row(y, 24 - w, 23 + w, "T")
     row(y, 24, 23 + w, "t")
     # Zipper teeth down each open edge, alternating, and the jacket's edge beside them.
-    put(24 - w - 1, y, "z" if y % 2 else "Z")
+    put(24 - w - 1, y, "Z" if y % 2 else "X")  # (the teeth on the shadow side darker)
     put(23 + w + 1, y, "Z" if y % 2 else "z")
     put(24 - w - 2, y, "1")
     put(23 + w + 2, y, "4")
@@ -117,8 +117,11 @@ for x, y, k in [
 ]:
     put(x, y, k)
 # A star low on her left, and a little teal fish on her right side.
-for x, y, k in [(40, 44, "Y"), (39, 45, "Y"), (40, 45, "Y"), (41, 45, "y"), (40, 46, "y")]:
+for x, y, k in [(40, 44, "W"), (39, 45, "y"), (40, 45, "Y"), (41, 45, "Y"), (40, 46, "y")]:  # lit top right
     put(x, y, k)
 for x, y, k in [(6, 46, "F"), (7, 45, "E"), (7, 46, "E"), (8, 46, "E"), (7, 47, "F"), (5, 45, "F"), (5, 47, "F")]:
     put(x, y, k)
+# The teal screen behind her right shoulder edges it (the picture's right; owner, 2026-12-09: the light consistent).
+for y in range(36, 43):
+    put(SPAN[y][1], y, "R")
 im.save(f"{sys.argv[1]}/body.png")

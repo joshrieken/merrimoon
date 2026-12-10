@@ -12,11 +12,11 @@ K={'D':(22,16,38),'d':(32,24,50),'b':(43,33,64),'m':(64,50,98),'s':(94,78,148),'
 R = [
 #  0123456789012345678901234567890 1
   ".........dbbbbbbbbbbbbd.........",  # 4
-  ".......dbbbbmmmmmmmbbbbd........",  # 5
-  "......dbbbmmssssssmmbbbbd.......",  # 6
-  ".....rbbbmsshhhhhssmmbbbbd......",  # 7
-  ".....rbbmmsssssssmmbbbgGijbd....",  # 8
-  "....rbbbbmmmmmmmmbbbbbbgibbbd...",  # 9
+  ".......dbbbbbbbmmmmmmmbd........",  # 5
+  "......dbbbbbbmmsssssssmbd.......",  # 6
+  ".....dbbbbbmmsshhhhhssmbbd......",  # 7
+  ".....dbbbmmmsssssmmbbbigGgbd....",  # 8
+  "....dbbbbbbmmmmmmmmbbbjibbbd....",  # 9
   "....rbbbbbbbbbbbmbbbbbbbbbbbbd..",  # 10
   "...rbbmbbbbbbbbmbbbbmbbbbbbbbbd.",  # 11
   "...rbbmbbbbbbbmbbbbmbkkdbbmsbbd.",  # 12
@@ -64,7 +64,7 @@ for y in range(14,40):
     row[lo]='r'; row[hi]='d' if y<32 else 'b'
     st=lo+2+wave(y,3)
     if st<hi: row[st]='m'
-    if y in (14,15,16) and lo+1<hi: row[lo+1]='s'
+    if y in (14,15,16) and lo+1<hi: row[lo+1]='m'  # (her left lock is on the shadow side)
     if 32<=y<=36 and st+1<hi: row[st+1]='s' if y==34 else 'm'
     if y>=37: row[hi]='d'
     # the right lock: lit, sheen strand down its middle
@@ -79,7 +79,27 @@ for y in range(14,40):
     if sh<rh: row[sh]='s'
     if sh-1>ro: row[sh-1]='m'
 
-R[22-4][24:26]=['Q','E']; R[23-4][24:26]=['E','F']  # the earring, over the lock
+R[22-4][24:26]=['E','Q']; R[23-4][24:26]=['F','E']  # the earring, over the lock, lit at its top right
+# The light (owner, 2026-12-09: "make sure our lighting direction stays consistent"): the key from the upper right,
+# in front of her; the teal screen behind her right shoulder (the picture's right) edges her hair there; the porthole
+# on the left is dark, so no rim on that side.
+for row in R:
+    for c in range(32):
+        if row[c] == 'r':
+            row[c] = 'd'
+for i in range(2, 24):  # rows 6 to 27: the outermost hair pixel on the right takes the screen's teal
+    row = R[i]
+    xs = [c for c in range(32) if row[c] in 'bdmsD']
+    if xs and xs[-1] > 24:
+        row[xs[-1]] = 'r'
+for i in range(6, 11):  # rows 10 to 14: the bangs' clumps nearest the light catch it
+    row = R[i]
+    for c in range(16, 21):
+        if row[c] == 'm':
+            row[c] = 's'
+for i in range(12, 21):  # rows 16 to 24: the face's right edge, on the lit side, not shaded
+    if R[i][23] == 'n':
+        R[i][23] = 'k'
 R=[''.join(r) for r in R]
 im=Image.new('RGBA',(48,48)); 
 for y,row in enumerate(R):
@@ -98,7 +118,7 @@ for y, (a, b) in {23: (16, 31), 24: (17, 30), 25: (17, 30), 26: (18, 29), 27: (1
         if p[3] and p[:3] in SKIN and (x < a or x > b):
             im.putpixel((x, y), (*K["d"], 255))
     im.putpixel((a, y), (*K["K"], 255))
-    im.putpixel((b, y), (*K["n" if y < 29 else "K"], 255))
+    im.putpixel((b, y), (*K["k" if y < 25 else ("n" if y < 29 else "K")], 255))
 im.save(sys.argv[1]+'/head.png')
 # the hair behind: inside the locks, no edge of its own showing past them
 bk=Image.open('art/odile48/head_back.png').convert('RGBA'); bp=bk.load()
