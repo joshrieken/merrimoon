@@ -249,18 +249,26 @@ static func send_off(main: Node, ship: Shuttle, title: bool) -> void:
 	if not is_instance_valid(ship):
 		Music.begin()
 		return
+	var drop: TitleDrop = main.home.drop_title(ship.engine) if title else null
+	# Counted from the lift-off itself (owner, 2026-12-09: a shuttle held on the pier can take a moment to go, and
+	# the title's first letter came out of it before it left).
+	var tree := ship.get_tree()
+	var once := {"done": false}
+	var begin := func() -> void:
+		if once["done"]:
+			return
+		once["done"] = true
+		Music.release()
+		Music.begin()
+		if drop != null:
+			drop.start()
+	ship.lifted.connect(func() -> void: tree.create_timer(0.75).timeout.connect(begin), CONNECT_ONE_SHOT)
+	# (Gone before it lifted, a skip: the music and the title at once.)
+	ship.tree_exiting.connect(begin)
 	if ship.held:
 		ship.go()
 	else:
 		ship.fly("leave")
-	var drop: TitleDrop = main.home.drop_title(ship.engine) if title else null
-	ship.get_tree().create_timer(0.75).timeout.connect(
-		func() -> void:
-			Music.release()
-			Music.begin()
-			if drop != null:
-				drop.start()
-	)
 
 
 func _skip() -> void:

@@ -6,6 +6,8 @@ extends Node2D
 ## placed above the ark's layer as the prototype's .shuttle-trail; the ship itself goes just behind the pier.
 
 signal flown
+## Off the pier: a leaving flight's lift-off (after a wait on the pier, once `go()` has it level).
+signal lifted
 
 const MID := Vector2(41.5, 27.5)
 const FLAME := Vector2(-5, 30)
@@ -162,6 +164,8 @@ func fly(kind: String, quick := false) -> void:
 	if kind == "leave":
 		for c: Array in [[0.0, "ramp"], [0.3, "hatch"]] + ([] if held else [[0.5, "shuttleOut"]]):
 			get_tree().create_timer(c[0]).timeout.connect(Sfx.play.bind(c[1]))
+		if not held:
+			get_tree().create_timer(float(_flight["delay"])).timeout.connect(lifted.emit)
 	# The ark's bay doors (Bay): open as it drops out and shut behind it; open as it comes back and shut once it's
 	# in (owner, 2026-12-08).
 	if _main != null:
@@ -221,6 +225,7 @@ func _process(delta: float) -> void:
 			_going = false
 			_t = float(_flight["delay"])
 			Sfx.play("shuttleOut")
+			lifted.emit()
 	else:
 		_t += delta
 	_pose()
