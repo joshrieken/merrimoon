@@ -263,6 +263,36 @@ It's done when the owner plays it and it feels at least as good as the web game'
 - **Found scraps** in Notes: some junk catches are readable notes, things to click around the pier, a scrap or two
   at each new spot, and galley notes Odile sends.
 
+## Decided 2026-12-10: multiplayer (split screen and online)
+
+The owner wants both, "up to however many people Stardew supports": Stardew 1.6 allows 8 online on PC (4 on most
+consoles) and 4 in split screen, and never both in one game.
+
+| Question | Decided |
+|---|---|
+| How many | Online up to 8 (PC), split screen up to 4 on one machine; not both at once |
+| Where players can be | Anywhere: different spots, different planets, home or away. Each half of a split screen is its own place |
+| The other players' ships | Each has a **mini-ark** of their own (owner, 2026-12-10), docked to the Merrimoon like Stardew's cabins: their own tanks and shuttle, so they can fly elsewhere; home is the Merrimoon |
+| Whose game | The host's: one world, one save on the host's device (the device still owns the save) |
+| The story | The host's; Odile talks to everyone. No captain pronouns still holds |
+
+**What it means for building** (do it before many more features; it gets harder the longer one world is assumed):
+- **The world in a view.** Today `main.gd` is "the" spot, and day/night, weather, music, ambience, Odile's calls,
+  the pause menu, screen fades, the shuttle and window sizing all assume one. Each player gets a view of the
+  place they're in (a `SubViewport` per player for split screen), and those systems become per place or per
+  player. Time of day and the day count stay shared, as in Stardew.
+- **Input per player.** Each player owns a device (keyboard and mouse, or one controller); nothing merges every
+  controller into one (the fishing test still does).
+- **Pausing.** A player's menu doesn't stop the others once more than one is playing, as in Stardew.
+- **Online.** Host-authoritative: the host's game runs the world, the others send input and get state. Godot's
+  multiplayer API over Steam networking (GodotSteam) on Steam; the offline-first rule stands (playing alone
+  needs no network).
+- **Split screen at 320x180.** Two players at 1080p get 3x each (960x540); four get 2x. Text stays VT323 at 10,
+  so 2x is the floor.
+
+Still to decide: Odile's calls with several players (one at a time, or everyone's screen), music per place,
+whether mini-arks can be upgraded, and what a guest keeps when they leave (a souvenir Log of their own catches).
+
 ## Still open
 
 - (Times of day, open until 2026-12-09, is settled: the day's slots set it, `Days` and DESIGN.md; morning,
