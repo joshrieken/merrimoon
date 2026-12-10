@@ -17,6 +17,7 @@ var _src: Sprite2D
 ## The reflection only: a stand-in ark it mirrors instead of the layer (the opening's big ark, coming down).
 var follow: Node2D
 var _mirror := false
+var _sprite: Sprite2D
 var _at := Vector2.ZERO
 
 
@@ -51,11 +52,26 @@ func _init(src: Sprite2D, mirror: bool) -> void:
 	DayNight.follow(m)
 	s.material = m
 	add_child(s)
+	_sprite = s
 	_place()
 
 
 func _process(_delta: float) -> void:
 	_place()
+	ArkLook.sit_back(_sprite.material, _src.get_parent(), 1.0)
+
+
+## The ark `k` of the way back into the sky (0 crisp, 1 as it sits over the lake): softened and hazed in the sky's
+## color behind it.
+static func sit_back(m: Material, main: Node, k: float) -> void:
+	var sm := m as ShaderMaterial
+	if sm == null:
+		return
+	sm.set_shader_parameter("soft", Opening.ARK_SOFT * k)
+	sm.set_shader_parameter("haze", Opening.ARK_HAZE * k)
+	if main.has_method("haze_color"):
+		var c: Color = main.call("haze_color")
+		sm.set_shader_parameter("haze_color", Vector3(c.r, c.g, c.b))
 
 
 ## Where it sits: its parked place moved by the layer's offset (a sprite's offset doesn't carry its children). The

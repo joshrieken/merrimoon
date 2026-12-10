@@ -38,6 +38,11 @@ const ARK_PARKED := Vector2(80, 50)
 ## The big ark's art: pixels to a scene unit (art/src/opening_ark.aseprite).
 const ARK_PX := 5.0
 const ARK_SCALE := 0.5
+## Parked over the lake, the ark sits back in the sky (owner, 2026-12-10: crisp, it looked pasted on): softened
+## this many frame pixels and this much of the sky's color over it (shaders/ark.gdshader), coming in gently over
+## the pan down, so there's no moment it changes.
+const ARK_SOFT := 0.7
+const ARK_HAZE := 0.22
 const ARK_LIGHT := Vector2(88, 54)
 # The shuttle's frame: art at twice size with its origin at (18, 38); the ship turns about its middle.
 const C_TEXT := Palette.INK
@@ -408,6 +413,8 @@ func _space_step() -> void:
 		main.add_child(_arrival)
 		main.reflect(_ark)
 	_arrival.step(k)
+	ArkLook.sit_back(_ark_night.material, main, smoothstep(0.25, 1.0, k))
+	ArkLook.sit_back(_ark_space.material, main, smoothstep(0.25, 1.0, k))
 	# (The lake's sky fill over a taller screen stays out of the way until the view is down: faded in over the
 	# moving space it showed its top edge as a band.)
 	# The ark leads the way down, a little ahead of the view, on a wide arc out and back, banked into it.

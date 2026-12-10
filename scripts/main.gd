@@ -62,6 +62,7 @@ const DAY_NIGHT := preload("res://shaders/day_night.gdshader")
 ## Where the bottom row's buttons sit on (their bottom edge).
 const BOTTOM_ROW := 176.0
 var _clouds: Clouds
+var _haze_colors := [Palette.SHADOW, Palette.SHADOW]  # (the sky behind the parked ark, [night, day]: haze_color)
 var _sky_colors := [Palette.SHADOW, Palette.SHADOW]  # (the sky over the picture, [night, day]; the water's below)
 var _water_colors := [Palette.SHADOW, Palette.SHADOW]
 ## Drops thrown up at the bobber: the drops as a fish leaves the water, the splash (style.css drop, splash).
@@ -446,6 +447,7 @@ func _dress_spot() -> void:
 	var sky_day: Texture2D = (_layer["sky"].material as ShaderMaterial).get_shader_parameter("day_tex")
 	var water_day: Texture2D = (_layer["water"].material as ShaderMaterial).get_shader_parameter("day_tex")
 	_sky_colors = [_row_color(_layer["sky"].texture, 0), _row_color(sky_day, 0)]
+	_haze_colors = [_row_color(_layer["sky"].texture, 50), _row_color(sky_day, 50)]
 	_water_colors = [_row_color(_layer["water"].texture, 179), _row_color(water_day, 179)]
 	_clouds.set_day_art(load("res://art/stillglass/clouds_day.png"))
 	_sky.queue_redraw()
@@ -495,6 +497,11 @@ func _fit_screen() -> void:
 	_galaxy_up.position = Vector2(r.position.x, -gu)
 	_sky.queue_redraw()
 	_clouds.queue_redraw()
+
+
+## The sky's color behind the parked ark now, by night or day (ArkLook.sit_back hazes the ark toward it).
+func haze_color() -> Color:
+	return (_haze_colors[0] as Color).lerp(DayNight.graded(_haze_colors[1]), DayNight.k)
 
 
 ## The sky over the picture on a taller screen and the water under it (a phone held upright), the layers' edges
