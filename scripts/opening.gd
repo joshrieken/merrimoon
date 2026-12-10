@@ -98,6 +98,14 @@ var _begin_in: Tween
 var _rise_k := 0.0
 var _rise_held := false
 var _rise_fill: Control
+## Showing it's held (owner, 2026-12-10: "in case the player can't figure it out"): after RISE_TAPS quick presses let
+## go before RISE_QUICK s, a small tag under Rise, "Hold to rise", its ring filling with the hold, as the skip hint's.
+const RISE_TAPS := 2
+const RISE_QUICK := 0.5
+var _rise_taps := 0
+var _rise_down_at := -1.0
+var _rise_hint: Control
+var _rise_hint_k := 0.0
 ## Up at last: rays of sunrise bursting out from Rise, and how long ago (-1 before).
 var _burst: Node2D
 var _burst_t := -1.0
@@ -350,6 +358,11 @@ func _process(delta: float) -> void:
 			_burst.queue_free()
 			_burst = null
 			_burst_t = -1.0
+	# The hold hint under Rise eases in once it's needed and out as Rise goes.
+	var want := 1.0 if _rise_taps >= RISE_TAPS and phase == "begin" else 0.0
+	if _rise_hint_k > 0.0 or want > 0.0:
+		_rise_hint_k = move_toward(_rise_hint_k, want, delta / 0.6)
+		_rise_hint.queue_redraw()
 	_specks_step(delta)
 	_hint_step(delta)
 	_light.queue_redraw()
@@ -420,6 +433,28 @@ func _draw_burst(on: Node2D) -> void:
 		var dir := Vector2.from_angle(i * 2.39 + 0.5)
 		var at := mid + dir * Vector2(1.0, 0.6) * (20.0 + 70.0 * e * (0.6 + 0.4 * fmod(i * 0.37, 1.0)))
 		on.draw_rect(Rect2(at, Vector2(1, 1)), Color(Palette.CREAM, a))
+
+
+## "Hold to rise" on a dark tag under the button (centered on it), the ring beside it filling with the hold.
+func _draw_rise_hint() -> void:
+	if _rise_hint_k <= 0.0:
+		return
+	var a := smoothstep(0.0, 1.0, _rise_hint_k)
+	var font: Font = main._theme.default_font
+	var label := tr("Hold to rise")
+	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	var mid := _begin.position.y + _begin.size.y + 10.0
+	# The ring, a gap, the words: as one, centered under the button.
+	var left := roundf(160.0 - (6.0 + 4.0 + w) / 2.0)
+	var c := Vector2(left + 3.0, mid)
+	_rise_hint.draw_rect(Rect2(left - 4.0, mid - 6.0, 6.0 + 4.0 + w + 8.0, 12.0), Color(Palette.LABEL_SHADOW, a))
+	_rise_hint.draw_arc(c, 3.0, 0.0, TAU, 14, Color(Palette.DIM, a), 1.0)
+	if _rise_k > 0.0:
+		_rise_hint.draw_arc(c, 3.0, -PI / 2.0, -PI / 2.0 + TAU * _rise_k, 14, Color(Palette.GOOD, a), 1.0)
+	var base := mid + UiTheme.CAP_10 / 2.0
+	_rise_hint.draw_string(
+		font, Vector2(left + 10.0, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Palette.INK, a)
+	)
 
 
 ## The light filling Rise from the bottom of its face (rows 1 to h-4: under the outline, above the shade rows).
@@ -921,9 +956,19 @@ func _build_ui() -> void:
 	_begin.button_down.connect(
 		func() -> void:
 			_rise_held = true
+			_rise_down_at = t
 			_rise_k = maxf(_rise_k, RISE_TAP)
 	)
-	_begin.button_up.connect(func() -> void: _rise_held = false)
+	_begin.button_up.connect(
+		func() -> void:
+			_rise_held = false
+			if t - _rise_down_at < RISE_QUICK:
+				_rise_taps += 1
+	)
+	_rise_hint = Control.new()
+	_rise_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rise_hint.draw.connect(_draw_rise_hint)
+	_ui.add_child(_rise_hint)
 	_rise_fill = Control.new()
 	_rise_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rise_fill.draw.connect(_draw_rise)
