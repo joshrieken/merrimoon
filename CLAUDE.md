@@ -55,7 +55,10 @@ Rules for this repo:
   installed, and a release keystore the owner makes; the back button is Esc):
   `Godot --headless --path . --export-release macOS` (or Windows, Web) into `build/` (ignored by git and by
   Godot via `build/.gdignore`). Templates for 4.7.2 are installed on the Mac. A playtest build: `tools/build.sh` (macOS and Windows zips named by `application/config/version` in
-  `project.godot`; bump it first). Playtesters send what the pause menu's "Copy a bug report" copies (`BugReport`:
+  `project.godot`; bump it first). The web demo (owner, 2026-12-09): `tools/publish_web.sh` exports the Web build and puts it at
+  https://merrimoon.lowcalcalzonezone.com/play/ behind a password (`deploy/web/`: nginx behind Traefik in
+  `/opt/merrimoon-play` on the server; the password is set there with `set-password.sh`, never in git; the name is
+  "merrimoon"). It's separate from the web game's releases. Playtesters send what the pause menu's "Copy a bug report" copies (`BugReport`:
   version, device, screen, save and settings summary, the log's end, the home folder as ~).
 - **The screen** (for now one scene, `scripts/main.gd`): on a first launch the opening (`Opening`: space, Begin,
   the ark leading the view down (`PanArrival`: the lake's layers rising into place faster the nearer they are, the

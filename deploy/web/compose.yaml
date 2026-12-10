@@ -1,0 +1,32 @@
+# The web demo at https://merrimoon.lowcalcalzonezone.com/play/, behind a password (owner, 2026-12-09).
+# On the server in /opt/merrimoon-play (tools/publish_web.sh puts this file, nginx.conf, set-password.sh and the
+# build there and starts it). A plain static server behind the zone's Traefik: the game is files (Godot's web
+# export, no threads, so no special headers). The password: ./set-password.sh on the server (htpasswd, never in git).
+services:
+  play:
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    mem_limit: 64m
+    read_only: true
+    tmpfs: [/var/cache/nginx, /var/run, /tmp]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./site:/usr/share/nginx/html/play:ro
+      - ./htpasswd:/etc/nginx/htpasswd:ro
+    networks: [web]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      # Only /play on Merrimoon's address; everything else there is still the web game (its own router).
+      - traefik.http.routers.merrimoon-play.rule=Host(`merrimoon.lowcalcalzonezone.com`) && (Path(`/play`) || PathPrefix(`/play/`))
+      - traefik.http.routers.merrimoon-play.priority=1000
+      - traefik.http.routers.merrimoon-play.entrypoints=websecure
+      - traefik.http.routers.merrimoon-play.tls.certresolver=le
+      - traefik.http.services.merrimoon-play.loadbalancer.server.port=8080
+
+networks:
+  web:
+    external: true
