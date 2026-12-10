@@ -72,9 +72,9 @@ const ENGINE_DB := -22.0
 const BODY_MID := Vector2(40.5, 22.5)
 ## The thrusters (owner, 2026-12-09). The back one (its own layer, `flame`) runs full while it flies and idles dull
 ## once it has settled, back to full as it lifts off; the two small landing thrusters under the belly (art columns
-## 44 and 61, their mouths on row 76) push down as it nears the water, hardest coming down and lifting off, and
-## ripple the water under it.
-const NOZZLES := [Vector2(44.5, 76), Vector2(61.5, 76)]
+## 40 and 65, spaced further apart on 2026-12-10; their mouths on row 76) push down as it nears the water, hardest
+## coming down and lifting off, and ripple the water under it.
+const NOZZLES := [Vector2(40.5, 76), Vector2(65.5, 76)]
 const ART_AT := Vector2(-9, -19)
 ## How dull the back thruster idles.
 const IDLE_FLAME := 0.3

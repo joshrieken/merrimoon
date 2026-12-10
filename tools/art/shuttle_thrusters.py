@@ -8,7 +8,7 @@ from PIL import Image
 
 OUT = sys.argv[1]
 # The nozzles' middles (art columns), even about the belly between the skid posts.
-NOZZLES = [44, 61]
+NOZZLES = [40, 65]  # (spaced out from 44 and 61, owner 2026-12-10)
 
 
 def dark(c):
