@@ -51,6 +51,8 @@ const QUICK_DOORS := 0.7
 ## Shut up and waiting on the pier through Odile's first call (owner, 2026-12-09): its leave stopped just before it
 ## lifts, bobbing gently; `go()` carries on.
 var held := false
+## Counts flights (and stops): a timer from an earlier one does nothing (`_later`).
+var _gen := 0
 var _held_t := 0.0
 var _going := false
 ## Its engine, heard through every flight (owner, 2026-12-09): one loop, louder the nearer the ship is (the bigger
@@ -180,6 +182,7 @@ func go() -> void:
 
 
 func fly(kind: String, quick := false) -> void:
+	_gen += 1
 	var was := position if visible and not _flight.is_empty() else Vector2.INF
 	# Already shut (the landing's own flight shuts it before it waits): a leave from here doesn't shut it again
 	# (owner, 2026-12-09: it closed twice).
@@ -202,11 +205,12 @@ func fly(kind: String, quick := false) -> void:
 	if kind == "leave":
 		var sounds: Array = [] if _doors_shut else [[0.0, "ramp"], [0.3, "hatch"]]
 		for c: Array in sounds + ([] if held else [[0.5, "shuttleOut"]]):
-			get_tree().create_timer(c[0]).timeout.connect(Sfx.play.bind(c[1]))
+			_later(c[0], Sfx.play.bind(c[1]))
 		if not held:
-			get_tree().create_timer(float(_flight["delay"])).timeout.connect(lifted.emit)
+			_later(float(_flight["delay"]), lifted.emit)
 	# The ark's bay doors (Bay): open as it drops out and shut behind it; open as it comes back and shut once it's
-	# in (owner, 2026-12-08).
+	# in (owner, 2026-12-08). A leave that waits on the pier opens them only once it lifts (owner, 2026-12-09: they
+	# opened and shut over the shuttle still parked by the angler).
 	if _main != null:
 		var bay := Bay.of(_main)
 		var end := float(_flight["delay"]) + _fly_len
@@ -215,9 +219,20 @@ func fly(kind: String, quick := false) -> void:
 				bay.pulse(0.0, 1.2)
 			"pick":
 				bay.pulse(0.0, 1.2)
-				get_tree().create_timer(maxf(0.0, end - 1.0)).timeout.connect(bay.pulse.bind(0.0, 0.8))
+				_later(maxf(0.0, end - 1.0), bay.pulse.bind(0.0, 0.8))
 			"leave":
-				bay.pulse(maxf(0.0, end - 0.9), 0.8)
+				if not held:
+					bay.pulse(maxf(0.0, end - 0.9), 0.8)
+
+
+## `f` in `secs`, unless this flight has been replaced or stopped by then (a skip).
+func _later(secs: float, f: Callable) -> void:
+	var gen := _gen
+	get_tree().create_timer(secs).timeout.connect(
+		func() -> void:
+			if gen == _gen:
+				f.call()
+	)
 
 
 func _notification(what: int) -> void:
@@ -230,6 +245,7 @@ func _notification(what: int) -> void:
 
 ## Gone at once, its trail with it (a skip).
 func stop() -> void:
+	_gen += 1
 	_flight = {}
 	visible = false
 	_specks.clear()
@@ -277,6 +293,8 @@ func _process(delta: float) -> void:
 			_t = float(_flight["delay"])
 			Sfx.play("shuttleOut")
 			lifted.emit()
+			if _main != null:
+				Bay.of(_main).pulse(maxf(0.0, _fly_len - 0.9), 0.8)
 	else:
 		_t += delta
 	_pose()

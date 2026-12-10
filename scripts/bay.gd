@@ -80,3 +80,10 @@ func pulse(delay: float, hold: float) -> void:
 	_tween.tween_interval(hold)
 	_tween.tween_callback(func() -> void: _heard(0.0))
 	_tween.tween_property(self, "k", 0.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Shut at once and silently, anything still to come dropped (a skip: the doors mustn't go on moving after it).
+func stop() -> void:
+	if _tween:
+		_tween.kill()
+	k = 0.0

@@ -275,6 +275,7 @@ func _skip() -> void:
 	if phase == "done":
 		return
 	Sfx.cut()
+	Bay.of(main).stop()
 	if phase == "pickup":
 		_arrive()
 		# (Held again to skip the arrival too.)

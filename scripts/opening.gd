@@ -643,6 +643,9 @@ func _end_landing(natural: bool) -> void:
 	if not natural:
 		# Skipped: the angler and the bucket are in their places, and the shuttle draws its ramp in,
 		# shuts its doors and flies back up (owner, 2026-12-08), gone once it's away.
+		# (Nothing left of the launch: the alarm and the shuttle's sounds cut, the bay shut; owner, 2026-12-09.)
+		Sfx.cut()
+		Bay.of(main).stop()
 		var ship := _shuttle
 		_shuttle.flown.connect(ship.queue_free)
 		if main.heard_hello():
