@@ -35,8 +35,9 @@ const FLIGHTS := {
 	{
 		"place": "shuttle-leave",
 		"pitch": "shuttle-leave-pitch",
-		# (Owner, 2026-12-08: up at its own speed, a pause at the top of the climb, then it turns and goes.)
-		"fly": 3.2,
+		# (Owner, 2026-12-08: up at its own speed, a pause at the top of the climb, then it turns and goes; owner,
+		# 2026-12-10: over to the ark much more slowly, 2.8 s rather than 0.8.)
+		"fly": 5.2,
 		"delay": 0.45,
 		"stall": true,
 		"doors": [["leave-beam", 0.9], ["leave-hatch", 0.45], ["leave-ramp", 0.35]]
@@ -47,6 +48,10 @@ const QUICK_FLY := 8.4
 ## Where the leaving flight tops its climb (shuttle-leave at 0.6723: x 178, y 10), before it turns.
 const APEX := 0.6723
 const QUICK_DOORS := 0.7
+## The leave's three parts as shares of its flight: the climb (1.7 s), the pause at the top (0.75 s), then over to
+## the ark (2.75 s).
+const CLIMB_END := 0.327
+const HOVER_END := 0.471
 
 ## Shut up and waiting on the pier through Odile's first call (owner, 2026-12-09): its leave stopped just before it
 ## lifts, bobbing gently; `go()` carries on.
@@ -55,6 +60,8 @@ var held := false
 var _gen := 0
 var _held_t := 0.0
 var _going := false
+## The leave's path from the top of its climb to the bay, as distance gone at each of 129 even steps (`_along`).
+var _way: Array[float] = []
 ## Its engine, heard through every flight (owner, 2026-12-09): one loop, louder the nearer the ship is (the bigger
 ## it's drawn), so it comes up as it flies in, ticks over quietly on the pier and dies away as it goes back up.
 var _idle: AudioStreamPlayer
@@ -208,6 +215,7 @@ func fly(kind: String, quick := false) -> void:
 			_later(c[0], Sfx.play.bind(c[1]))
 		if not held:
 			_later(float(_flight["delay"]), lifted.emit)
+			_dock_cues(float(_flight["delay"]) + _fly_len)
 	# The ark's bay doors (Bay): open as it drops out and shut behind it; open as it comes back and shut once it's
 	# in (owner, 2026-12-08). A leave that waits on the pier opens them only once it lifts (owner, 2026-12-09: they
 	# opened and shut over the shuttle still parked by the angler).
@@ -223,6 +231,41 @@ func fly(kind: String, quick := false) -> void:
 			"leave":
 				if not held:
 					bay.pulse(maxf(0.0, end - 0.9), 0.8)
+
+
+## The keyframe time `u` of the way (0..1, by distance) from the top of the climb to the bay. The distance counts
+## shrinking as well as moving, so it keeps going as it heads off into the distance.
+func _along(place: String, u: float) -> float:
+	if _way.is_empty():
+		var at := func(f: float) -> Vector3:
+			return Vector3(
+				Keyframes.value(place, "x", f), Keyframes.value(place, "y", f), Keyframes.value(place, "sx", f) * 80.0
+			)
+		var sum := 0.0
+		var last: Vector3 = at.call(APEX)
+		_way.append(0.0)
+		for i in range(1, 129):
+			var now: Vector3 = at.call(APEX + (1.0 - APEX) * i / 128.0)
+			sum += now.distance_to(last)
+			last = now
+			_way.append(sum)
+	var want := u * _way[-1]
+	var i := _way.bsearch(want)
+	if i <= 0:
+		return APEX
+	if i >= _way.size():
+		return 1.0
+	var k := (want - _way[i - 1]) / maxf(_way[i] - _way[i - 1], 0.0001)
+	return APEX + (1.0 - APEX) * (i - 1 + k) / 128.0
+
+
+## The ark's docking warning and the dock as it gets home in `secs` (owner, 2026-12-10: in step with the slower
+## run over to the ark, on every leave, held or not).
+func _dock_cues(secs: float) -> void:
+	if _main == null:
+		return
+	_later(maxf(0.0, secs - 1.55), Sfx.play.bind("dockWarn"))
+	_later(secs, Sfx.play.bind("dock"))
 
 
 ## `f` in `secs`, unless this flight has been replaced or stopped by then (a skip).
@@ -295,9 +338,7 @@ func _process(delta: float) -> void:
 			lifted.emit()
 			if _main != null:
 				Bay.of(_main).pulse(maxf(0.0, _fly_len - 0.9), 0.8)
-				# The ark's docking warning and the dock as it gets home, held back from the landing (opening.gd).
-				_later(maxf(0.0, _fly_len - 1.55), Sfx.play.bind("dockWarn"))
-				_later(_fly_len, Sfx.play.bind("dock"))
+				_dock_cues(_fly_len)
 	else:
 		_t += delta
 	_pose()
@@ -319,13 +360,16 @@ func _pose() -> void:
 	if _flight.get("stall", false):
 		# The climb at its own speed up to the top (APEX of the keyframes, just before it turns), a pause there
 		# with a small bob, then the turn and away to the ship.
-		if f < 0.53:
-			f = APEX * f / 0.53
-		elif f < 0.75:
-			hover = sin((f - 0.53) / 0.22 * TAU) * 1.0
+		if f < CLIMB_END:
+			f = APEX * f / CLIMB_END
+		elif f < HOVER_END:
+			hover = sin((f - CLIMB_END) / (HOVER_END - CLIMB_END) * TAU) * 1.0
 			f = APEX
 		else:
-			f = APEX + (1.0 - APEX) * (f - 0.75) / 0.25
+			# Eased away and in, at an even pace along its path (the keyframes crowd nearly all the way over into a
+			# sliver of time): it gathers speed off the hover and slows as it nears the bay.
+			var k := (f - HOVER_END) / (1.0 - HOVER_END)
+			f = _along(String(_flight["place"]), smoothstep(0.0, 1.0, k))
 	# Waiting to go (the leave's delay, the doors shutting): it keeps its parked bob rather than freezing (owner,
 	# 2026-12-08), back level as the flight starts.
 	var delay := float(_flight["delay"])
