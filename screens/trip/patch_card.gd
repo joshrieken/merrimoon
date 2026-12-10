@@ -54,6 +54,7 @@ func show_patch(p: Dictionary, at: Vector2) -> void:
 	if Rules.patch_open(p, Save.data["upgrades"]):
 		var b := Button.new()
 		b.text = "Cast"
+		b.theme_type_variation = "MainButton"
 		b.pressed.connect(func() -> void: cast.emit())
 		_box.add_child(b)
 		b.call_deferred("grab_focus")

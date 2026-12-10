@@ -18,6 +18,7 @@ static func ask(main: Node) -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 6)
 	var rest := c._button(c.tr("Rest"), row)
+	rest.theme_type_variation = "MainButton"
 	rest.pressed.connect(
 		func() -> void:
 			c.queue_free()

@@ -119,6 +119,7 @@ func _init() -> void:
 	_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	_go = Button.new()
 	_go.text = "Go fishing"
+	_go.theme_type_variation = "MainButton"
 	_go.pressed.connect(
 		func() -> void:
 			Sfx.play("click")

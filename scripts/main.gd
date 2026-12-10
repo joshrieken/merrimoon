@@ -1453,8 +1453,8 @@ func _build_ui() -> void:
 	Screen.attach(layer)
 
 	_go_fish = Button.new()
-	# (Owner, 2026-12-08: it chooses where to fish, so it says so, and only once there's a second spot to go to.)
 	_go_fish.text = tr("Choose location")
+	_go_fish.theme_type_variation = "MainButton"
 	_go_fish.visible = false
 	_go_fish.focus_mode = Control.FOCUS_NONE
 	_go_fish.pressed.connect(open_map)

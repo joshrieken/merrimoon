@@ -142,13 +142,13 @@ func make() -> Theme:
 	t.set_type_variation("LevelBadge", "PanelContainer")
 	t.set_stylebox("panel", "LevelBadge", _flat(Palette.GOLD, Color(0, 0, 0, 0), 0, 0))
 	# --- the opening's Begin and Launch (opening.gd): filled in the good green.
-	t.set_type_variation("GateButton", "Button")
+	t.set_type_variation("MainButton", "Button")
 	for s: String in ["normal", "hover", "pressed", "focus"]:
 		var bg := Palette.GOOD if s != "pressed" else Palette.GOOD.darkened(0.15)
 		var border := Palette.INK if s in ["hover", "focus"] else Palette.GOOD.darkened(0.35)
-		t.set_stylebox(s, "GateButton", _flat(bg, border, 1, 0, [7, 7, 2, 2]))
+		t.set_stylebox(s, "MainButton", _flat(bg, border, 1, 0, [7, 7, 2, 2]))
 	for c: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-		t.set_color(c, "GateButton", Palette.SHADOW)
+		t.set_color(c, "MainButton", Palette.SHADOW)
 	# --- the pause menu (menu.gd): items are text, not boxes (the cursor shows focus).
 	t.set_type_variation("MenuItem", "Button")
 	for s: String in ["normal", "hover", "pressed", "focus", "disabled"]:

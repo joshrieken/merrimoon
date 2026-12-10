@@ -729,7 +729,7 @@ func _build_ui() -> void:
 	# the words as one group, centered on the face: rows 1 to h-4, under the outline, above the two shade rows.)
 	var th := UiTheme.make()
 	var words := UiBits.label(
-		_begin.text, th.get_font_size("font_size", "GateButton"), th.get_color("font_color", "GateButton")
+		_begin.text, th.get_font_size("font_size", "MainButton"), th.get_color("font_color", "MainButton")
 	)
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_begin.text = ""
@@ -777,7 +777,7 @@ func _build_ui() -> void:
 func _gate_button(text: String, on_press: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.theme_type_variation = "GateButton"
+	b.theme_type_variation = "MainButton"
 	b.pressed.connect(on_press)
 	# In a Node2D that floats it: a control's own position is rounded to whole pixels (stepping two or three screen
 	# pixels at a time); its holder's isn't.
