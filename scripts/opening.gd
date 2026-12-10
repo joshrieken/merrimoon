@@ -58,6 +58,7 @@ const BEGIN_NUDGE := 1
 const BEGIN_WORD_X := 0.25
 
 var main: Node2D
+var _hum_fade: Tween
 var phase := "begin"
 var t := 0.0
 var _big := 1.0
@@ -345,7 +346,7 @@ func _on_begin() -> void:
 	for l: Label in _begin_lines:
 		create_tween().tween_property(l, "modulate:a", 0.0, BEGIN_OUT).set_trans(Tween.TRANS_SINE)
 	_hum.play()
-	create_tween().tween_property(_hum, "volume_db", linear_to_db(0.5), 6.0)
+	_hum_to(linear_to_db(0.5), 6.0)
 	# The stars come out slowly (owner, 2026-12-08: twice the prototype's), still coming as the ark drifts in.
 	_fade(_space["far"], 0.8, 10.0)
 	_fade(main._layer["stars"], 3.0, 10.0, true)
@@ -355,10 +356,19 @@ func _on_begin() -> void:
 	_cue(BEGIN_OUT, func() -> void: _hint_k = 0.001)
 	# The lake's sounds come up on the way down (hooks.js ambientTo), and the hum gives way through the second half.
 	_cue(PAN_AT, func() -> void: Ambience.to(Ambience.FULL, PAN, PAN * 0.35))
-	_cue(PAN_AT + PAN * 0.3, func() -> void: create_tween().tween_property(_hum, "volume_db", -60.0, PAN * 0.8))
+	_cue(PAN_AT + PAN * 0.3, func() -> void: _hum_to(-60.0, PAN * 0.8))
 	# Reduced motion: no way down through space, straight to the lake (hooks.js Intro: view(0)).
 	if not Settings.motion_ok():
 		_end_space.call_deferred(true)
+
+
+## The hum eased to `db` over `secs`, the fade before it dropped (owner, 2026-12-10: skipped just after Rise, the
+## hum's fade in and the skip's fade out ran together and it kept droning).
+func _hum_to(db: float, secs: float) -> void:
+	if _hum_fade != null and _hum_fade.is_valid():
+		_hum_fade.kill()
+	_hum_fade = create_tween()
+	_hum_fade.tween_property(_hum, "volume_db", db, secs)
 
 
 func _fade(node: CanvasItem, delay: float, secs: float, from_zero := false) -> void:
@@ -473,6 +483,9 @@ func skip_to_launch() -> void:
 	if phase == "begin":
 		_on_begin()
 	_end_space(true)
+	# (Launch shuttle up at once, not after the light opens.)
+	t = 1.5
+	_cone_k = 1.0
 
 
 func _end_space(skipped: bool) -> void:
@@ -501,7 +514,7 @@ func _end_space(skipped: bool) -> void:
 	# Its bob starts from its place this frame (main had already moved it by the old clock: it jumped a pixel).
 	main._layer["ark"].position.y = 0.0
 	main.reflect(null)
-	create_tween().tween_property(_hum, "volume_db", -60.0, 0.6 if skipped else 2.0)
+	_hum_to(-60.0, 0.6 if skipped else 2.0)
 	Ambience.to(Ambience.FULL, 1.0 if skipped else 2.0)
 	# Skipped: the words and Rise gone at once, even mid-fade (owner, 2026-12-09); else the lines fade.
 	for l: Control in _lines:

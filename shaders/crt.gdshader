@@ -1,6 +1,6 @@
 // The CRT filter (scripts/crt.gd): the finished screen seen through an old monitor (owner, 2026-12-10: made
 // better). Each art row is a scan of the beam: brightest down its middle, falling off to dark at its edges, and
-// a bright pixel's beam wider than a dark one's (so light things stay solid, dark ones show their lines). A soft
+// every row's beam the same. A soft
 // glow from bright pixels into their neighbours, a faint phosphor grille across the screen's columns, darker
 // corners; what the lines take is given back so the picture keeps its brightness. `strength` 0..1.
 shader_type canvas_item;
@@ -45,10 +45,11 @@ void fragment() {
 	vec2 at = uv / SCREEN_PIXEL_SIZE - origin_px * k;
 	// Lines only when an art pixel is big enough on the screen to show them (3 screen pixels or more).
 	float big = smoothstep(2.4, 3.2, step_px);
-	// The beam across its row: d is 0 at the row's middle, 1 at its edges; its width grows with the pixel's
-	// brightness.
+	// The beam across its row: d is 0 at the row's middle, 1 at its edges; one width for every row.
 	float d = abs(fract(at.y / step_px + 1000.0) - 0.5) * 2.0;
-	float w = mix(0.75, 1.15, sqrt(luma(c)));
+	// (One width for every row: a width that grew with brightness made the sky's lighter rows show as lighter
+	// lines every few rows; owner, 2026-12-10.)
+	float w = 0.95;
 	float beam = exp(-1.6 * pow(d / w, 2.4));
 	// (Divided by the beam's own average across a row, so a row keeps its brightness on the whole.)
 	float avg = 0.0;
