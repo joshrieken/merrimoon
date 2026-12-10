@@ -51,7 +51,11 @@ const SUNRISE := 10.0
 ## label's box has room under the letters that the eye doesn't count; measured from a render).
 const BEGIN_GAP := 0
 const BEGIN_PAD := 4
-const BEGIN_NUDGE := 0
+const BEGIN_NUDGE := 1
+## The word moved a quarter pixel right (measured from a render, 2026-12-10): the label centers its advance, not its
+## ink, and "Rise" sat a screen pixel left of the sun, which is exactly centered. (In a Node2D: a control's place is
+## rounded to whole pixels.)
+const BEGIN_WORD_X := 0.25
 
 var main: Node2D
 var phase := "begin"
@@ -802,9 +806,18 @@ func _build_ui() -> void:
 	for c: Control in [pair, sunup, words]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pair.add_child(sunup)
-	pair.add_child(words)
+	var slot := Control.new()
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.custom_minimum_size = words.get_combined_minimum_size()
+	pair.add_child(slot)
+	var shift := Node2D.new()
+	shift.position.x = BEGIN_WORD_X
+	slot.add_child(shift)
+	words.theme = th
+	shift.add_child(words)
 	_begin.add_child(pair)
 	pair.size = pair.get_combined_minimum_size()
+	words.size = Vector2(pair.size.x, slot.custom_minimum_size.y)
 	_begin.custom_minimum_size = Vector2(72, pair.size.y + 2 * BEGIN_PAD + 3)
 	_begin.size = _begin.get_combined_minimum_size()
 	pair.position = Vector2(

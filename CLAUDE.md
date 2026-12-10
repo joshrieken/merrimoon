@@ -124,6 +124,12 @@ Rules for this repo:
   A button's middle is its face's (rows 1 to h-4 of the art: under the outline and lit row, above the two shade
   rows); its style's content margins are top 0, bottom 2 (MainButton's top 1, bottom 3), which puts every button's
   words within a quarter pixel of it (`tools/button_centers.gd` measures). An icon or drawn symbol on a button is centered on the button's whole inside instead (rows 1 to h-2; owner, 2026-12-08: on a small dark button the shade rows read as face), and drawn rather than a lowercase letter (which sits low by the capitals' height); give it a height that centers it exactly. Measure from a render, never guess.
+- **Standing rules** (owner, 2026-12-10): (1) everything on a button is centered properly, horizontally and
+  vertically: measure the ink from a render (icon, words, the pair) against the face, never trust a label's own
+  centering (it centers its advance, not its ink; Rise needed a quarter pixel, `BEGIN_WORD_X`); a sub-pixel nudge
+  goes on a Node2D holder. (2) Always blend animations: never cut from one pose, turn or position to another; ease
+  between them (a state ending, a move starting, a clock-driven loop picking up again; `Angler._ease_head` is the
+  pattern).
 - **Button colors by role** (owner, 2026-12-09): the screen's one main action is peach (`MainButton`: Rise,
   Launch shuttle, Cast, Go fishing, Choose location, Rest; at most one per screen); everything else the dark violet
   (`MenuItem` and the default); Odile's call its own (`Comm*`); something that can't be undone keeps its words pink
