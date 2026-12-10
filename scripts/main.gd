@@ -620,7 +620,9 @@ func _process(delta: float) -> void:
 	for n: String in ["stars", "galaxy", "moon", "star_glints", "glitter"]:
 		_layer[n].self_modulate.a = 1.0 - 0.85 * overcast
 	# The sun lower in the morning and evening (DayNight.sun), the clouds' silver lining following it.
-	_layer["moon"].offset.y = roundf(DayNight.sun * DayNight.k)
+	_layer["moon"].offset.y = DayNight.body_y()
+	_layer["glitter"].self_modulate.a *= DayNight.body_shown() * DayNight.body_alpha()
+	_layer["moon"].self_modulate.a *= DayNight.body_alpha()
 	(_clouds.material as ShaderMaterial).set_shader_parameter("moon", Vector2(248.5, 38.5 + _layer["moon"].offset.y))
 	if Settings.motion_ok():
 		_layer["shimmer"].modulate.a = 0.7 + 0.3 * sin(_t * 2.1)

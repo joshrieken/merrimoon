@@ -157,10 +157,10 @@ func _settle(i: int) -> float:
 
 ## Each letter that's out, flying up from where it came out to wait high over its slot of the title at (x, top),
 ## then falling in, with the title's own depth under it (Home's passes: by night a purple extrusion, by
-## day pale).
-func draw(c: CanvasItem, tex: Texture2D, x: float, top: float, day: bool) -> void:
+## day pale; `day` 0 to 1 blends them).
+func draw(c: CanvasItem, tex: Texture2D, x: float, top: float, day: float) -> void:
 	var h := float(tex.get_height())
-	var col := Palette.DAY_TITLE if day else Palette.INK
+	var col := Palette.INK.lerp(Palette.DAY_TITLE, day)
 	for i in _letters.size():
 		var l: Dictionary = _letters[i]
 		if l["at"] == INF:
@@ -225,9 +225,7 @@ func draw(c: CanvasItem, tex: Texture2D, x: float, top: float, day: bool) -> voi
 			for o: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
 				c.draw_texture_rect_region(tex, Rect2(place + o, size), src, Color(Palette.GOLD, 0.7 * glow * a))
 		for dy: int in [3, 2, 1]:
-			var ex := Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW
-			if day:
-				ex = Color(Palette.WHITE, 0.75 if dy < 3 else 0.4)
+			var ex := _depth(dy, day)
 			c.draw_texture_rect_region(tex, Rect2(place + Vector2(0, dy * sc), size), src, Color(ex, ex.a * a))
 		c.draw_texture_rect_region(tex, Rect2(place, size), src, Color(col.lerp(Palette.GOLD, 0.5 * glow), a))
 		c.draw_set_transform(Vector2.ZERO)
@@ -235,20 +233,17 @@ func draw(c: CanvasItem, tex: Texture2D, x: float, top: float, day: bool) -> voi
 
 ## The title standing still (Home's, as the prototype's): a faint ghost below by night, the 3-pixel extrusion, the
 ## letters; the band of moonlight passing (`shine` 0..1, -1 off; a `blast` when the letters have landed: wider and
-## brighter); the sparkles ({at, t, big}).
+## brighter); the sparkles ({at, t, big}). `day` 0 to 1 blends night's look into day's.
 static func draw_still(
-	c: CanvasItem, tex: Texture2D, x: float, top: float, day: bool, shine: float, sparkles: Array, blast := false
+	c: CanvasItem, tex: Texture2D, x: float, top: float, day: float, shine: float, sparkles: Array, blast := false
 ) -> void:
 	var size := 34
 	var w := float(tex.get_width())
-	if not day:
-		c.draw_texture(tex, Vector2(x, top + 4), Color(Palette.TITLE_GLOW, 0.12))
+	if day < 1.0:
+		c.draw_texture(tex, Vector2(x, top + 4), Color(Palette.TITLE_GLOW, 0.12 * (1.0 - day)))
 	for dy: int in [3, 2, 1]:
-		var ex := Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW
-		if day:
-			ex = Color(Palette.WHITE, 0.75 if dy < 3 else 0.4)
-		c.draw_texture(tex, Vector2(x, top + dy), ex)
-	c.draw_texture(tex, Vector2(x, top), Palette.DAY_TITLE if day else Palette.INK)
+		c.draw_texture(tex, Vector2(x, top + dy), _depth(dy, day))
+	c.draw_texture(tex, Vector2(x, top), Palette.INK.lerp(Palette.DAY_TITLE, day))
 	# The band of moonlight: the letters lit gold as it passes, left to right (style.css title-shimmer), in
 	# three steps out from its middle, two pixels at a time.
 	if shine >= 0.0:
@@ -296,3 +291,9 @@ static func draw_still(
 			for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 				for k in range(core, arm * 2 / 3 + 1):
 					c.draw_rect(Rect2(at + d * k, Vector2(1, 1)), Color(Palette.GOLD, 0.85 * g))
+
+
+## The extrusion's color `dy` pixels under the letters: purple by night, pale by day, blended by `day`.
+static func _depth(dy: int, day: float) -> Color:
+	var night := Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW
+	return night.lerp(Color(Palette.WHITE, 0.75 if dy < 3 else 0.4), day)

@@ -1,5 +1,5 @@
-// The lake's clouds as they drift (scripts/main.gd), by night and day (scripts/day_night.gd: day_tex, its art
-// pixels going over on a 4x4 ordered pattern as the time turns). Each cloud's outer ring (marked by its color:
+// The lake's clouds as they drift (scripts/main.gd), by night and day (scripts/day_night.gd: day_tex, each art
+// pixel fading smoothly from one to the other as the time turns, no dither: owner, 2026-12-10). Each cloud's outer ring (marked by its color:
 // blue 70 by night, red 250 by day) is dotted on the art's pixel grid, or, where it crosses the moon's disc, lit
 // as a silver lining (warm by day) with the cloud's body letting the moon show faintly through. Works in the
 // lake's own coordinates, so the light stays on the moon.
@@ -18,18 +18,14 @@ varying vec2 world;
 // The node's modulate (in fragment(), COLOR already holds the texture's pixel times it).
 varying vec4 tint;
 
-const float BAYER[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
-
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	tint = COLOR;
 }
 
-void fragment() {
-	vec2 px = floor(world);
-	float b = BAYER[int(mod(px.y, 4.0)) * 4 + int(mod(px.x, 4.0))] / 16.0;
-	bool lit_day = day >= 1.0 || (day > 0.0 && day > b * 0.5 + 0.45);
-	vec4 c = lit_day ? texture(day_tex, UV) : texture(TEXTURE, UV);
+// One side's pixel (night or day art): its outer ring dotted, or over the moon's disc a silver lining with the body
+// letting the moon show through.
+vec4 side(vec4 c, bool lit_day, vec2 px) {
 	bool ring = c.a > 0.0 && (lit_day ? abs(c.r * 255.0 - 250.0) < 0.5 : abs(c.b * 255.0 - 70.0) < 0.5);
 	if (lit_day) {
 		c.rgb = clamp(c.rgb * grade + grade_add * clamp(dot(c.rgb, vec3(0.299, 0.587, 0.114)) * 4.0, 0.0, 1.0), 0.0, 1.0);
@@ -42,6 +38,20 @@ void fragment() {
 		}
 	} else if (ring && mod(px.x + px.y, 2.0) > 0.5) {
 		c.a = 0.0;
+	}
+	return c;
+}
+
+void fragment() {
+	vec2 px = floor(world);
+	vec4 c = day >= 1.0 ? vec4(0.0) : side(texture(TEXTURE, UV), false, px);
+	if (day > 0.0) {
+		vec4 d = side(texture(day_tex, UV), true, px);
+		float w = smoothstep(0.0, 1.0, day);
+		// (Weighted by each side's alpha, so an empty pixel on one side doesn't darken the other as it fades.)
+		float a = mix(c.a, d.a, w);
+		vec3 rgb = (c.rgb * c.a * (1.0 - w) + d.rgb * d.a * w) / max(a, 0.0001);
+		c = vec4(rgb, a);
 	}
 	COLOR = c * tint;
 }

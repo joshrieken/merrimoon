@@ -1301,7 +1301,7 @@ func _build_ui() -> void:
 			var base := maxf(Screen.rect().position.y, -16.0) + 4.0
 			var top := base + _rise
 			# Lettering with depth: a faint ghost below, a 3-pixel purple extrusion; by day violet over pale.
-			var day := DayNight.k >= 0.5
+			var day := smoothstep(0.25, 0.75, DayNight.k)  # (Blended night to day: owner, 2026-12-10.)
 			if drop != null:
 				drop.draw(_title, title_tex, x, top, day)
 			else:
@@ -1311,7 +1311,7 @@ func _build_ui() -> void:
 			for i in 4:
 				_title.draw_rect(
 					Rect2(160 - sw / 2.0 - 8 + i * 2, base + 33 + i, sw + 16 - i * 4, 11 - i * 2),
-					Color(Palette.WHITE if day else Palette.VEIL, 0.14 * _sub_a)
+					Color(Palette.VEIL.lerp(Palette.WHITE, day), 0.14 * _sub_a)
 				)
 			_title.draw_string(
 				sub_font,
@@ -1320,7 +1320,7 @@ func _build_ui() -> void:
 				HORIZONTAL_ALIGNMENT_LEFT,
 				-1,
 				10,
-				Color(Palette.WHITE, 0.7 * _sub_a) if day else Color(Palette.SUB_SHADOW, 0.8 * _sub_a)
+				Color(Palette.SUB_SHADOW, 0.8 * _sub_a).lerp(Color(Palette.WHITE, 0.7 * _sub_a), day)
 			)
 			_title.draw_string(
 				sub_font,
@@ -1329,7 +1329,7 @@ func _build_ui() -> void:
 				HORIZONTAL_ALIGNMENT_LEFT,
 				-1,
 				10,
-				Color(Palette.DAY_SUB if day else Palette.INK, _sub_a)
+				Color(Palette.INK.lerp(Palette.DAY_SUB, day), _sub_a)
 			)
 	)
 	DayNight.shown.connect(func(_k: float) -> void: _title.queue_redraw())

@@ -26,6 +26,9 @@ const LIGHTS := {
 	# (Owner, 2026-12-09: the day's slots have an afternoon: a little warmer, the sun starting down.)
 	"afternoon": {"grade": Vector3(1.0, 0.95, 0.88), "add": Vector3(0.06, 0.025, 0.0), "sun": 12.0},
 	"evening": {"grade": Vector3(1.0, 0.8, 0.72), "add": Vector3(0.13, 0.05, 0.0), "sun": 30.0},
+	# (Owner, 2026-12-10: "shift darker and darker into night", not a stark change: through dusk and dawn the day art
+	# darkens and cools toward the night's colors while it fades into them. Only the running clock uses it.)
+	"dusk": {"grade": Vector3(0.45, 0.42, 0.62), "add": Vector3(0.0, 0.0, 0.04), "sun": 30.0},
 }
 
 ## A day running past on a clock (owner, 2026-12-10: trying a real-time day; Shift+F12 in the debug overlay): the
@@ -33,23 +36,65 @@ const LIGHTS := {
 ## fading night into day, the lights easing morning to noon to afternoon to evening, the sun sliding down, dusk
 ## fading day into night. Nothing is saved.
 var clock := -1.0
-## How many real seconds the whole day takes while it runs.
+## How many real seconds the whole day takes while it runs: a minute (Shift+F12), or at the pace a real day might
+## have in the game (Ctrl+F12, owner 2026-12-10: "in real time like it would be in the final game"): 18 minutes, 45
+## seconds a game hour (a first guess, near Stardew's pace; not decided).
 const CLOCK_DAY := 60.0
+const CLOCK_REAL := 18.0 * 60.0
+var _clock_day := CLOCK_DAY
+## It starts in the morning, runs through the night and stops when morning comes round again (owner, 2026-12-10),
+## easing in at 6:30 over CLOCK_EASE seconds from whatever was showing (never a snap): the light blends, and the sun
+## or moon that was up fades where it is rather than sliding (owner, 2026-12-10: sliding it down to the morning's
+## place read as the sun dipping and coming back up). 6:30 is just before sunrise, so the sun then rises from behind
+## the hills.
+const CLOCK_START := 6.5
+const CLOCK_EASE := 3.0
+## Hours run so far, and what showed when it started (day amount, the sun or moon's drop).
+var _ran := 0.0
+var _start_k := 0.0
+var _start_body := 0.0
+## How much of the eased-in start is done (0 to 1).
+var _clock_in := 1.0
+var _start_grade := Vector3.ONE
+var _start_add := Vector3.ZERO
 ## How much is day (`k`) through the day: hour, amount; dawn and dusk are the slopes.
 const DAYLIGHT: Array[Vector2] = [
-	Vector2(0, 0), Vector2(5, 0), Vector2(7, 1), Vector2(19, 1), Vector2(21, 0), Vector2(24, 0)
+	Vector2(0, 0), Vector2(4.5, 0), Vector2(7.5, 1), Vector2(18.5, 1), Vector2(21.5, 0), Vector2(24, 0)
 ]
 ## The day's light through the day: hour, LIGHTS key (night hides it, so it only matters from dawn to dusk).
 const LIGHT_HOURS: Array = [
-	[0.0, "evening"],
-	[5.0, "morning"],
+	[0.0, "dusk"],
+	[4.5, "dusk"],
+	[7.0, "morning"],
 	[8.0, "morning"],
 	[12.0, "noon"],
 	[14.0, "noon"],
 	[16.0, "afternoon"],
-	[18.5, "evening"],
-	[24.0, "evening"],
+	[18.0, "evening"],
+	[20.5, "dusk"],
+	[24.0, "dusk"],
 ]
+
+## Where the sun or moon is on the clock (owner, 2026-12-10: "doesn't the sun need to disappear before night
+## comes?"): hour, pixels below its place. It sets behind the hills before dusk, the sky darkens with neither up,
+## the moon rises after; it sets before dawn and the sun comes up once it's light. (Down 75 is out of sight.)
+const BODY_PATH: Array[Vector2] = [
+	Vector2(0, 0),
+	Vector2(3, 0),
+	Vector2(5, 75),
+	Vector2(6.5, 75),
+	Vector2(9, 26),
+	Vector2(12, 0),
+	Vector2(14, 0),
+	Vector2(16, 12),
+	Vector2(17, 30),
+	Vector2(19, 75),
+	Vector2(21, 75),
+	Vector2(23, 0),
+	Vector2(24, 0),
+]
+## How far below its place the sun or moon is now, on the clock.
+var body := 0.0
 
 var day := false
 var k := 0.0
@@ -153,9 +198,16 @@ func _process(delta: float) -> void:
 
 ## Starts or stops the day running past, from an hour that matches what's shown (5 pm by day, 10 pm by night: no
 ## jump, and dusk or dawn comes soon); stopped, it settles back on what the slot says.
-func run_clock(on: bool) -> void:
+func run_clock(on: bool, secs := CLOCK_DAY) -> void:
 	if on:
-		clock = 17.0 if k >= 0.5 else 22.0
+		_clock_day = secs
+		_start_k = k
+		_start_body = roundf(sun * k)
+		_start_grade = grade
+		_start_add = add
+		_ran = 0.0
+		_clock_in = 0.0
+		clock = CLOCK_START
 		if lapsing:
 			lapsing = false
 			Engine.time_scale = 1.0
@@ -169,8 +221,14 @@ func run_clock(on: bool) -> void:
 
 
 func _run_clock(delta: float) -> void:
-	clock = fmod(clock + delta * 24.0 / CLOCK_DAY, 24.0)
+	# (Held at the start while it eases in, so the sun comes up from behind the hills after; held once it's morning
+	# again.)
+	_clock_in = minf(1.0, _clock_in + delta / CLOCK_EASE)
+	var step := 0.0 if _clock_in < 1.0 else minf(delta * 24.0 / _clock_day, 24.0 - _ran)
+	_ran += step
+	clock = fmod(clock + step, 24.0)
 	var v := _between(DAYLIGHT, clock)
+	var ease := smoothstep(0.0, 1.0, _clock_in)
 	# The light: between the two LIGHTS around this hour, eased.
 	for i in range(1, LIGHT_HOURS.size()):
 		var b: Array = LIGHT_HOURS[i]
@@ -183,13 +241,36 @@ func _run_clock(delta: float) -> void:
 			add = (la["add"] as Vector3).lerp(lb["add"], e)
 			sun = lerpf(float(la["sun"]), float(lb["sun"]), e)
 			light = String(b[1]) if e > 0.5 else String(a[1])
+			# (Dusk is only a shade of the evening: what goes by the time of day still sees evening.)
+			if light == "dusk":
+				light = "evening"
 			break
+	body = _start_body if _clock_in < 1.0 else _between(BODY_PATH, clock)
+	v = lerpf(_start_k, v, ease)
+	grade = _start_grade.lerp(grade, ease)
+	add = _start_add.lerp(add, ease)
 	var was := day
 	day = v >= 0.5
 	if day != was:
 		turning.emit(day)
 		turned.emit(day)
 	_push(v)
+
+
+## How far below its place the sun or moon sits: by the clock while it runs (gliding, not rounded: it moves slowly),
+## else the day's light lowering the sun (whole pixels, as before).
+func body_y() -> float:
+	return body if clock >= 0.0 else roundf(sun * k)
+
+
+## How much of the sun or moon is above the hills (its light on the water goes with it).
+func body_shown() -> float:
+	return 1.0 - smoothstep(25.0, 70.0, body) if clock >= 0.0 else 1.0
+
+
+## The sun or moon's own fade: out where it is while the clock eases in, then whole.
+func body_alpha() -> float:
+	return 1.0 - smoothstep(0.0, 1.0, _clock_in) if clock >= 0.0 and _clock_in < 1.0 else 1.0
 
 
 ## A curve's value at `x`: eased between the points around it.

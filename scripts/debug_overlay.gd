@@ -10,7 +10,7 @@ extends CanvasLayer
 const HELP := (
 	"F2 skip intro text\nF5 +$500  F6 gear+1\nF7 master spot\nF8 open spots\nF9 skip to fishing\n"
 	+ "Shift+F9 fishing test\n"
-	+ "F10 weather  F12 time of day\nShift+F12 a day in a minute"
+	+ "F10 weather  F12 time of day\nShift+F12 a day in a minute\nCtrl+F12 a day in real time"
 )
 
 var main: Node
@@ -36,7 +36,7 @@ func _ready() -> void:
 	Screen.follow(
 		self,
 		func() -> void:
-			_label.size = Vector2(200, 136)
+			_label.size = Vector2(200, 148)
 			_label.position = Vector2(Screen.safe.end.x - 204, Screen.safe.position.y + 2)
 	)
 
@@ -50,9 +50,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_swim_test()
 			return
-		if event.keycode == KEY_F12 and event.shift_pressed:
+		if event.keycode == KEY_F12 and (event.shift_pressed or event.ctrl_pressed):
 			get_viewport().set_input_as_handled()
-			_day_clock()
+			_day_clock(DayNight.CLOCK_REAL if event.ctrl_pressed else DayNight.CLOCK_DAY)
 			return
 		var tool: Callable = (
 			{
@@ -164,9 +164,9 @@ func _process(_delta: float) -> void:
 
 ## The next time of day (Settings.TIMES in turn: Auto, then each held), turning as it would.
 ## A whole day running past in a minute, on a clock (DayNight.run_clock), the hour at the top left; again to stop.
-func _day_clock() -> void:
+func _day_clock(secs: float) -> void:
 	var on := DayNight.clock < 0.0
-	DayNight.run_clock(on)
+	DayNight.run_clock(on, secs)
 	if on and _clock == null:
 		var layer := CanvasLayer.new()
 		layer.layer = 50
@@ -190,7 +190,7 @@ func _tick_clock() -> void:
 		return
 	var h := DayNight.clock
 	var hour := int(h)
-	var mins := int((h - hour) * 60.0) / 10 * 10
+	var mins := int((h - hour) * 60.0)
 	var shown := hour % 12
 	_clock.text = "%d:%02d %s" % [12 if shown == 0 else shown, mins, "am" if hour < 12 else "pm"]
 
