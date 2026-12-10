@@ -64,7 +64,7 @@ func _draw() -> void:
 ## "Hold Space to skip" in the bottom right corner of the screen, on a dark tag so it reads over any sky (owner,
 ## 2026-12-08: it was too faint to read); `held` 0..1 fills the ring beside it while a hold is on (-1: none). `fade`
 ## eases it in. Shared with the opening.
-## How much of the hint shows while nothing is on it: about as much as the menu button (owner, 2026-12-09).
+## How much of the hint shows while nothing is on it: about as much as the old menu button did (owner, 2026-12-09).
 const QUIET := 0.3
 
 
@@ -81,7 +81,7 @@ static func draw_hint(canvas: CanvasItem, font: Font, held: float, fade := 1.0) 
 	var base := mid + UiTheme.CAP_10 / 2.0
 	# Quiet until the pointer is on it (or a hold is on), then full, easing between (owner, 2026-12-08). Quiet, not
 	# gone (2026-12-09: at 22% on a plain dark tag it vanished, and over the morning sky it couldn't be seen at all):
-	# a dark tag under its words, so it reads over any sky, as the menu button does.
+	# a dark tag under its words, so it reads over any sky, as the old menu button did.
 	var box := Rect2(c.x - 7.0, mid - 6.0, right - (c.x - 7.0), 12.0)
 	var want := 1.0 if held >= 0.0 or box.has_point(canvas.get_local_mouse_position()) else QUIET
 	var k: float = move_toward(float(canvas.get_meta("hint_k", QUIET)), want, 0.08)

@@ -226,8 +226,6 @@ func _ready() -> void:
 	if not Save.data.get("opened", false):
 		state = State.OPENING
 		_hint.visible = false
-		hud.menu_quiet = true
-		hud._menu_button.modulate.a = 0.15
 		opening = Opening.new(self)
 		opening.finished.connect(_after_opening)
 		add_child(opening)
@@ -236,7 +234,6 @@ func _ready() -> void:
 		# Back at the lake: the ark glides in and the shuttle sets the angler down on the pier (Travel's arrival;
 		# with reduced motion, straight there).
 		if Settings.motion_ok():
-			hud.menu_quiet = true
 			state = State.TRAVEL
 			_hint.visible = false
 			home.tackle_out = true  # (it rides down with the bucket)
@@ -250,7 +247,6 @@ func _ready() -> void:
 
 
 func _after_opening() -> void:
-	hud.menu_quiet = false
 	if not Save.data.get("opened", false):
 		Save.data["opened"] = true
 		Save.write()

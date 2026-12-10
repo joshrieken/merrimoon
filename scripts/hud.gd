@@ -120,11 +120,9 @@ var here := "home":
 var _ui: Control
 var _purse: Control
 var _dock: HBoxContainer
-## The menu without a key (owner, 2026-12-08: "a way to access the menu other than Esc"): a small button in the top
-## right corner; pressing it is pressing Esc (the pause action), so it does what Esc does wherever you are.
-var _menu_button := Button.new()
-## Faint during the opening (owner, 2026-12-08: less visible at the beginning), full once on the lake; main sets it.
-var menu_quiet := false
+## The day and the time, top right (owner, 2026-12-10: in place of the menu button, which went: Esc or Start opens
+## the menu).
+var _clock: Control
 var _tiles := {}
 var _shown_gold := 0.0
 var _gold_from := 0
@@ -181,19 +179,12 @@ func _ready() -> void:
 		b.draw.connect(_draw_tile.bind(b, id))
 		_dock.add_child(b)
 		_tiles[id] = b
-	_menu_button.custom_minimum_size = Vector2(16, 15)
-	_menu_button.size = Vector2(16, 15)
-	_menu_button.focus_mode = Control.FOCUS_NONE
-	_menu_button.tooltip_text = tr("Menu")
-	_menu_button.pressed.connect(
-		func() -> void:
-			var esc := InputEventAction.new()
-			esc.action = "pause"
-			esc.pressed = true
-			Input.parse_input_event(esc)
-	)
-	_menu_button.draw.connect(_draw_menu_button)
-	_ui.add_child(_menu_button)
+	_clock = Control.new()
+	_clock.size = Vector2(120, 14)
+	_clock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_clock.draw.connect(_draw_clock)
+	Days.changed.connect(_clock.queue_redraw)
+	_ui.add_child(_clock)
 	_shown_gold = int(Save.data["gold"])
 	_gold_to = int(_shown_gold)
 	_shown_xp = int(Save.data["xp"])
@@ -215,7 +206,8 @@ static func is_open(part: String) -> bool:
 
 ## Shows the frame for what's on screen: the purse on the lake and on pages, the dock on the lake and pages.
 func show_for(on_lake: bool, on_page: bool) -> void:
-	_purse.visible = (on_lake or on_page) and (is_open("purse") or not Rules.TYPING)
+	_purse.visible = (on_lake or on_page) and is_open("purse")
+	_clock.visible = on_lake or on_page
 	_dock.visible = (on_lake or on_page) and is_open("home")
 	for id: String in _tiles:
 		var open := _tile_open(id)
@@ -233,7 +225,7 @@ func _place_dock() -> void:
 	# (Clear of a phone's notch and home bar: the safe area.)
 	_purse.position = Screen.safe.position + Vector2(4, 3)
 	_dock.position = Vector2(round(Screen.safe.get_center().x - _dock.size.x / 2.0), Screen.safe.end.y - 25)
-	_menu_button.position = Vector2(Screen.safe.end.x - 20, Screen.safe.position.y + 3)
+	_clock.position = Vector2(Screen.safe.end.x - 4 - _clock.size.x, Screen.safe.position.y + 3)
 
 
 func _tile_open(id: String) -> bool:
@@ -251,9 +243,6 @@ func _pop(id: String) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	# Barely visible until the pointer is on it (owner, 2026-12-08), fainter still through the opening.
-	var want := 1.0 if _menu_button.is_hovered() else (0.15 if menu_quiet else 0.3)
-	_menu_button.modulate.a = move_toward(_menu_button.modulate.a, want, delta / 0.25)
 	for id: String in _fresh:
 		_tiles[id].queue_redraw()
 	for id: String in _fresh.keys() if not _fresh.is_empty() else []:
@@ -298,10 +287,6 @@ func _draw_purse() -> void:
 	var shadow := func(t: String, at: Vector2, size: int, c: Color) -> void:
 		_purse.draw_string(font, at + Vector2(1, 1), t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(INK, 0.8))
 		_purse.draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
-	if not Rules.TYPING:
-		# (Only the day and the time while the fishing is shelved: nothing to earn yet.)
-		shadow.call(Days.label(), Vector2(0, 9), 10, Palette.WARN if Days.late() else DIM)
-		return
 	var lv := tr("Level %d") % level
 	shadow.call(lv, Vector2(x, 9), 11, GOOD)
 	x += font.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 5
@@ -328,8 +313,6 @@ func _draw_purse() -> void:
 	x += font.get_string_size(widest, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 5
 	if level > 1:
 		shadow.call("+%d%%" % Rules.level_bonus(level), Vector2(x, 9), 10, DIM)
-	# The day and the time under it (Days; past midnight in the warning color).
-	shadow.call(Days.label(), Vector2(0, 20), 10, Palette.WARN if Days.late() else DIM)
 
 
 func _count_xp(delta: float) -> void:
@@ -353,14 +336,13 @@ func _count_xp(delta: float) -> void:
 			_shown_xp = _xp_to
 
 
-## Three short lines centered on the whole inside of the button (rows 1 to h-2: on a button this small and dark
-## its shade rows read as part of the face, and lines on the face alone looked high; owner, 2026-12-08), sunk a
-## pixel while pressed.
-func _draw_menu_button() -> void:
-	var b := _menu_button
-	var mid := roundf((1.0 + b.size.y - 2.0) / 2.0) + (1.0 if b.button_pressed or b.is_pressed() else 0.0)
-	for dy: float in [-2.0, 0.0, 2.0]:
-		b.draw_rect(Rect2(roundf(b.size.x / 2.0) - 4.0, mid + dy, 8, 1), GOLD if b.is_hovered() else DIM)
+## The day and the time (Days), against the right edge; past midnight in the warning color.
+func _draw_clock() -> void:
+	var font: Font = _ui.theme.default_font
+	var t := Days.label()
+	var x := _clock.size.x - font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	_clock.draw_string(font, Vector2(x + 1, 10), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(INK, 0.8))
+	_clock.draw_string(font, Vector2(x, 9), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.WARN if Days.late() else DIM)
 
 
 func _draw_tile(b: Button, id: String) -> void:

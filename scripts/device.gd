@@ -76,7 +76,7 @@ func _init() -> void:
 	close_btn.custom_minimum_size = Vector2(15, 15)
 	close_btn.pressed.connect(self.close)
 	# A drawn X (a lowercase letter sat low, set by the capitals' height): 5 by 5, centered on the button's whole
-	# inside (rows 1 to h-2, as Hud's menu button: an icon reads centered there), sunk a pixel while pressed.
+	# inside (rows 1 to h-2, as Hud's old menu button: an icon reads centered there), sunk a pixel while pressed.
 	close_btn.draw.connect(
 		func() -> void:
 			var sink := 1.0 if close_btn.is_pressed() else 0.0
