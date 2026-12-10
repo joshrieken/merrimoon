@@ -265,9 +265,8 @@ It's done when the owner plays it and it feels at least as good as the web game'
 
 ## Still open
 
-- **Times of day**: morning, noon, evening and night (the owner, 2026-12-08: "let's think about"), in place of
-  day and night. Each lake layer would need morning and evening art (or a grade of the day's), the sun's place,
-  the sounds; a plan to agree before building.
+- (Times of day, open until 2026-12-09, is settled: the day's slots set it, `Days` and DESIGN.md; morning,
+  afternoon and evening are grades of the day art, `DayNight.LIGHTS`. Still to agree: looks for the two late slots.)
 
 ## Sources
 
