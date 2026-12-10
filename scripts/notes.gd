@@ -23,9 +23,13 @@ static func entries() -> Array:
 
 
 ## Odile's note over the tackle box, `age` seconds up: a scrap of paper in from small, her words on it, fading at
-## the end. Kept upright and on whole pixels so the words stay crisp.
+## the end, the code (her *starred* word) looped in pen so it's seen at once (owner, 2026-12-10). Kept upright and
+## on whole pixels so the words stay crisp.
 static func draw_note(c: CanvasItem, at: Vector2, age: float, font: Font) -> void:
-	var lines := Odile.plain(String(GameData.home["notes"]["tackle"]["text"])).split(". ", false)
+	var raw := String(GameData.home["notes"]["tackle"]["text"])
+	var star := RegEx.create_from_string("\\*([^*]+)\\*").search(raw)
+	var mark := star.get_string(1) if star else ""
+	var lines := Odile.plain(raw).split(". ", false)
 	var w := 0.0
 	for l in lines:
 		w = maxf(w, font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x)
@@ -49,3 +53,19 @@ static func draw_note(c: CanvasItem, at: Vector2, age: float, font: Font) -> voi
 			10,
 			Color(Palette.PAPER_INK, a)
 		)
+		var at_x := line.find(mark) if mark != "" else -1
+		if at_x >= 0:
+			_loop(c, box.position + Vector2(4, 9 + i * 9), line, at_x, mark, font, Color(Palette.PAPER_MARK, a))
+
+
+## A pen loop round `word` (at `index` in `line`, the line's baseline at `base`): a box with its corners left out,
+## so it reads as drawn round, a pixel clear of the letters.
+static func _loop(c: CanvasItem, base: Vector2, line: String, index: int, word: String, font: Font, col: Color) -> void:
+	var x0 := base.x + roundf(font.get_string_size(line.substr(0, index), HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x) - 2.0
+	var w := roundf(font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x) + 3.0
+	var top := base.y - 7.0
+	var h := 10.0
+	c.draw_rect(Rect2(x0 + 1, top, w - 2, 1), col)
+	c.draw_rect(Rect2(x0 + 1, top + h - 1, w - 2, 1), col)
+	c.draw_rect(Rect2(x0, top + 1, 1, h - 2), col)
+	c.draw_rect(Rect2(x0 + w - 1, top + 1, 1, h - 2), col)

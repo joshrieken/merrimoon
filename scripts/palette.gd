@@ -139,6 +139,8 @@ const TACKLE_WELL := Color("142a20")
 const TACKLE_LIT := Color("6a9c7c")
 const PAPER := Color("f3e6b0")
 const PAPER_INK := Color("3a2f1a")
+## The pen loop round the word that matters on a paper note (the tackle box code).
+const PAPER_MARK := Color("b0405a")
 
 ## Leaf: the plant's leaf greens.
 const LEAF := Color("4f8264")
