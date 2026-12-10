@@ -12,7 +12,7 @@ import sys
 from PIL import Image
 
 OUT = sys.argv[1]
-D = "art/odile48/"
+D = sys.argv[2] if len(sys.argv) > 2 else "art/odile48/"  # (the layers as they first were)
 
 # Skin.
 S_HI, S_LT, S_BASE, S_MID, S_SH, S_DEEP = (
@@ -62,9 +62,8 @@ put(hp, 23, 21, S_MID, (S_BASE,))  # the nose: a shade on its left, light on its
 put(hp, 24, 21, S_LT, (S_BASE,))
 for x in range(21, 27):  # the chin and jaw
     put(hp, x, 29, S_SH, (S_BASE, S_MID))
-for x, y in [(19, 27), (19, 28), (20, 28), (28, 27), (28, 28), (27, 28), (17, 26), (30, 26)]:
+for x, y in [(17, 26), (30, 26)]:  # (nothing right under the mouth: it read as part of the smile)
     put(hp, x, y, S_MID, (S_BASE,))
-put(hp, 21, 28, S_MID, (S_BASE,))
 hair = {(x, y) for y in range(48) for x in range(48) if hp[x, y][3] and hp[x, y][:3] in (OLD_HAIR, OLD_HAIR_B)}
 for x, y in hair:  # the base, then the crown's shine and the strands
     hp[x, y] = (*(H_MID if hp[x, y][:3] == OLD_HAIR_B else H_BASE), 255)
@@ -197,22 +196,21 @@ LIP, INSIDE, TONGUE = (168, 80, 94), (90, 42, 54), (224, 122, 127)
 
 
 def lips(im):
+    """Inside the mouth's own shape only (owner, 2026-12-09: a lit pixel under the smile read as a drip, a dark upper
+    row as thick lips): its corners darker, and where the line is two thick its lower row lit in the middle."""
     px = im.load()
     pts = {(x, y) for y in range(48) for x in range(48) if px[x, y][3] and px[x, y][:3] == LIP}
-    inside = any(px[x, y][3] and px[x, y][:3] == INSIDE for y in range(48) for x in range(48))
+    if not pts:
+        return
+    x0 = min(x for x, _ in pts)
+    x1 = max(x for x, _ in pts)
+    third = (x1 - x0 + 1) / 3.0
     for x, y in pts:
         near = sum(1 for dx in (-1, 0, 1) for dy in (-1, 0, 1) if (dx or dy) and (x + dx, y + dy) in pts)
         if near <= 1 and len(pts) > 2:
-            px[x, y] = (*(140, 62, 80), 255)
-        elif inside and px[x, y - 1][3] and px[x, y - 1][:3] in (INSIDE, TONGUE):
-            px[x, y] = (*(196, 104, 116), 255)
-    if not inside and pts:
-        bottom = max(y for _, y in pts)
-        row = sorted(x for x, y in pts if y == bottom)
-        mid = row[len(row) // 2]
-        for x in (mid - 1, mid) if len(row) > 3 else (mid,):
-            if not px[x, bottom + 1][3]:
-                px[x, bottom + 1] = (*(214, 140, 138), 255)
+            px[x, y] = (*(132, 58, 74), 255)
+        elif (x, y - 1) in pts and x0 + third <= x <= x1 - third:
+            px[x, y] = (*(188, 94, 108), 255)  # the lower lip's light, in its middle
 
 
 # --- blush: soft, two tones -----------------------------------------------------------------------------------------
