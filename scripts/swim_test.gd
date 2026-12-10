@@ -179,11 +179,13 @@ func _reset() -> void:
 	_fish = HOME + Vector2(_start_d, 2.0)
 	# One find (two from level 3), off to the side of the straight way in, so getting it is a detour.
 	_finds.clear()
+	var first_side := 1.0 if randf() < 0.5 else -1.0
 	for i in 1 if _level < 3 else 2:
 		var along := randf_range(0.3, 0.8)
-		var side := (1.0 if randf() < 0.5 else -1.0) * randf_range(12.0, 20.0)
+		# (A second on the other side of the way in; both below the words at the top of the water.)
+		var side := first_side * (1.0 if i == 0 else -1.0) * randf_range(12.0, 20.0)
 		var at := HOME.lerp(_fish, along) + Vector2(0, side)
-		at = at.clamp(WATER.position + Vector2(6, 6), WATER.end - Vector2(6, 6))
+		at = at.clamp(Vector2(WATER.position.x + 6, 134), WATER.end - Vector2(6, 6))
 		_finds.append([at, randi() % FINDS.size(), -1.0])
 	_end = _fish + Vector2(-6, 0)
 	_end_v = Vector2.ZERO
