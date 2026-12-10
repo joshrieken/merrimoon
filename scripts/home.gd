@@ -120,7 +120,7 @@ func show_tackle(bring := false) -> void:
 		_tackle_anim = 0.0
 
 
-## The title falling out of the shuttle's trail instead of fading in (TitleDrop), from `from` (its engine).
+## The title drifting into place out of the ark's bay instead of fading in (TitleDrop), from `from` (the bay).
 var drop: TitleDrop
 var _sub_t0 := -1.0
 var _blast := false

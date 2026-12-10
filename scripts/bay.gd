@@ -87,3 +87,9 @@ func stop() -> void:
 	if _tween:
 		_tween.kill()
 	k = 0.0
+
+
+## Where the bay's doorway is now, in lake coordinates (riding the ark).
+static func door(main: Node2D) -> Vector2:
+	var ark: Sprite2D = main._layer["ark"]
+	return AT + ark.position + ark.offset + Vector2(0, 1)

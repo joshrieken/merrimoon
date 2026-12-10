@@ -242,29 +242,33 @@ func _finish(skipped := false) -> void:
 	finished.emit()
 
 
-## The shuttle lifts off; once it's up in the air (owner, 2026-12-08) the music, and on an arrival (`title`) the
-## title's letters bouncing out of its trail into place (owner, 2026-12-09), earlier along the trail as it lifts.
+## The shuttle lifts off; once it's up in the air (owner, 2026-12-08) the music, and on an arrival (`title`), once
+## it's back in the ark's bay, the title's letters drifting out of the bay into place (owner, 2026-12-09).
 ## (`ship` gone: the music alone, as after Odile's first call with no shuttle waiting.)
 static func send_off(main: Node, ship: Shuttle, title: bool) -> void:
 	if not is_instance_valid(ship):
 		Music.begin()
 		return
-	var drop: TitleDrop = main.home.drop_title(ship.engine) if title else null
-	# Counted from the lift-off itself (owner, 2026-12-09: a shuttle held on the pier can take a moment to go, and
-	# the title's first letter came out of it before it left).
+	var drop: TitleDrop = main.home.drop_title(Bay.door.bind(main)) if title else null
+	# Counted from the lift-off itself (owner, 2026-12-09: a shuttle held on the pier can take a moment to go).
 	var tree := ship.get_tree()
-	var once := {"done": false}
-	var begin := func() -> void:
-		if once["done"]:
+	var once := {"music": false, "title": false}
+	var music := func() -> void:
+		if once["music"]:
 			return
-		once["done"] = true
+		once["music"] = true
 		Music.release()
 		Music.begin()
-		if drop != null:
-			drop.start()
-	ship.lifted.connect(func() -> void: tree.create_timer(0.75).timeout.connect(begin), CONNECT_ONE_SHOT)
-	# (Gone before it lifted, a skip: the music and the title at once.)
-	ship.tree_exiting.connect(begin)
+	var letters := func() -> void:
+		if once["title"] or drop == null:
+			return
+		once["title"] = true
+		drop.start()
+	ship.lifted.connect(func() -> void: tree.create_timer(0.75).timeout.connect(music), CONNECT_ONE_SHOT)
+	ship.flown.connect(letters, CONNECT_ONE_SHOT)
+	# (Gone before it got there, a skip: the music and the title at once.)
+	ship.tree_exiting.connect(music)
+	ship.tree_exiting.connect(letters)
 	if ship.held:
 		ship.go()
 	else:
