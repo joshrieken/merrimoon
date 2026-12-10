@@ -29,6 +29,12 @@ const LINE_ALONE := 2.5
 const BUTTON_FADE := 4.0
 ## Rise and the lines over it fading out together once it's pressed.
 const BEGIN_OUT := 2.0
+## Getting out of bed is hard (owner, 2026-12-10): Rise is held, not pressed. It fills like a sunrise over RISE_SECS
+## of holding, trembling with the effort; let go and it sinks back over RISE_SINK (slower), never all at once. A tap
+## lifts it a little (RISE_TAP), so the fill shows what to do.
+const RISE_SECS := 2.4
+const RISE_SINK := 4.0
+const RISE_TAP := 0.06
 const LAUNCH := 3.5
 const LANDING := 9.0
 const FLIGHT := 11.0
@@ -84,6 +90,13 @@ var _begin: Button
 var _begin_lines: Array[Label] = []
 ## The lines and Rise fading in (killed on Begin).
 var _begin_in: Tween
+## How far up Rise is held (0 to 1), and whether it's held now.
+var _rise_k := 0.0
+var _rise_held := false
+var _rise_fill: Control
+## Up at last: rays of sunrise bursting out from Rise, and how long ago (-1 before).
+var _burst: Node2D
+var _burst_t := -1.0
 var _far_up: Sprite2D
 ## The pan's depth and arrival (PanArrival), from the pan's first frame.
 var _arrival: PanArrival
@@ -299,6 +312,8 @@ func _process(delta: float) -> void:
 		var c: Array = _cues.pop_front()
 		c[1].call()
 	match phase:
+		"begin":
+			_rise_step(delta)
 		"space":
 			_space_step()
 		"gate":
@@ -315,8 +330,22 @@ func _process(delta: float) -> void:
 	var float_y := sin(t * 2.4) * 1.0
 	if _begin.visible:
 		_begin.get_parent().position.y = float_y
+		# Straining while it's held, more as it nears the top; easing still when let go (never a snap).
+		var strain := 0.0
+		if _rise_held and Settings.motion_ok():
+			strain = sin(t * 26.0) * 0.5 * (0.4 + 0.6 * _rise_k)
+		var hx: float = _begin.get_parent().position.x
+		_begin.get_parent().position.x = lerpf(hx, strain, 1.0 - exp(-delta * 20.0))
 	if _launch.visible:
 		_launch.get_parent().position.y = float_y
+	if _burst_t >= 0.0 and _burst != null:
+		_burst_t += delta
+		_burst.queue_redraw()
+		_rise_fill.queue_redraw()
+		if _burst_t > 1.3:
+			_burst.queue_free()
+			_burst = null
+			_burst_t = -1.0
 	_specks_step(delta)
 	_hint_step(delta)
 	_light.queue_redraw()
@@ -331,6 +360,78 @@ func _cue(at: float, f: Callable) -> void:
 
 
 # --- space: Begin, the stars, the line, the drift, the way down --------------------------------------
+
+
+## Rise held up (or sinking back); at the top, up you get. A soft rising note at each quarter.
+func _rise_step(delta: float) -> void:
+	if _begin.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+		return
+	var was := _rise_k
+	if _rise_held:
+		_rise_k = minf(1.0, _rise_k + delta / RISE_SECS)
+	else:
+		_rise_k = maxf(0.0, _rise_k - delta / RISE_SINK)
+	if floorf(_rise_k * 4.0) > floorf(was * 4.0) and _rise_k < 1.0:
+		Sfx.play("blip", 0.0, 0.8 + 0.12 * floorf(_rise_k * 4.0), -14.0)
+	_rise_fill.queue_redraw()
+	if _rise_k >= 1.0:
+		_rise_held = false
+		_rise_up()
+		_on_begin()
+
+
+## Up you get (owner, 2026-12-10: "something cool when finished holding"): the button flashes bright and pops, and
+## rays of sunrise burst out of it with a few sparks, while it fades as before.
+func _rise_up() -> void:
+	Sfx.play("cleared", 0.0, 0.0, -6.0)
+	_burst_t = 0.0
+	_burst = Node2D.new()
+	_burst.draw.connect(_draw_burst)
+	_ui.add_child(_burst)
+	_begin.pivot_offset = _begin.size / 2.0
+	if Settings.motion_ok():
+		var pop := create_tween()
+		pop.tween_property(_begin, "scale", Vector2(1.12, 1.12), 0.12).set_trans(Tween.TRANS_SINE)
+		pop.tween_property(_begin, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _draw_burst() -> void:
+	var k := _burst_t / 1.2
+	if k >= 1.0:
+		return
+	var mid: Vector2 = (_begin.get_parent() as Node2D).position + _begin.position + _begin.size / 2.0
+	var a := 1.0 - k
+	var e := 1.0 - pow(1.0 - k, 3.0)
+	for i in 16:
+		var dir := Vector2.from_angle(i * TAU / 16.0 + 0.1)
+		var near := 26.0 + 40.0 * e
+		var far := near + (14.0 if i % 2 == 0 else 8.0) * (1.0 - k * 0.5)
+		# (Squashed, as the button is wider than tall.)
+		var squash := Vector2(1.0, 0.6)
+		_burst.draw_line(mid + dir * near * squash, mid + dir * far * squash, Color(Palette.GOLD, 0.8 * a), 1.0)
+	for i in 10:
+		var dir := Vector2.from_angle(i * 2.39 + 0.5)
+		var at := mid + dir * Vector2(1.0, 0.6) * (20.0 + 70.0 * e * (0.6 + 0.4 * fmod(i * 0.37, 1.0)))
+		_burst.draw_rect(Rect2(at, Vector2(1, 1)), Color(Palette.CREAM, a))
+
+
+## The light filling Rise from the bottom of its face (rows 1 to h-4: under the outline, above the shade rows).
+func _draw_rise() -> void:
+	if _rise_k <= 0.0:
+		return
+	var sz := _begin.size
+	var face_h := sz.y - 5.0
+	if _burst_t >= 0.0:
+		# The flash: the whole face lit, fading back over half a second.
+		var f := clampf(1.0 - _burst_t / 0.5, 0.0, 1.0)
+		_rise_fill.draw_rect(
+			Rect2(2, 1, sz.x - 4, face_h), Color(Palette.CREAM.lerp(Palette.GOLD, 1.0 - f), 0.6 + 0.4 * f)
+		)
+		return
+	var h := face_h * _io(_rise_k)
+	_rise_fill.draw_rect(Rect2(2, 1 + face_h - h, sz.x - 4, h), Color(Palette.GOLD, 0.6))
+	if h > 0.5:
+		_rise_fill.draw_rect(Rect2(2, 1 + face_h - h, sz.x - 4, 1), Color(Palette.CREAM, 0.9))
 
 
 func _on_begin() -> void:
@@ -808,6 +909,18 @@ func _build_ui() -> void:
 		_lines.append(l)
 	# Out in the dark: a line, and under it the button (owner, 2026-12-09).
 	_begin = _gate_button(tr("Rise"), _on_begin)
+	# Held, not pressed: the press goes to the hold instead, and the light filling it is drawn under the sun and words.
+	_begin.pressed.disconnect(_on_begin)
+	_begin.button_down.connect(
+		func() -> void:
+			_rise_held = true
+			_rise_k = maxf(_rise_k, RISE_TAP)
+	)
+	_begin.button_up.connect(func() -> void: _rise_held = false)
+	_rise_fill = Control.new()
+	_rise_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rise_fill.draw.connect(_draw_rise)
+	_begin.add_child(_rise_fill)
 	# Big, a rising sun over its words, both centered (owner, 2026-12-09).
 	# (Laid out here, not as the button's icon: Godot's icon-above-text left a gap and sat the pair low. The sun and
 	# the words as one group, centered on the face: rows 1 to h-4, under the outline, above the two shade rows.)
