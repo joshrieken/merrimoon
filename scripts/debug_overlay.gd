@@ -4,10 +4,12 @@ extends CanvasLayer
 ## test keys while it shows (F2 past the opening's words to Launch shuttle, F5 $500, F6 every gear a level up, F7
 ## this spot mastered, F8 every spot in the build open, F9 straight to fishing: the opening, Odile's hello and the
 ## tuning done; F10 the next weather, F12 the next time of day: neither is on the pause menu, owner 2026-12-09).
-## Not added at all in a release build. (F3 and F4 are DeviceSim's.)
+## Shift+F9 the fishing test (SwimTest: a constellation swim with a controller or a mouse, at home). Not added at all
+## in a release build. (F3 and F4 are DeviceSim's.)
 
 const HELP := (
 	"F2 skip intro text\nF5 +$500  F6 gear+1\nF7 master spot\nF8 open spots\nF9 skip to fishing\n"
+	+ "Shift+F9 fishing test\n"
 	+ "F10 weather  F12 time of day"
 )
 
@@ -32,7 +34,7 @@ func _ready() -> void:
 	Screen.follow(
 		self,
 		func() -> void:
-			_label.size = Vector2(200, 110)
+			_label.size = Vector2(200, 124)
 			_label.position = Vector2(Screen.safe.end.x - 204, Screen.safe.position.y + 2)
 	)
 
@@ -42,6 +44,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		visible = not visible
 		get_viewport().set_input_as_handled()
 	elif visible and event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F9 and event.shift_pressed:
+			get_viewport().set_input_as_handled()
+			_swim_test()
+			return
 		var tool: Callable = (
 			{
 				KEY_F2: _skip_intro,
@@ -101,6 +107,14 @@ func _window_numbers() -> String:
 		"win %dx%d view %dx%d x%.1f"
 		% [root.size.x, root.size.y, Screen.size.x, Screen.size.y, get_viewport().get_final_transform().x.x]
 	)
+
+
+## The fishing test, at home with the lake free (the overlay hides so it doesn't cover the water).
+func _swim_test() -> void:
+	if not main.home_free():
+		return
+	visible = false
+	main.add_child(SwimTest.new(main))
 
 
 func _skip_intro() -> void:

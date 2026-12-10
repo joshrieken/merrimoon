@@ -1,0 +1,450 @@
+class_name SwimTest
+extends CanvasLayer
+## A test of a new way to fish, without typing (owner, 2026-12-10: "playable with a controller", and with a mouse
+## and keyboard just the same). Shift+F9 at home in a debug build, while the F1 overlay shows. Nothing is saved.
+##
+## A hooked fish runs and rests, and its rests are your chance (owner, 2026-12-10: "leading it to stars... is that
+## fun?"; a fish that only followed the line made a dot-to-dot). It flicks its tail, then runs, away from you: let
+## it go, the line following it; holding against it strains the line and scares it.
+## Then it stops, tired: lead it on toward the next star, steadily; drag it and it startles into an early run. Each
+## star it reaches links into its constellation and tires it, its runs shorter and weaker, its rests longer. Every
+## star linked, it rests at the surface and you lift it in; scared enough, it slips away.
+##
+## Both inputs drive the same thing: the line's end chases the mouse pointer, or moves with the left stick, at a
+## speed the reel sets, so neither is quicker or more exact. Hook and lift: left click, Space, Enter or A. Leave:
+## right click, Esc or B. The pulse shows on the line, plays as a soft beat, and rumbles a controller.
+##
+## Placeholder look: the fish is a shadow and the stars are drawn points; the art comes if the idea stays.
+
+## Where the swim happens, in frame pixels (the water in front of the pier).
+const WATER := Rect2(96, 122, 214, 54)
+## The constellation, in frame pixels, swum in order.
+const STARS: Array[Vector2] = [
+	Vector2(142, 160),
+	Vector2(170, 144),
+	Vector2(204, 136),
+	Vector2(238, 146),
+	Vector2(262, 132),
+	Vector2(266, 162),
+	Vector2(232, 168),
+	Vector2(198, 164)
+]
+## How fast the line's end can move (frame pixels a second) and how quickly it answers.
+const LINE_SPEED := 46.0
+const LINE_GRIP := 9.0
+## The fish: how fast it comes when led, how fast it runs (fresh; it tires to about half), how long it runs and
+## rests (fresh, then tired), and the tail flick before a run.
+const LED_SPEED := 20.0
+const RUN_SPEED := 36.0
+const RUN_SECS := Vector2(1.5, 0.8)
+const REST_SECS := Vector2(1.4, 2.8)
+const WARN_SECS := 0.45
+## Dragging a resting fish: how far ahead of it the line can be before it notices, and for how long.
+const DRAG := 17.0
+const DRAG_SECS := 0.35
+## How near the fish must come to a star to link it.
+const REACH := 6.0
+## Slack: how far the fish can trail the line before it strains.
+const SLACK := 20.0
+
+var main: Node
+var _fx := Node2D.new()
+var _phase := "wait"
+var _t := 0.0
+var _mode := "mouse"
+var _stick := Vector2.ZERO
+var _end := Vector2.ZERO
+var _end_v := Vector2.ZERO
+var _fish := Vector2.ZERO
+var _fish_v := Vector2.ZERO
+var _next := 0
+var _stress := 0.0
+var _strain := 0.0
+var _yank := 0.0
+var _beat := 0.0
+var _flash := 0.0
+## The fish's state while hooked: "rest", "warn" (the tail flick) or "run"; how long in it, and for how long.
+var _mood := "rest"
+var _mood_t := 0.0
+var _mood_len := 2.0
+var _run_dir := Vector2.ZERO
+var _rush := 0.0
+## (A run it was startled into by a drag: a short one.)
+var _startled := false
+var _links: Array[float] = []
+var _ripples: Array = []
+
+
+func _init(owner_main: Node) -> void:
+	main = owner_main
+	layer = 3
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _ready() -> void:
+	Screen.attach(self)
+	var eat := Control.new()
+	eat.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(eat)
+	Screen.cover(eat)
+	add_child(_fx)
+	_fx.draw.connect(_draw_fx)
+	_reset()
+	# (The frame's dock and purse off while it runs: the dock sits over the water and would take clicks.)
+	main.hud.visible = false
+	var a: Node = main.angler
+	await a.sit().finished
+	a.ready_rod()
+
+
+func _reset() -> void:
+	_phase = "wait"
+	_t = 0.0
+	_next = 0
+	_stress = 0.0
+	_links.clear()
+	_fish = STARS[0] + Vector2(-14, 6)
+	_end = _fish + Vector2(-6, 0)
+	_end_v = Vector2.ZERO
+	_fish_v = Vector2.ZERO
+	_to_mood("rest")
+	_rush = 0.0
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_mode = "mouse"
+		return
+	if event is InputEventJoypadMotion:
+		if absf((event as InputEventJoypadMotion).axis_value) > 0.25:
+			_mode = "pad"
+		return
+	var accept := false
+	var back := false
+	if event is InputEventMouseButton:
+		var b := (event as InputEventMouseButton).button_index
+		accept = b == MOUSE_BUTTON_LEFT
+		back = b == MOUSE_BUTTON_RIGHT
+	elif event is InputEventKey:
+		var k := (event as InputEventKey).keycode
+		accept = k in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]
+		back = k == KEY_ESCAPE
+	elif event is InputEventJoypadButton:
+		var j := (event as InputEventJoypadButton).button_index
+		accept = j == JOY_BUTTON_A
+		back = j == JOY_BUTTON_B
+	else:
+		return
+	get_viewport().set_input_as_handled()
+	if not event.is_pressed() or event.is_echo():
+		return
+	if back:
+		_leave()
+	elif accept:
+		_press()
+
+
+func _press() -> void:
+	match _phase:
+		"wait":
+			_phase = "swim"
+			_t = 0.0
+			_beat = 0.0
+			Sfx.play("bite")
+			_rumble(0.6, 0.8, 0.25)
+			_ripple(_fish, 1.4)
+		"rest":
+			_phase = "landed"
+			_t = 0.0
+			Sfx.play("catchLand")
+			_rumble(0.3, 0.2, 0.15)
+		"landed", "lost":
+			if _t > 0.6:
+				_reset()
+
+
+func _leave() -> void:
+	set_process(false)
+	main.hud.visible = true
+	main.angler.get_up()
+	queue_free()
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	main.hud.visible = false
+	_flash = maxf(0.0, _flash - delta * 2.0)
+	_read_stick()
+	_move_line(delta)
+	if _phase == "swim":
+		_swim(delta)
+	elif _phase == "rest":
+		# Resting at the surface by the line, calm, bobbing a little.
+		_fish = _fish.lerp(_end + Vector2(4, 0), 1.0 - exp(-delta * 2.0))
+		_stress = maxf(0.0, _stress - delta * 0.5)
+	elif _phase == "wait":
+		# Nosing about the hook.
+		_fish = STARS[0] + Vector2(-14 + sin(_t * 0.9) * 5.0, 6 + sin(_t * 1.7) * 2.0)
+	_pulse(delta)
+	for r: Array in _ripples:
+		r[1] += delta
+	_ripples = _ripples.filter(func(r: Array) -> bool: return r[1] < r[2])
+	_fx.queue_redraw()
+
+
+func _read_stick() -> void:
+	var v := Vector2.ZERO
+	for d in Input.get_connected_joypads():
+		var s := Vector2(Input.get_joy_axis(d, JOY_AXIS_LEFT_X), Input.get_joy_axis(d, JOY_AXIS_LEFT_Y))
+		if s.length() > v.length():
+			v = s
+	# A soft dead zone, then the rest of the throw stretched to full.
+	var l := v.length()
+	_stick = Vector2.ZERO if l < 0.2 else v / l * minf(1.0, (l - 0.2) / 0.75)
+
+
+## The line's end: toward the pointer or along the stick, never faster than the reel lets it, and with some
+## weight, so a sudden turn shows as a yank.
+func _move_line(delta: float) -> void:
+	if _phase in ["landed", "lost"]:
+		return
+	var want := Vector2.ZERO
+	if _mode == "pad":
+		want = _stick * LINE_SPEED
+	else:
+		var to := _fx.get_local_mouse_position() - _end
+		want = to * 6.0
+		if want.length() > LINE_SPEED:
+			want = want.normalized() * LINE_SPEED
+	var before := _end_v
+	_end_v = _end_v.lerp(want, 1.0 - exp(-delta * LINE_GRIP))
+	var turn := (_end_v - before).length() / maxf(delta, 0.001)
+	_yank = lerpf(_yank, clampf((turn - 150.0) / 250.0, 0.0, 1.0), 1.0 - exp(-delta * 12.0))
+	_end = (_end + _end_v * delta).clamp(WATER.position, WATER.end)
+
+
+func _swim(delta: float) -> void:
+	var tired := float(_next) / STARS.size()
+	_mood_t += delta
+	var gap := _fish.distance_to(_end)
+	_strain = 0.0
+	match _mood:
+		"rest":
+			# Led: it comes along toward the line at its own pace. Rushed (the line well ahead of it for a moment),
+			# it startles.
+			var to := _end - _fish
+			var want := to / maxf(gap, 0.01) * LED_SPEED * clampf((gap - 3.0) / 5.0, 0.0, 1.0)
+			_fish_v = _fish_v.lerp(want, 1.0 - exp(-delta * 4.0))
+			# (Not in its first half second: a fish just stopped isn't startled by the line catching up.)
+			_rush = _rush + delta if gap > DRAG and _mood_t > 0.5 else maxf(0.0, _rush - delta * 2.0)
+			if _rush > DRAG_SECS:
+				_rush = 0.0
+				_stress = minf(1.0, _stress + 0.07)
+				_ripple(_fish, 0.6)
+				_to_mood("warn")
+				_startled = true
+			elif _mood_t > _mood_len:
+				_to_mood("warn")
+			if gap < DRAG:
+				_stress = maxf(0.0, _stress - 0.12 * delta)
+		"warn":
+			_fish_v = _fish_v.lerp(Vector2.ZERO, 1.0 - exp(-delta * 8.0))
+			if _mood_t > WARN_SECS:
+				_to_mood("run")
+				_rumble(0.4, 0.6, 0.2)
+				_ripple(_fish, 0.7)
+		"run":
+			# Off on its own, the way it chose; the line must follow, or it strains.
+			var speed := RUN_SPEED * (1.0 - 0.5 * tired) * (1.0 - 0.6 * smoothstep(0.6, 1.0, _mood_t / _mood_len))
+			_fish_v = _fish_v.lerp(_run_dir * speed, 1.0 - exp(-delta * 6.0))
+			_strain = clampf((gap - SLACK) / 12.0, 0.0, 1.0)
+			_stress = minf(1.0, _stress + _strain * 0.45 * delta)
+			var ahead := _fish + _run_dir * 6.0
+			if _mood_t > _mood_len or not WATER.grow(-4.0).has_point(ahead):
+				_to_mood("rest")
+	_stress = minf(1.0, _stress + _yank * 0.35 * delta)
+	_fish = (_fish + _fish_v * delta).clamp(WATER.position, WATER.end)
+	if _stress >= 1.0:
+		_phase = "lost"
+		_t = 0.0
+		Sfx.play("failed", 0.0, 0.0, -6.0)
+		_ripple(_fish, 1.2)
+		return
+	if _fish.distance_to(STARS[_next]) < REACH:
+		_links.append(_t)
+		_next += 1
+		_flash = 1.0
+		Sfx.play("blip", 0.0, 0.0, -4.0)
+		_rumble(0.15, 0.3, 0.08)
+		_ripple(_fish, 0.8)
+		if _next >= STARS.size():
+			_phase = "rest"
+			_t = 0.0
+			Sfx.play("cleared", 0.0, 0.0, -6.0)
+
+
+func _to_mood(m: String) -> void:
+	var tired := float(_next) / STARS.size()
+	_mood = m
+	_mood_t = 0.0
+	match m:
+		"rest":
+			_mood_len = lerpf(REST_SECS.x, REST_SECS.y, tired) * randf_range(0.8, 1.2)
+		"warn":
+			_mood_len = WARN_SECS
+		"run":
+			_mood_len = lerpf(RUN_SECS.x, RUN_SECS.y, tired) * randf_range(0.8, 1.2) * (0.5 if _startled else 1.0)
+			_startled = false
+			# Away from the line, give or take (now and then toward its star, a gift), never straight into the edge.
+			_run_dir = (_fish - _end).normalized().rotated(randf_range(-1.1, 1.1))
+			if _run_dir == Vector2.ZERO:
+				_run_dir = Vector2.RIGHT
+			var c := WATER.get_center()
+			if not WATER.grow(-10.0).has_point(_fish + _run_dir * 25.0):
+				_run_dir = (_run_dir + (c - _fish).normalized() * 1.2).normalized()
+
+
+## The fish's pulse: slower as more of its stars are linked, quicker when it's scared. Each beat throbs the line,
+## plays a soft beat and rumbles.
+func _pulse(delta: float) -> void:
+	if _phase != "swim":
+		return
+	var calm := float(_next) / STARS.size()
+	var bpm := (150.0 if _mood == "run" else 130.0 if _mood == "warn" else lerpf(100.0, 60.0, calm)) + 50.0 * _stress
+	_beat += delta * bpm / 60.0
+	if _beat >= 1.0:
+		_beat -= 1.0
+		Sfx.play("devTab", 0.0, 0.0, -18.0 + 8.0 * _stress)
+		_rumble(0.12 + 0.35 * _stress, 0.05 + 0.3 * _stress, 0.07)
+
+
+func _rumble(weak: float, strong: float, secs: float) -> void:
+	for d in Input.get_connected_joypads():
+		Input.start_joy_vibration(d, weak, strong, secs)
+
+
+func _ripple(at: Vector2, secs: float) -> void:
+	_ripples.append([at, 0.0, secs])
+
+
+# --- drawing (placeholder: effects only, the fish a shadow) -------------------------------------------------
+
+
+func _draw_fx() -> void:
+	_draw_stars()
+	for r: Array in _ripples:
+		var k: float = r[1] / r[2]
+		_fx.draw_arc(r[0], 3.0 + 10.0 * k, 0.0, TAU, 20, Color(Palette.LINE, 0.5 * (1.0 - k)), 1.0)
+	_draw_fish()
+	_draw_line()
+	_draw_words()
+
+
+func _draw_stars() -> void:
+	# The links so far, then each star: linked ones steady, the next one big and beating, the rest faint.
+	for i in range(1, _next):
+		_fx.draw_line(STARS[i - 1], STARS[i], Color(Palette.GOLD, 0.55 + 0.35 * _flash), 1.0)
+	var done := _phase in ["landed"]
+	for i in STARS.size():
+		var p := STARS[i]
+		var a := 0.35
+		var r := 1.0
+		if i < _next or done:
+			a = 0.9
+		elif i == _next and _phase == "swim":
+			var throb := 0.5 + 0.5 * sin(_t * 5.0)
+			a = 0.7 + 0.3 * throb
+			r = 1.5 + throb
+			_fx.draw_circle(p, r + 3.0, Color(Palette.GOLD, 0.12))
+		if done:
+			# Landed: the whole shape flashes, then fades.
+			a *= clampf(1.6 - _t, 0.0, 1.0) + 0.3 * sin(_t * 12.0) * clampf(1.0 - _t, 0.0, 1.0)
+		_fx.draw_circle(p, r, Color(Palette.GOLD, a))
+	if done:
+		for i in range(1, STARS.size()):
+			_fx.draw_line(STARS[i - 1], STARS[i], Color(Palette.GOLD, clampf(1.4 - _t, 0.0, 1.0)), 1.0)
+
+
+func _draw_fish() -> void:
+	if _phase == "landed" and _t > 0.4:
+		return
+	var a := 0.55
+	if _phase == "lost":
+		a *= clampf(1.0 - _t, 0.0, 1.0)
+		if a <= 0.0:
+			return
+	var face := _fish_v.normalized() if _fish_v.length() > 1.0 else Vector2.RIGHT
+	if _phase in ["wait", "rest"]:
+		face = Vector2(cos(_t * 0.9), 0).normalized() if _phase == "wait" else Vector2.RIGHT
+	var swish := sin(_t * (8.0 if _phase == "swim" else 3.0)) * 0.5
+	# A flick of the tail before it bolts.
+	if _phase == "swim" and _mood == "warn":
+		swish = sin(_t * 40.0) * 1.4
+	# Running: a glow round it, so a run reads at a glance; resting, a faint one.
+	if _phase == "swim":
+		var hot := _mood in ["run", "warn"]
+		_fx.draw_circle(_fish, 7.0, Color(Palette.WARN if hot else Palette.GLOW, 0.22 if hot else 0.12))
+	var side := face.orthogonal()
+	var body: PackedVector2Array = []
+	for j in 12:
+		var ang := j * TAU / 12.0
+		body.append(_fish + face * cos(ang) * 5.0 + side * sin(ang) * 2.0)
+	_fx.draw_colored_polygon(body, Color(Palette.SHADOW, a))
+	var tail := _fish - face * 5.0
+	_fx.draw_colored_polygon(
+		PackedVector2Array([tail, tail - face * 3.0 + side * (2.0 + swish), tail - face * 3.0 - side * (2.0 - swish)]),
+		Color(Palette.SHADOW, a)
+	)
+
+
+func _draw_line() -> void:
+	if _phase in ["landed", "lost"] and _t > 0.3:
+		return
+	var tip: Vector2 = main.angler.rod_tip()
+	var to := _fish if _phase != "wait" else _end
+	# Its glow: orange while the fish is scared, blue as it calms, throbbing on each beat.
+	var calm := clampf(float(_next) / STARS.size() * 0.6 + (1.0 - _stress) * 0.4, 0.0, 1.0)
+	var col := Palette.WARN.lerp(Palette.GLOW, calm)
+	var throb := pow(1.0 - _beat, 6.0) if _phase == "swim" else 0.0
+	var sag := (1.0 - _strain) * 6.0
+	var mid := (tip + to) / 2.0 + Vector2(0, sag)
+	var pts: PackedVector2Array = []
+	for j in 17:
+		var k := j / 16.0
+		pts.append(tip.lerp(mid, k).lerp(mid.lerp(to, k), k))
+	_fx.draw_polyline(pts, Color(col, 0.25 + 0.35 * throb), 3.0)
+	_fx.draw_polyline(pts, Color(Palette.LINE, 0.75), 1.0)
+	# Where the line's end is being led: a small ring.
+	if _phase == "swim":
+		_fx.draw_arc(_end, 2.5, 0.0, TAU, 12, Color(col, 0.8), 1.0)
+
+
+func _draw_words() -> void:
+	var say := ""
+	match _phase:
+		"wait":
+			say = "Click, Space or A to hook it"
+		"swim":
+			say = (
+				"It's running. Let it go" if _mood in ["run", "warn"] else "It's resting. Lead it to the glowing star"
+			)
+		"rest":
+			say = "It's calm. Click, Space or A to lift it in"
+		"landed":
+			say = "Landed. Click, Space or A to go again"
+		"lost":
+			say = "It slipped away. Click, Space or A to try again"
+	var font := UiTheme.tiny()
+	var w := font.get_string_size(say, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+	var at := Vector2(roundf(160.0 - w / 2.0), 104.0)
+	_fx.draw_string(font, at + Vector2(1, 1), say, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(Palette.SHADOW, 0.8))
+	_fx.draw_string(font, at, say, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Palette.INK)
+	if _phase == "swim":
+		# How scared it is: a small bar under the words.
+		_fx.draw_rect(Rect2(140, 108, 40, 2), Color(Palette.SHADOW, 0.6))
+		_fx.draw_rect(Rect2(140, 108, 40 * _stress, 2), Palette.WARN.lerp(Palette.PINK, _stress))
+	var leave := "Right click, Esc or B to leave"
+	var lw := font.get_string_size(leave, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+	_fx.draw_string(
+		font, Vector2(roundf(160.0 - lw / 2.0), 118.0), leave, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(Palette.DIM, 0.8)
+	)
