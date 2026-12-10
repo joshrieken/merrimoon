@@ -28,6 +28,9 @@ const HOME_X := 0.0
 const WALK_SPEED := 24.0
 ## The middle of the standing figure (stand_body's art spans x 59 to 74).
 const CENTER_X := 66.5
+## The head's turned frames go HEAD_TURN degrees either way; it shows at most HEAD_TILT.
+const HEAD_TURN := 20
+const HEAD_TILT := 8
 
 var seated := false
 var mood := ""
@@ -51,6 +54,9 @@ var facing_left := false:
 ## How far the body and head drop (pixels) while the feet stay put: setting the bucket down.
 var crouch := 0.0
 var _rig: Node2D
+var _head_px: Sprite2D
+var _head_turns: Array[Texture2D] = []
+var _head_deg := 0
 ## The Moonpager in hand for a call with Odile (the prototype's .handset): "" (put away), "ring" (glowing inside
 ## the cloak), "part" (the hand easing the cloak open, the prototype's ring-part-g), "open" (the cloak held open,
 ## the Moonpager glowing in the dark inside, ring-open-g), "held" (at the side, ringing), "call" (held out in
@@ -62,7 +68,7 @@ var call_pose := "":
 var _pose_t := 0.0
 ## The idle moves going on: {name: [seconds in, seconds long]} (style.css "Idle"; several at once, as clasped
 ## with rub, or cloak with cloak_glow and peek_in). Names: clasped, rub, stretch, toss, shuffle, gaze, bucket,
-## peek_in, no_news, cloak_part, cloak, cloak_glow, flap.
+## peek_in, no_news, cloak_part, cloak, cloak_glow, flap, throw.
 var _moves := {}
 var _eye_off := Vector2.ZERO
 var _body_off := Vector2.ZERO
@@ -109,6 +115,16 @@ func _ready() -> void:
 		_rig.add_child(s)
 		_parts[name] = s
 	_pivot(_parts["head"], NECK)
+	# The head as shown: one of its turned frames (tools/art/head_turns.py), not the sprite turned (owner,
+	# 2026-12-09: turning the sprite sheared the face's rim out past the hood). The head sprite itself still
+	# carries the turn, unseen, for the eyes and whatever reads it.
+	_head_px = Sprite2D.new()
+	_head_px.centered = false
+	_head_px.offset = -NECK
+	_rig.add_child(_head_px)
+	_parts["head"].self_modulate = Color(1, 1, 1, 0)
+	for i in HEAD_TURN * 2 + 1:
+		_head_turns.append(load("res://art/angler/head_turn/%02d.png" % i))
 	_pivot(_parts["shin"], KNEE)
 	_pivot(_parts["sit_body"], HIPS)
 	_pivot(_parts["sit_arm"], HIPS)
@@ -174,7 +190,18 @@ func _process(delta: float) -> void:
 			_thrill = -1.0
 	_rig.position.y = _rx_body.y + hop
 	_rig.position.x = (2.0 * CENTER_X if facing_left else 0.0) + _rx_body.x
+	_show_head()
 	_eyes.queue_redraw()
+
+
+## The head's turned frame nearest its turn, at most HEAD_TILT either way (past that its 14 pixels can't keep the
+## face's rim inside the hood).
+func _show_head() -> void:
+	var head: Sprite2D = _parts["head"]
+	_head_deg = clampi(roundi(head.rotation_degrees), -HEAD_TILT, HEAD_TILT)
+	_head_px.texture = _head_turns[_head_deg + HEAD_TURN]
+	_head_px.position = head.position
+	_head_px.visible = head.visible
 
 
 # --- drawn over the parts: the eyes, a reaction's mark, the Moonpager -------------------------------------
@@ -231,7 +258,7 @@ func _draw_eyes() -> void:
 		# (On the head's own pixel grid, then carried with it: between two of its pixels, an eye at the face's edge
 		# could show a pixel onto the hood; owner, 2026-12-09.)
 		var q := (p + _eye_off).round().clamp(FACE.position, FACE.end - sz)
-		return head.position + (q - NECK).rotated(head.rotation)
+		return head.position + (q - NECK).rotated(deg_to_rad(_head_deg))
 	var standing := not seated
 	var off := STAND_OFFSET if standing else Vector2.ZERO
 	if seated and rod_reach <= 0.0:
@@ -704,6 +731,16 @@ const ARMS := {
 		[Rect2(74, 101, 3, 1), "dark"],
 		[Rect2(79, 96, 2, 2), "hand"]
 	],
+	# The idle pebble throw: straight out from the shoulder, not up (owner, 2026-12-09: a throw up looked wrong in
+	# the perspective). (The practice cast keeps "toss", its rod's hand set by it.)
+	"throw":
+	[
+		[Rect2(74, 99, 2, 2), "lit"],
+		[Rect2(76, 99, 2, 2), "lit"],
+		[Rect2(78, 99, 1, 2), "lit"],
+		[Rect2(74, 101, 4, 1), "dark"],
+		[Rect2(79, 99, 2, 2), "hand"]
+	],
 }
 const ARM_COLORS := {
 	"hand": Palette.DIM,
@@ -762,7 +799,7 @@ func _idle_step(delta: float) -> void:
 			and rx_eyes == ""
 			and (_head_tween == null or not _head_tween.is_running())
 		):
-			head.rotation_degrees = _look()
+			head.rotation_degrees = _ease_head(head.rotation_degrees, _look(), delta)
 		return
 	for n: String in _moves.keys():
 		_moves[n][0] += delta
@@ -798,10 +835,17 @@ func _idle_step(delta: float) -> void:
 		_parts["leg_b"].position.y = -1 if t >= 0.64 and t < 0.92 else 0
 		_body_off.x = 1 if sh >= 0.15 and sh < 0.6 else 0
 	if not seated and mood == "" and (_head_tween == null or not _head_tween.is_running()):
-		head.rotation_degrees = rot
+		head.rotation_degrees = _ease_head(head.rotation_degrees, rot, delta)
 
 
 ## Standing about, the head looks round every 14 s and the eyes glance with it (style.css look, glance).
+## The head eased toward its turn, not set: the look about runs on its own clock, so when a call, a move or a
+## mood ends it can be wanted somewhere else; set outright, it jumped there (owner, 2026-12-09: "the animation ends
+## and his head is in a different place").
+func _ease_head(now: float, want: float, delta: float) -> float:
+	return lerpf(now, want, 1.0 - exp(-delta * 14.0))
+
+
 func _look() -> float:
 	var k := fmod(_t, 14.0) / 14.0
 	return _keys(
@@ -916,7 +960,7 @@ func _draw_arms(off: Vector2) -> void:
 		_draw_cloak(off)
 		return
 	var arm := "carry" if carrying else "stand"
-	for a: String in ["toss", "stretch", "clasped"]:
+	for a: String in ["toss", "throw", "stretch", "clasped"]:
 		if _moves.has(a):
 			arm = a
 			break
@@ -926,10 +970,10 @@ func _draw_arms(off: Vector2) -> void:
 	var turn := 0.0
 	if arm == "toss" and toss_driven:
 		turn = toss_turn
-	elif arm == "toss":
-		# Swung back and through from the shoulder (style.css idle-toss: 25deg, -10deg at 40%, then rest).
-		var k := minf(1.0, float(_moves["toss"][0]) / 0.9)
-		turn = deg_to_rad(lerpf(25.0, -10.0, k / 0.4) if k < 0.4 else lerpf(-10.0, 0.0, (k - 0.4) / 0.6))
+	elif arm == "throw":
+		# Swung low and back, then through, flat and level from the shoulder (owner, 2026-12-09: straight out).
+		var k := minf(1.0, float(_moves["throw"][0]) / 0.9)
+		turn = deg_to_rad(lerpf(30.0, -2.0, k / 0.4) if k < 0.4 else lerpf(-2.0, 0.0, (k - 0.4) / 0.6))
 	for rc: Array in ARMS[arm]:
 		var r: Rect2 = rc[0]
 		var p := r.position

@@ -507,12 +507,12 @@ func _idle(pick := -1) -> void:
 					_later(0.45, func() -> void: Sfx.play("idleBlub"))
 			)
 		5:
-			a.move("toss", 0.9)
+			a.move("throw", 0.9)
 			_later(
 				0.38,
 				func() -> void:
 					Sfx.play("idleToss")
-					_skim(o + Vector2(80, 97))
+					_skim(o + Vector2(80, 100))
 			)
 		6:
 			a.move("clasped", 2.6)
@@ -582,7 +582,7 @@ func _cloak(secs: float) -> void:
 	_later(0.26 + secs, func() -> void: Sfx.play("idleCloakShut"))
 
 
-## A pebble from the hand out over the end of the pier, skipping once to three times before it sinks.
+## A pebble from the hand, thrown flat out over the end of the pier, skipping once to three times before it sinks.
 func _skim(from: Vector2) -> void:
 	var to := Vector2(from.x + 46 + randf() * 16, 108 + randf() * 5)
 	_bits.append({"kind": "pebble", "p": from, "life": 0.0, "max": 0.7, "move": to - from})
@@ -1110,7 +1110,7 @@ func _draw_fx() -> void:
 					if k < 0.45 or k > 0.55:
 						_fx.draw_rect(Rect2(at + Vector2(2, 0), Vector2(1, 1)), Color(Palette.SHADOW, up))
 			"pebble":
-				var pp: Vector2 = b["p"] + b["move"] * k + Vector2(0, -18.0 * 4.0 * k * (1.0 - k))
+				var pp: Vector2 = b["p"] + b["move"] * k + Vector2(0, -4.0 * 4.0 * k * (1.0 - k))
 				_fx.draw_rect(Rect2(pp.round() - Vector2(1, 1), Vector2(3, 3)), Color(Palette.INK, 0.25))
 				_fx.draw_rect(Rect2(pp.round(), Vector2(1, 1)), Palette.INK)
 			"moth":
