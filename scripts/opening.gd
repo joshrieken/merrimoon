@@ -715,11 +715,11 @@ func _build_ui() -> void:
 	# Out in the dark: a line, and under it the button (owner, 2026-12-09).
 	_begin = _gate_button(tr("Get up"), _on_begin)
 	_begin.position = Vector2(160 - _begin.size.x / 2.0, 120)
-	# Over it, one at a time, two blank lines apart: *sigh*, ..., then "You're okay. Up you get." (owner, 2026-12-09).
+	# Over it, one at a time, two blank lines apart: ..., *sigh*, then "You're okay. Up you get." (owner, 2026-12-09).
 	# Still: only the button bobs.
 	for i in 3:
 		var l := Label.new()
-		l.text = [tr("*sigh*"), tr("..."), tr("You're okay. Up you get.")][i]
+		l.text = [tr("..."), tr("*sigh*"), tr("You're okay. Up you get.")][i]
 		l.theme = main._theme
 		l.add_theme_font_size_override("font_size", 11)
 		l.add_theme_color_override("font_color", C_TEXT)
