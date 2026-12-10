@@ -10,11 +10,12 @@ extends CanvasLayer
 ## lighting up; scared enough, it slips away (owner, 2026-12-10: bring it in rather than lead it along stars, which
 ## made no sense in the world; quick wins: small fish first, the big ones more often as the levels go up).
 ##
-## Both inputs drive the same thing: the line's end chases the mouse pointer, or moves with the left stick, at a
-## speed the reel sets, so neither is quicker or more exact. Hook and lift: left click, Space, Enter or A. Leave:
-## right click, Esc or B. The pulse shows on the line, plays as a soft beat, and rumbles a controller.
+## Every input drives the same thing: the line's end chases the mouse pointer, or moves with the left stick, WASD
+## or the arrow keys, at a speed the reel sets, so none is quicker or more exact. Hook and lift: left click,
+## Space, Enter or A. Leave: right click, Esc or B. The pulse shows on the line, plays as a soft beat, and
+## rumbles a controller.
 ##
-## Placeholder look: the fish is a shadow and the stars are drawn points; the art comes if the idea stays.
+## Placeholder look: the fish is a shadow and the effects are drawn; the art comes if the idea stays.
 
 ## Where the swim happens, in frame pixels (the water in front of the pier).
 const WATER := Rect2(96, 122, 214, 54)
@@ -51,6 +52,18 @@ const SLACK := 24.0
 ## How far the lure can get from the fish: it's on the end of the line in the fish's mouth, so it never wanders
 ## off (owner, 2026-12-10: a pointer far past the fish left the lure out of reach when it ran).
 const LEASH := 40.0
+
+## The keys that steer the lure, like the stick (owner, 2026-12-10).
+const MOVE_KEYS := {
+	KEY_W: Vector2.UP,
+	KEY_A: Vector2.LEFT,
+	KEY_S: Vector2.DOWN,
+	KEY_D: Vector2.RIGHT,
+	KEY_UP: Vector2.UP,
+	KEY_LEFT: Vector2.LEFT,
+	KEY_DOWN: Vector2.DOWN,
+	KEY_RIGHT: Vector2.RIGHT,
+}
 
 var main: Node
 ## The level, 1 to 5 (owner, 2026-12-10: "easier at first and increase in difficulty"): up one for each fish landed,
@@ -171,6 +184,8 @@ func _input(event: InputEvent) -> void:
 		accept = b == MOUSE_BUTTON_LEFT
 		back = b == MOUSE_BUTTON_RIGHT
 	elif event is InputEventKey:
+		if _steer_keys() != Vector2.ZERO or (event as InputEventKey).physical_keycode in MOVE_KEYS:
+			_mode = "pad"
 		var k := (event as InputEventKey).keycode
 		accept = k in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]
 		back = k == KEY_ESCAPE
@@ -256,6 +271,19 @@ func _read_stick() -> void:
 	# A soft dead zone, then the rest of the throw stretched to full.
 	var l := v.length()
 	_stick = Vector2.ZERO if l < 0.2 else v / l * minf(1.0, (l - 0.2) / 0.75)
+	# WASD or the arrows: full speed that way, diagonals too.
+	var keys := _steer_keys()
+	if keys != Vector2.ZERO:
+		_stick = keys.normalized()
+
+
+## WASD (by place on the keyboard, so other layouts work) and the arrows, as a direction.
+func _steer_keys() -> Vector2:
+	var v := Vector2.ZERO
+	for k: Key in MOVE_KEYS:
+		if Input.is_physical_key_pressed(k):
+			v += MOVE_KEYS[k]
+	return v
 
 
 ## The line's end: toward the pointer or along the stick, never faster than the reel lets it, and with some
@@ -642,7 +670,7 @@ func _draw_card() -> void:
 	_fx.draw_rect(Rect2(box.position + Vector2(1, 1), box.size), Color(Palette.SHADOW, 0.6))
 	_fx.draw_rect(box, Color(Palette.WINDOW_DEEP, 0.92))
 	_fx.draw_rect(box, Palette.FRAME_DIM, false, 1.0)
-	var mover := "Move the mouse or stick: steers the lure"
+	var mover := "Mouse, stick, WASD or arrows: steer the lure"
 	_text(mover, Vector2(160, 52), Palette.INK, 10)
 	_text("Blue, resting: lead it in to the pier", Vector2(160, 63), Palette.GOOD, 10)
 	_text("Orange, running: follow it", Vector2(160, 74), Palette.WARN, 10)
