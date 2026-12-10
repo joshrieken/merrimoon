@@ -7,6 +7,11 @@ the game follows this; change this file first when the story changes. Worlds are
 The game is named after the ship (2026-12-05; it was Type Cast). In game text it's "the Merrimoon", or "the ark" when that reads
 better (an ark is the kind of ship it is).
 
+**Where the name comes from** (owner, 2026-12-10, "for reasons in the game"): the ship came with it. Its first
+owner named it, and nobody wrote down why. Odile has theories and changes her favorite often: an old spacers' word
+for the sea ("mer", as in la mer) and a moon; "mere", an old word for a lake; or just "merry". None is confirmed.
+The owner has plans for this, so game text never settles which is right, and nothing says who the first owner was.
+
 ## Premise
 
 For years you and Odile ran **the Merrimoon** as a traveling merchant ship, hauling other people's cargo between
