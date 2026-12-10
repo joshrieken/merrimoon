@@ -14,6 +14,8 @@ const DAY := preload("res://art/opening/ark_big_day.png")
 const SHADER := preload("res://shaders/ark.gdshader")
 
 var _src: Sprite2D
+## The reflection only: a stand-in ark it mirrors instead of the layer (the opening's big ark, coming down).
+var follow: Node2D
 var _mirror := false
 var _at := Vector2.ZERO
 
@@ -59,5 +61,17 @@ func _process(_delta: float) -> void:
 ## Where it sits: its parked place moved by the layer's offset (a sprite's offset doesn't carry its children). The
 ## reflection's (on a sprite at 21 - the bob, mirrored about the horizon at 100): row y shows at 179 - y.
 func _place() -> void:
+	if follow != null:
+		# Mirrored under the opening's big ark as it comes down, as this would mirror the ark layer were it there:
+		# its rows from the layer's own place, its bank turned the other way (owner, 2026-12-09: "the reflection
+		# should come with the ship exactly where it should be").
+		position = Vector2(follow.position.x - get_parent().position.x, 179.0 - (follow.position.y - _src.position.y))
+		scale = Vector2(follow.scale.x, -follow.scale.y)
+		rotation = -follow.rotation
+		modulate = follow.modulate
+		return
+	rotation = 0.0
+	modulate = Color.WHITE
+	scale = Vector2(Opening.ARK_SCALE, -Opening.ARK_SCALE if _mirror else Opening.ARK_SCALE)
 	var p := _at + _src.offset
 	position = Vector2(p.x, 179.0 - p.y) if _mirror else p

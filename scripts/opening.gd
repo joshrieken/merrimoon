@@ -390,13 +390,15 @@ func _space_step() -> void:
 	if _arrival == null:
 		_arrival = PanArrival.new(main)
 		main.add_child(_arrival)
+		main.reflect(_ark)
 	_arrival.step(k)
 	# (The lake's sky fill over a taller screen stays out of the way until the view is down: faded in over the
 	# moving space it showed its top edge as a band.)
 	# The ark leads the way down, a little ahead of the view, on a wide arc out and back, banked into it.
 	var e := _ease(minf(1.0, k * 1.08)) * 0.85 + _ease(k) * 0.15
 	var settle := 1.0 - _ease(k)
-	var swing := sin(k * PI) * 320.0 * 0.08
+	# (Squared, so it comes to rest as it parks: plain, it stopped dead; owner, 2026-12-09.)
+	var swing := pow(sin(k * PI), 2.0) * 320.0 * 0.08
 	var bank := cos(k * PI) * 4.0 * sin(minf(1.0, k * 1.6) * PI / 2.0) * settle
 	var at := _ark_at(e, y, 1.0, Vector2(swing, _bob() * settle), bank)
 	_look(1.0 - minf(1.0, k / 0.85))
@@ -483,6 +485,7 @@ func _end_space(skipped: bool) -> void:
 	_ark.visible = false
 	main._layer["ark"].visible = true
 	main.ark_still_at = main._t
+	main.reflect(null)
 	create_tween().tween_property(_hum, "volume_db", -60.0, 0.6 if skipped else 2.0)
 	Ambience.to(Ambience.FULL, 1.0 if skipped else 2.0)
 	# Skipped: the words and Get up gone at once, even mid-fade (owner, 2026-12-09); else the lines fade.

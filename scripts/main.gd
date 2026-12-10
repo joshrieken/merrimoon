@@ -575,6 +575,12 @@ func open_tuning() -> void:
 	_tuning.start()
 
 
+## Mirrors `ark` on the water in place of the ark layer (the opening's big ark as it comes down), or the layer
+## again (null).
+func reflect(ark: Node2D) -> void:
+	(_ark_refl.get_child(0) as ArkLook).follow = ark
+
+
 func _process(delta: float) -> void:
 	_clouds.drift(delta)
 	_t += delta
@@ -612,7 +618,7 @@ func _process(delta: float) -> void:
 		var u := (_t - ark_still_at) * 0.5
 		_layer["ark"].position.y = sin(u) * minf(1.0, u / PI)
 	var ark: Sprite2D = _layer["ark"]
-	_ark_refl.visible = ark.visible
+	_ark_refl.visible = ark.visible or (_ark_refl.get_child(0) as ArkLook).follow != null
 	_ark_refl.position = Vector2(ark.position.x, 21.0 - ark.position.y)
 	for m in _patches_root.get_children():
 		m.queue_redraw()
