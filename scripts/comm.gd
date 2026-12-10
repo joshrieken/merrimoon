@@ -37,6 +37,9 @@ const PHOTO_AT := Vector2(-9, -2)
 const CASE := Rect2(92, 8, 216, 154)
 ## (Her face at 2x and the panel a little wider to keep the text its room; owner, 2026-12-08: a bigger avatar.)
 const FACE_K := 2
+## Where her big hello's face sits: under the Moonpager bar (which ends at 28), where her caller photo is (owner,
+## 2026-12-09: it went over the bar).
+const BIG_Y := 31.0
 const PANEL_W := 198
 const PANEL_X := 101
 const TEXT_X := 60
@@ -304,7 +307,7 @@ func _greet() -> void:
 	_big.visible = true
 	_big.mood = "laugh"
 	_big.laugh = "open"
-	_big.position = Vector2(CX - 48, 22)
+	_big.position = Vector2(CX - 48, BIG_Y)
 	_big.scale = Vector2.ONE
 	_hi.visible = true
 	_hi_t = 0.0
@@ -837,7 +840,7 @@ func _draw_hi() -> void:
 	var word := _hi_word
 	var w := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 14
 	var x := CX - w / 2.0
-	var y := 22.0 + 96 + 14
+	var y := BIG_Y + 96 + 14
 	_hi.draw_string(font, Vector2(x, y), _hi_hand, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
 	x += 14
 	for i in word.length():
