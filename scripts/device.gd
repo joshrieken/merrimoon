@@ -13,6 +13,9 @@ const GLOW := Palette.GLOW
 const AERIAL_ON := preload("res://art/device/aerial_on.png")
 const AERIAL_OFF := preload("res://art/device/aerial_off.png")
 const SIGNAL := preload("res://art/device/signal.png")
+## How often the signal bars sweep, and how often the top one flickers (seconds).
+const SIGNAL_EVERY := 4.0
+const SIGNAL_FLICKER := 11.0
 const INK := Palette.INK
 
 var _pages := {}
@@ -98,9 +101,10 @@ func _init() -> void:
 			bar.draw_rect(Rect2(Vector2(-3, -3), Vector2(bar.size.x + 6, 14)), GLOW)
 			var font := bar.get_theme_default_font()
 			bar.draw_string(font, Vector2(1, 8), "Moonpager", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.WINDOW_DEEP)
-			bar.draw_texture(SIGNAL, Vector2(bar.size.x - 12, 0))
+			draw_signal(bar, Vector2(bar.size.x - 12, 0))
 	)
 	inside.add_child(bar)
+	_tick(bar)
 	# The pages, each the full width of the glass; the glass kept as tall as the tallest (the keypad), so switching
 	# tabs moves nothing.
 	var stack := MarginContainer.new()
@@ -255,6 +259,33 @@ func _init() -> void:
 	_tab("contacts", true)
 
 
+## The signal bars, alive (owner, 2026-12-09): every few seconds they dip and fill back up left to right, as if
+## finding the signal again, and now and then the top bar flickers. Each bar is its own columns of the art (3 wide).
+static func draw_signal(c: CanvasItem, at: Vector2) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	var cycle := fmod(t, SIGNAL_EVERY)
+	for i in 3:
+		var a := 1.0
+		# The sweep: all dim, then each back on in turn.
+		if cycle < 0.25 + i * 0.14:
+			a = 0.3
+		# The flicker: the top bar off for a blink, once in a while.
+		if i == 2 and fmod(t, SIGNAL_FLICKER) < 0.18 and fmod(t * 10.0, 1.0) < 0.5:
+			a = 0.3
+		c.draw_texture_rect_region(
+			SIGNAL, Rect2(at + Vector2(i * 4, 0), Vector2(3, 12)), Rect2(i * 4, 0, 3, 12), Color(1, 1, 1, a)
+		)
+
+
+## Redraws `bar` a few times a second while it's up, for the signal's life.
+static func _tick(bar: Control) -> void:
+	var t := Timer.new()
+	t.wait_time = 0.07
+	t.autostart = true
+	t.timeout.connect(bar.queue_redraw)
+	bar.add_child(t)
+
+
 ## The Moonpager's case on its own, `size` big, for a call on it (Comm): the purple case with its aerial blinking,
 ## the dark glass under scanlines with the glowing Moonpager bar along its top. What's on the screen goes over it.
 static func make_case(size: Vector2) -> Control:
@@ -294,9 +325,10 @@ static func make_case(size: Vector2) -> Control:
 			bar.draw_rect(Rect2(Vector2(-3, -3), Vector2(bar.size.x + 6, 14)), GLOW)
 			var font := bar.get_theme_default_font()
 			bar.draw_string(font, Vector2(1, 8), "Moonpager", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.WINDOW_DEEP)
-			bar.draw_texture(SIGNAL, Vector2(bar.size.x - 12, 0))
+			draw_signal(bar, Vector2(bar.size.x - 12, 0))
 	)
 	glass.add_child(bar)
+	_tick(bar)
 	var lines := Control.new()
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lines.size = glass.size
