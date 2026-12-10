@@ -13,6 +13,8 @@ const GLOW := Palette.GLOW
 const AERIAL_ON := preload("res://art/device/aerial_on.png")
 const AERIAL_OFF := preload("res://art/device/aerial_off.png")
 const SIGNAL := preload("res://art/device/signal.png")
+## The name on its top bar: a dark pill with a crescent and MOONPAGER (owner, 2026-12-09).
+const WORDMARK := preload("res://art/device/wordmark.png")
 ## How often the signal bars sweep, and how often the top one flickers (seconds).
 const SIGNAL_EVERY := 4.0
 const SIGNAL_FLICKER := 11.0
@@ -99,8 +101,7 @@ func _init() -> void:
 	bar.draw.connect(
 		func() -> void:
 			bar.draw_rect(Rect2(Vector2(-3, -3), Vector2(bar.size.x + 6, 14)), GLOW)
-			var font := bar.get_theme_default_font()
-			bar.draw_string(font, Vector2(1, 8), "Moonpager", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.WINDOW_DEEP)
+			bar.draw_texture(WORDMARK, Vector2(0, 1))
 			draw_signal(bar, Vector2(bar.size.x - 12, 0))
 	)
 	inside.add_child(bar)
@@ -323,8 +324,7 @@ static func make_case(size: Vector2) -> Control:
 	bar.draw.connect(
 		func() -> void:
 			bar.draw_rect(Rect2(Vector2(-3, -3), Vector2(bar.size.x + 6, 14)), GLOW)
-			var font := bar.get_theme_default_font()
-			bar.draw_string(font, Vector2(1, 8), "Moonpager", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.WINDOW_DEEP)
+			bar.draw_texture(WORDMARK, Vector2(0, 1))
 			draw_signal(bar, Vector2(bar.size.x - 12, 0))
 	)
 	glass.add_child(bar)
