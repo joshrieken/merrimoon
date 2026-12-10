@@ -162,8 +162,10 @@ func _ready() -> void:
 			_ark_night = s
 	_ark.modulate = Color.BLACK
 	_sun(0.0)
-	main.move_child(_trail, main.get_children().find(main._layer["ark"]) + 1)
-	main.move_child(_ark, main.get_children().find(_trail) + 1)
+	# The trail under the lake's ark as well as the big one (over it, its haze washed the ark out for the frames
+	# after the hand-over; owner, 2026-12-09: a flash as it settles).
+	main.move_child(_trail, main._layer["ark"].get_index())
+	main.move_child(_ark, main._layer["ark"].get_index() + 1)
 	main._layer["ark"].visible = false
 	_light = Node2D.new()
 	_light.draw.connect(_draw_light)
@@ -485,6 +487,8 @@ func _end_space(skipped: bool) -> void:
 	_ark.visible = false
 	main._layer["ark"].visible = true
 	main.ark_still_at = main._t
+	# Its bob starts from its place this frame (main had already moved it by the old clock: it jumped a pixel).
+	main._layer["ark"].position.y = 0.0
 	main.reflect(null)
 	create_tween().tween_property(_hum, "volume_db", -60.0, 0.6 if skipped else 2.0)
 	Ambience.to(Ambience.FULL, 1.0 if skipped else 2.0)
