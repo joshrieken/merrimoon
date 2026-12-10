@@ -738,7 +738,9 @@ func _build_ui() -> void:
 	sunup.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	var pair := VBoxContainer.new()
 	pair.add_theme_constant_override("separation", BEGIN_GAP)
-	pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# (Clicks and the hand pointer go to the button under the whole pair.)
+	for c: Control in [pair, sunup, words]:
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pair.add_child(sunup)
 	pair.add_child(words)
 	_begin.add_child(pair)
