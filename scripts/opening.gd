@@ -15,7 +15,7 @@ signal finished
 
 # The prototype's timings (hooks.js), in seconds.
 const STARS := 8.0
-const DRIFT := 16.0
+const DRIFT := 11.0  # (Owner, 2026-12-09: a shorter wait before it heads down; was 16.)
 const PAN := 16.0
 const PAN_AT := STARS + DRIFT + 0.4
 const FROM := -620.0
