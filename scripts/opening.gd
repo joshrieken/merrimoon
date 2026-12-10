@@ -70,7 +70,11 @@ var _ui: Control
 var _lines: Array = []
 var _begin: Button
 var _begin_lines: Array[Label] = []
+## The lines and Get up fading in (killed on Begin).
+var _begin_in: Tween
 var _far_up: Sprite2D
+## The pan's depth and arrival (PanArrival), from the pan's first frame.
+var _arrival: PanArrival
 ## Over the lake sky's top rows while the view comes down: the space's own dark fading into it, so no edge shows.
 var _seam: Node2D
 ## The bottom of space by night and by day, which the seam blends into the lake's sky.
@@ -204,6 +208,7 @@ func _ready() -> void:
 	holder.modulate.a = 0.0
 	_begin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tw := create_tween()
+	_begin_in = tw
 	tw.tween_interval(BEGIN_WAIT)
 	for i in _begin_lines.size():
 		var l := _begin_lines[i]
@@ -317,6 +322,9 @@ func _on_begin() -> void:
 	phase = "space"
 	t = 0.0
 	_begin.visible = false
+	# (Whatever was still fading in stops, so nothing comes back after it fades out.)
+	if _begin_in and _begin_in.is_valid():
+		_begin_in.kill()
 	for l: Label in _begin_lines:
 		create_tween().tween_property(l, "modulate:a", 0.0, 1.2)
 	_hum.play()
@@ -371,9 +379,12 @@ func _space_step() -> void:
 	var k := clampf((t - PAN_AT) / PAN, 0.0, 1.0)
 	var y := FROM * (1.0 - _ease(k))
 	main.camera.position.y = y
-	# The lake's sky fill (over a taller screen, above the picture) would cover the space coming down: it comes in
-	# only as the view settles.
-	main._sky.modulate.a = clampf((k - 0.8) / 0.2, 0.0, 1.0)
+	if _arrival == null:
+		_arrival = PanArrival.new(main)
+		main.add_child(_arrival)
+	_arrival.step(k)
+	# (The lake's sky fill over a taller screen stays out of the way until the view is down: faded in over the
+	# moving space it showed its top edge as a band.)
 	# The ark leads the way down, a little ahead of the view, on a wide arc out and back, banked into it.
 	var e := _ease(minf(1.0, k * 1.08)) * 0.85 + _ease(k) * 0.15
 	var settle := 1.0 - _ease(k)
@@ -445,18 +456,21 @@ func _end_space(skipped: bool) -> void:
 	if phase != "space":
 		return
 	main.camera.position.y = 0.0
+	if is_instance_valid(_arrival):
+		_arrival.land()
 	for n: String in ["far", "glow"]:
 		_space[n].modulate.a = 1.0
 	main._layer["stars"].modulate.a = 1.0
-	main._sky.modulate.a = 1.0
 	DayNight.locked = false
 	# The blend of space into the lake's sky stays all the way down, then clears once the view has settled.
 	var seam := _seam
 	if skipped:
 		seam.queue_free()
+		main._sky.modulate.a = 1.0
 	else:
 		var fade := create_tween()
 		fade.tween_property(seam, "modulate:a", 0.0, 1.4)
+		fade.parallel().tween_property(main._sky, "modulate:a", 1.0, 1.4)
 		fade.tween_callback(seam.queue_free)
 	_ark.visible = false
 	main._layer["ark"].visible = true
