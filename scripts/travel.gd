@@ -242,33 +242,33 @@ func _finish(skipped := false) -> void:
 	finished.emit()
 
 
-## The shuttle lifts off; once it's up in the air (owner, 2026-12-08) the music, and on an arrival (`title`), once
-## it's back in the ark's bay, the title's letters drifting out of the bay into place (owner, 2026-12-09).
+## The shuttle lifts off; once it's up in the air (owner, 2026-12-08) the music, and on an arrival (`title`) the
+## title's letters coming out of its trail as it climbs, drifting, and landing in place once it's in the bay.
 ## (`ship` gone: the music alone, as after Odile's first call with no shuttle waiting.)
 static func send_off(main: Node, ship: Shuttle, title: bool) -> void:
 	if not is_instance_valid(ship):
 		Music.begin()
 		return
-	var drop: TitleDrop = main.home.drop_title(Bay.door.bind(main)) if title else null
-	# Counted from the lift-off itself (owner, 2026-12-09: a shuttle held on the pier can take a moment to go).
+	var drop: TitleDrop = main.home.drop_title(ship.engine) if title else null
+	# Counted from the lift-off itself (owner, 2026-12-09: a shuttle held on the pier can take a moment to go, and
+	# the title's first letter came out of it before it left).
 	var tree := ship.get_tree()
-	var once := {"music": false, "title": false}
-	var music := func() -> void:
-		if once["music"]:
+	var once := {"done": false}
+	var begin := func() -> void:
+		if once["done"]:
 			return
-		once["music"] = true
+		once["done"] = true
 		Music.release()
 		Music.begin()
-	var letters := func() -> void:
-		if once["title"] or drop == null:
-			return
-		once["title"] = true
-		drop.start()
-	ship.lifted.connect(func() -> void: tree.create_timer(0.75).timeout.connect(music), CONNECT_ONE_SHOT)
-	ship.flown.connect(letters, CONNECT_ONE_SHOT)
-	# (Gone before it got there, a skip: the music and the title at once.)
-	ship.tree_exiting.connect(music)
-	ship.tree_exiting.connect(letters)
+		if drop != null:
+			drop.start()
+	ship.lifted.connect(func() -> void: tree.create_timer(0.75).timeout.connect(begin), CONNECT_ONE_SHOT)
+	# The letters land once it's back in the ark's bay (owner, 2026-12-09); gone before that, a skip: at once.
+	if drop != null:
+		ship.flown.connect(drop.land, CONNECT_ONE_SHOT)
+		ship.tree_exiting.connect(drop.land)
+	# (Gone before it lifted, a skip: the music and the title at once.)
+	ship.tree_exiting.connect(begin)
 	if ship.held:
 		ship.go()
 	else:

@@ -1,26 +1,38 @@
 class_name TitleDrop
 extends RefCounted
-## The title drifting into place (owner, 2026-12-09): once the arrival's shuttle is back in the ark's bay, each
-## letter of the name comes out of the bay in turn (STAGGER apart) and drifts slowly into its place, growing to full
-## size, a gold rim fading as it settles, a soft blip as it lands. Home draws it in place of the title's fade until
-## every letter has landed (`done`), then the subtitle fades in as usual. The letters are the title picture's
-## columns between its gaps.
+## The title coming out of the shuttle's trail (owner, 2026-12-09): after the arrival's lift-off, as the shuttle
+## climbs back to the ark, each letter of the name comes out of its trail in turn (SPACING apart along it) and drifts
+## slowly up toward its place, hanging just under it; once the shuttle is back in the ark's bay (`land`), they
+## settle into place one after another (owner, 2026-12-09: "land in place after the shuttle gets into the bay").
+## The music starts with the first. Home draws it in place of the title's fade until every letter has landed
+## (`done`), then the subtitle fades in as usual. The letters are the title picture's columns between its gaps.
 
 const TITLE: Texture2D = preload("res://art/title/title.png")
-## A letter out of the bay every STAGGER seconds, each taking DRIFT seconds to settle (owner, 2026-12-09: "sort of
-## drift into place slowly").
-const STAGGER := 0.32
-const DRIFT := 3.4
-## The soft blip each letter makes as it settles, a step up a pentatonic scale each, quiet (owner, 2026-12-09:
+## Out of the trail evenly along the shuttle's climb (owner, 2026-12-09: equidistant as it goes up, not bunched at
+## its end): a letter each SPACING units it travels from the start, then each slowly into place, growing.
+const SPACING := 7.0
+## How slowly a letter drifts toward its place before the landing (seconds to get most of the way), how far under
+## its place it hangs, and then how long each takes to settle, LAND_GAP apart.
+const DRIFT := 1.8
+const HANG := 9.0
+const SETTLE := 1.3
+const LAND_GAP := 0.14
+## The soft blip each letter makes as it first lands, a step up a pentatonic scale each, quiet (owner, 2026-12-09:
 ## a subtle noise that matches the rest).
 const NOTES := [1.0, 1.122, 1.26, 1.498, 1.682, 2.0, 2.245, 2.52, 2.997]
 
-## Where the letters come out (lake coordinates): the ark's bay.
+## Where a letter comes out: the shuttle's engine now (lake coordinates), or Vector2.INF once it's gone.
 var emitter: Callable
 var _start := INF
+## Where the trail was last seen, for letters coming out after the shuttle has gone into the ark.
+var _last_from := Vector2(160, -20)
+## How far the shuttle has gone since the letters started, and how many are out.
+var _travelled := 0.0
 var _out := 0
 var _letters: Array = []
 var _t := 0.0
+## When the landing began (INF until the shuttle is in the bay).
+var _land := INF
 var done := false
 
 
@@ -53,30 +65,51 @@ func start() -> void:
 	_start = _t
 
 
+## The shuttle is in the bay: the letters settle into place, one after another.
+func land() -> void:
+	if _land == INF:
+		_land = _t
+
+
 func started() -> bool:
 	return _start < INF
 
 
 func step(delta: float) -> void:
 	_t += delta
+	var now: Vector2 = emitter.call() if emitter.is_valid() else Vector2.INF
+	if started() and now != Vector2.INF and _out > 0:
+		_travelled += now.distance_to(_last_from)
+	if now != Vector2.INF:
+		_last_from = now
 	if not started():
 		return
-	var from: Vector2 = emitter.call() if emitter.is_valid() else Vector2(160, 40)
-	while _out < _letters.size() and _t - _start >= _out * STAGGER:
+	# The next letter once the shuttle has gone SPACING further (the first at once); any left when it's gone, out
+	# from its last place.
+	while _out < _letters.size() and (_out == 0 or _travelled >= _out * SPACING or now == Vector2.INF):
 		var l: Dictionary = _letters[_out]
-		l["from"] = from
+		l["from"] = _last_from
 		l["at"] = _t
 		_out += 1
 	for i in _letters.size():
 		var l: Dictionary = _letters[i]
-		if l["at"] != INF and not l.get("landed", false) and _t - float(l["at"]) >= DRIFT * 0.92:
+		if l["at"] != INF and not l.get("landed", false) and _settle(i) >= 1.0:
 			l["landed"] = true
 			Sfx.play("blip", 0.0, float(NOTES[mini(i, NOTES.size() - 1)]), -8.0)
-	done = _letters.all(func(l: Dictionary) -> bool: return l["at"] != INF and _t - float(l["at"]) >= DRIFT)
+	done = _letters.all(func(l: Dictionary) -> bool: return l.get("landed", false))
 
 
-## Each letter that's out, drifting from the bay into its slot of the title at (x, top), with the title's own
-## depth under it (Home's passes: by night a purple extrusion, by day pale).
+## How far letter `i` has settled into place (0 until the landing reaches it, 1 once it's there).
+func _settle(i: int) -> float:
+	if _land == INF:
+		return 0.0
+	var start := maxf(_land + i * LAND_GAP, float(_letters[i]["at"]) + 0.6)
+	return clampf((_t - start) / SETTLE, 0.0, 1.0)
+
+
+## Each letter that's out, drifting from where it came out toward its slot of the title at (x, top), hanging just
+## under it, then settling in, with the title's own depth under it (Home's passes: by night a purple extrusion, by
+## day pale).
 func draw(c: CanvasItem, tex: Texture2D, x: float, top: float, day: bool) -> void:
 	var h := float(tex.get_height())
 	var col := Palette.DAY_TITLE if day else Palette.INK
@@ -84,27 +117,30 @@ func draw(c: CanvasItem, tex: Texture2D, x: float, top: float, day: bool) -> voi
 		var l: Dictionary = _letters[i]
 		if l["at"] == INF:
 			continue
-		var k := clampf((_t - float(l["at"])) / DRIFT, 0.0, 1.0)
+		var age := _t - float(l["at"])
 		var slot := Vector2(x + float(l["x"]), top)
 		var from: Vector2 = l["from"] - Vector2(float(l["w"]) / 2.0, h / 2.0)
-		# Slow out and slower in (an ease out), on a gentle bow upward, swaying a little side to side as it goes
-		# and still once it's there.
-		var e := 1.0 - pow(1.0 - k, 3.0)
-		var at := from.lerp(slot, e)
-		at.y -= sin(k * PI) * 10.0
-		at.x += sin(k * TAU * 1.5 + float(i)) * 2.0 * (1.0 - e)
+		# Drifting: easing out toward a spot just under its place, swaying gently, bobbing once it's near.
+		var d := 1.0 - exp(-age / DRIFT)
+		var hang := from.lerp(slot + Vector2(0, HANG), d)
+		hang.x += sin(age * 1.7 + float(i)) * 2.0 * (1.0 - d * 0.6)
+		hang.y += sin(age * 2.3 + float(i) * 0.8) * 1.5 * d
+		# Settling: from wherever it hangs up into its place, easing in and out.
+		var s := _settle(i)
+		var e := s * s * (3.0 - 2.0 * s)
+		var at := hang.lerp(slot, e)
 		var src := Rect2(float(l["x"]), 0, float(l["w"]), h)
-		var a := minf(1.0, k * 4.0)
-		# Out of the bay small, growing to full size as it settles; scaled about its middle.
-		var sc := lerpf(0.3, 1.0, smoothstep(0.0, 0.9, k))
+		var a := minf(1.0, age * 2.0)
+		# Out of the trail small, most of its size as it drifts, full size as it settles; scaled about its middle.
+		var sc := lerpf(lerpf(0.3, 0.8, d), 1.0, e)
 		var size := src.size * sc
 		c.draw_set_transform(at + src.size / 2.0)
 		var place := -size / 2.0
-		# A gold rim a pixel out that fades as it settles.
-		var glow := 1.0 - smoothstep(0.55, 1.0, k)
+		# A gold rim a pixel out while it's on its way, fading as it settles.
+		var glow := 1.0 - e
 		if glow > 0.0:
-			for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-				c.draw_texture_rect_region(tex, Rect2(place + d, size), src, Color(Palette.GOLD, 0.7 * glow * a))
+			for o: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+				c.draw_texture_rect_region(tex, Rect2(place + o, size), src, Color(Palette.GOLD, 0.7 * glow * a))
 		for dy: int in [3, 2, 1]:
 			var ex := Palette.WINDOW_HOVER if dy < 3 else Palette.WINDOW
 			if day:
