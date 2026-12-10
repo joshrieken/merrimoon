@@ -24,10 +24,10 @@ const HOLD := 0.7
 ## BEGIN_FADE.
 const BEGIN_WAIT := 1.5
 const BEGIN_FADE := 3.0
-## The line alone before Get up starts coming in, and how slowly it comes.
+## The line alone before Rise starts coming in, and how slowly it comes.
 const LINE_ALONE := 2.5
 const BUTTON_FADE := 4.0
-## Get up and the lines over it fading out together once it's pressed.
+## Rise and the lines over it fading out together once it's pressed.
 const BEGIN_OUT := 2.0
 const LAUNCH := 3.5
 const LANDING := 9.0
@@ -47,7 +47,7 @@ const DAY_NIGHT := preload("res://shaders/day_night.gdshader")
 ## sweeping across it over SUNRISE s.
 const SILHOUETTE := 4.0
 const SUNRISE := 10.0
-## Get up's inside: the gap between its sun and its words, the room above and below the pair, and a nudge (the
+## Rise's inside: the gap between its sun and its words, the room above and below the pair, and a nudge (the
 ## label's box has room under the letters that the eye doesn't count; measured from a render).
 const BEGIN_GAP := 0
 const BEGIN_PAD := 4
@@ -72,7 +72,7 @@ var _ui: Control
 var _lines: Array = []
 var _begin: Button
 var _begin_lines: Array[Label] = []
-## The lines and Get up fading in (killed on Begin).
+## The lines and Rise fading in (killed on Begin).
 var _begin_in: Tween
 var _far_up: Sprite2D
 ## The pan's depth and arrival (PanArrival), from the pan's first frame.
@@ -208,7 +208,7 @@ func _ready() -> void:
 		_seam_colors[look] = base.get_pixel(base.get_width() / 2, base.get_height() - 1)
 	Screen.follow(self, _fit_space)
 	main._sky.modulate.a = 0.0
-	# A moment of the dark, then the lines fade in one by one, the last staying alone a while, then Get up fades
+	# A moment of the dark, then the lines fade in one by one, the last staying alone a while, then Rise fades
 	# in slowly under it (owner, 2026-12-09). The button takes no press or focus until it's half there.
 	var holder := _begin.get_parent() as Node2D
 	holder.modulate.a = 0.0
@@ -347,7 +347,7 @@ func _on_begin() -> void:
 	_fade(main._layer["stars"], 3.0, 10.0, true)
 	_fade(_space["glow"], 6.0, 13.0)
 	_cue(STARS, func() -> void: _show_line())
-	# The skip hint as soon as Get up has gone (owner, 2026-12-09: not after the stars' wait).
+	# The skip hint as soon as Rise has gone (owner, 2026-12-09: not after the stars' wait).
 	_cue(BEGIN_OUT, func() -> void: _hint_k = 0.001)
 	# The lake's sounds come up on the way down (hooks.js ambientTo), and the hum gives way through the second half.
 	_cue(PAN_AT, func() -> void: Ambience.to(Ambience.FULL, PAN, PAN * 0.35))
@@ -499,7 +499,7 @@ func _end_space(skipped: bool) -> void:
 	main.reflect(null)
 	create_tween().tween_property(_hum, "volume_db", -60.0, 0.6 if skipped else 2.0)
 	Ambience.to(Ambience.FULL, 1.0 if skipped else 2.0)
-	# Skipped: the words and Get up gone at once, even mid-fade (owner, 2026-12-09); else the lines fade.
+	# Skipped: the words and Rise gone at once, even mid-fade (owner, 2026-12-09); else the lines fade.
 	for l: Control in _lines:
 		if skipped:
 			l.visible = false
@@ -783,7 +783,7 @@ func _build_ui() -> void:
 		_ui.add_child(l)
 		_lines.append(l)
 	# Out in the dark: a line, and under it the button (owner, 2026-12-09).
-	_begin = _gate_button(tr("Get up"), _on_begin)
+	_begin = _gate_button(tr("Rise"), _on_begin)
 	# Big, a rising sun over its words, both centered (owner, 2026-12-09).
 	# (Laid out here, not as the button's icon: Godot's icon-above-text left a gap and sat the pair low. The sun and
 	# the words as one group, centered on the face: rows 1 to h-4, under the outline, above the two shade rows.)
