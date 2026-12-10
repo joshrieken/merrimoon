@@ -386,7 +386,8 @@ func _rise_up() -> void:
 	Sfx.play("cleared", 0.0, 0.0, -6.0)
 	_burst_t = 0.0
 	_burst = Node2D.new()
-	_burst.draw.connect(_draw_burst)
+	# (Drawn on the node it's given: a redraw can still come after _burst is let go.)
+	_burst.draw.connect(_draw_burst.bind(_burst))
 	_ui.add_child(_burst)
 	_begin.pivot_offset = _begin.size / 2.0
 	if Settings.motion_ok():
@@ -395,9 +396,9 @@ func _rise_up() -> void:
 		pop.tween_property(_begin, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func _draw_burst() -> void:
+func _draw_burst(on: Node2D) -> void:
 	var k := _burst_t / 1.2
-	if k >= 1.0:
+	if k >= 1.0 or k < 0.0:
 		return
 	var mid: Vector2 = (_begin.get_parent() as Node2D).position + _begin.position + _begin.size / 2.0
 	var a := 1.0 - k
@@ -408,11 +409,11 @@ func _draw_burst() -> void:
 		var far := near + (14.0 if i % 2 == 0 else 8.0) * (1.0 - k * 0.5)
 		# (Squashed, as the button is wider than tall.)
 		var squash := Vector2(1.0, 0.6)
-		_burst.draw_line(mid + dir * near * squash, mid + dir * far * squash, Color(Palette.GOLD, 0.8 * a), 1.0)
+		on.draw_line(mid + dir * near * squash, mid + dir * far * squash, Color(Palette.GOLD, 0.8 * a), 1.0)
 	for i in 10:
 		var dir := Vector2.from_angle(i * 2.39 + 0.5)
 		var at := mid + dir * Vector2(1.0, 0.6) * (20.0 + 70.0 * e * (0.6 + 0.4 * fmod(i * 0.37, 1.0)))
-		_burst.draw_rect(Rect2(at, Vector2(1, 1)), Color(Palette.CREAM, a))
+		on.draw_rect(Rect2(at, Vector2(1, 1)), Color(Palette.CREAM, a))
 
 
 ## The light filling Rise from the bottom of its face (rows 1 to h-4: under the outline, above the shade rows).
