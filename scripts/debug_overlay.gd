@@ -99,13 +99,7 @@ func _window_numbers() -> String:
 	var root := get_tree().root
 	return (
 		"win %dx%d view %dx%d x%.1f"
-		% [
-			root.size.x,
-			root.size.y,
-			root.content_scale_size.x,
-			root.content_scale_size.y,
-			get_viewport().get_final_transform().x.x
-		]
+		% [root.size.x, root.size.y, Screen.size.x, Screen.size.y, get_viewport().get_final_transform().x.x]
 	)
 
 

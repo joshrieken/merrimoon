@@ -102,17 +102,19 @@ func _update() -> void:
 	changed.emit()
 
 
-## The view as the window divided by the scale step, so the picture fills the window (Godot's integer scaling grows
-## the view only to the window's shape and leaves the remainder as bars).
+## The view as the window divided by the scale step, so the picture fills the window: the zoom is set here, a whole
+## number (Godot's own integer scaling, with expand, drew the frame 10x and then macOS shrank it into a 3200x2000
+## box in fullscreen on a 3456x2168 screen, so the CRT lines bunched; owner, 2026-12-10). The last few window pixels
+## past a whole art pixel stay dark, as before.
 func _fit_view() -> void:
 	var root := get_tree().root
 	var win := Vector2(root.size)
 	if win.x < BASE.x or win.y < BASE.y:
 		return
 	var step := maxf(1.0, floorf(minf(win.x / BASE.x, win.y / BASE.y)))
-	var want := Vector2i((win / step).floor())
-	if root.content_scale_size != want:
-		root.content_scale_size = want
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	if root.content_scale_factor != step:
+		root.content_scale_factor = step
 
 
 ## The safe area in view pixels (a phone's; a desktop window is all safe).

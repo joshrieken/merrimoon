@@ -1068,11 +1068,6 @@ func _input(event: InputEvent) -> void:
 func _fit_window() -> void:
 	if not OS.has_feature("pc") or DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
 		return
-	# Not when it's about to go fullscreen (Settings does that a moment later): resized just before, macOS left the
-	# window at 1600x1000 inside the fullscreen space while the game drew for the whole screen, so every frame was
-	# shrunk to 93% and the CRT lines bunched up (owner, 2026-12-10).
-	if Settings.fullscreen and not Settings.scripted:
-		return
 	# A debug build pretending to be another device (DeviceSim) sizes the window itself.
 	if not Screen.sim.is_empty():
 		return
