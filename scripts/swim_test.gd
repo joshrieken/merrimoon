@@ -83,6 +83,8 @@ var _pattern: Array[Vector2] = []
 ## the fish landed this visit.
 var _run_strain := 0.0
 var _landed := 0
+## A feeding frenzy, while one runs (F or Y between fish).
+var _frenzy: Frenzy = null
 var _fx := Node2D.new()
 var _phase := "wait"
 var _t := 0.0
@@ -179,6 +181,7 @@ func _input(event: InputEvent) -> void:
 		return
 	var accept := false
 	var back := false
+	var frenzy := false
 	if event is InputEventMouseButton:
 		var b := (event as InputEventMouseButton).button_index
 		accept = b == MOUSE_BUTTON_LEFT
@@ -189,10 +192,12 @@ func _input(event: InputEvent) -> void:
 		var k := (event as InputEventKey).keycode
 		accept = k in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]
 		back = k == KEY_ESCAPE
+		frenzy = k == KEY_F
 	elif event is InputEventJoypadButton:
 		var j := (event as InputEventJoypadButton).button_index
 		accept = j == JOY_BUTTON_A
 		back = j == JOY_BUTTON_B
+		frenzy = j == JOY_BUTTON_Y
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -200,12 +205,45 @@ func _input(event: InputEvent) -> void:
 		return
 	if back:
 		_leave()
+	elif frenzy and _phase in ["wait", "landed", "lost"]:
+		_start_frenzy()
 	elif accept:
 		_press()
 
 
+func _start_frenzy() -> void:
+	_frenzy = Frenzy.new(WATER)
+	_phase = "frenzy"
+	_t = 0.0
+	Sfx.play("bite")
+	_rumble(0.5, 0.7, 0.3)
+	for i in 6:
+		_ripple(Vector2(randf_range(WATER.position.x, WATER.end.x), randf_range(WATER.position.y, WATER.end.y)), 1.0)
+
+
+## A press in a frenzy: the fish under the lure caught, each catch in a chain a note higher.
+func _frenzy_press() -> void:
+	if _frenzy.done():
+		if _t > _frenzy.SECS + 0.8:
+			_frenzy = null
+			_reset()
+		return
+	var at: Vector2 = _frenzy.fish[maxi(0, _frenzy.near(_end))][0]
+	if not _frenzy.grab(_end):
+		return
+	_flash = 1.0
+	_ripple(at, 0.7)
+	var step := mini(_frenzy.chain - 1, 16)
+	Sfx.play("blip", 0.0, 1.0 + 0.06 * step, -3.0)
+	if _frenzy.chain % 5 == 0:
+		Sfx.play("coin", 0.0, 0.0, -8.0)
+	_rumble(0.1 + 0.02 * step, 0.15 + 0.03 * step, 0.06)
+
+
 func _press() -> void:
 	match _phase:
+		"frenzy":
+			_frenzy_press()
 		"wait":
 			_phase = "swim"
 			_t = 0.0
@@ -245,6 +283,15 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 2.0)
 	_read_stick()
 	_move_line(delta)
+	if _phase == "frenzy":
+		var was := _frenzy.done()
+		if not was:
+			_frenzy.step(delta)
+			if randf() < delta * 5.0:
+				_ripple(_frenzy.fish[randi() % _frenzy.fish.size()][0], 0.6)
+		if _frenzy.done() and not was:
+			Sfx.play("cleared", 0.0, 0.0, -4.0)
+			_rumble(0.4, 0.5, 0.3)
 	if _phase == "swim":
 		_swim(delta)
 	elif _phase == "rest":
@@ -293,12 +340,13 @@ func _move_line(delta: float) -> void:
 		return
 	var want := Vector2.ZERO
 	if _mode == "pad":
-		want = _stick * LINE_SPEED
+		want = _stick * LINE_SPEED * (1.8 if _phase == "frenzy" else 1.0)
 	else:
 		var to := _fx.get_local_mouse_position() - _end
 		want = to * 6.0
-		if want.length() > LINE_SPEED:
-			want = want.normalized() * LINE_SPEED
+		var cap := LINE_SPEED * (1.8 if _phase == "frenzy" else 1.0)
+		if want.length() > cap:
+			want = want.normalized() * cap
 	var before := _end_v
 	_end_v = _end_v.lerp(want, 1.0 - exp(-delta * LINE_GRIP))
 	var turn := (_end_v - before).length() / maxf(delta, 0.001)
@@ -485,6 +533,8 @@ func _draw_fx() -> void:
 	_draw_fish()
 	_draw_line()
 	_draw_payoff()
+	if _frenzy != null:
+		_draw_frenzy()
 	_draw_words()
 	if _phase == "wait":
 		_draw_card()
@@ -560,6 +610,8 @@ func _draw_guide() -> void:
 
 
 func _draw_fish() -> void:
+	if _phase == "frenzy":
+		return
 	var a := 1.0
 	var fish_at := _fish
 	if _phase == "landed":
@@ -580,21 +632,7 @@ func _draw_fish() -> void:
 	# Its state as a color round it: orange running, blue resting.
 	if _phase == "swim":
 		_fx.draw_circle(fish_at, 8.0, Color(Palette.WARN if hot else Palette.GLOW, 0.3 if hot else 0.18))
-	var side := face.orthogonal()
-	var body: PackedVector2Array = []
-	for j in 14:
-		var ang := j * TAU / 14.0
-		body.append(fish_at + face * cos(ang) * 6.0 * big + side * sin(ang) * 2.5 * big)
-	var tail := fish_at - face * 6.0 * big
-	var fin := PackedVector2Array(
-		[tail, tail - face * 3.5 + side * (2.5 + swish), tail - face * 3.5 - side * (2.5 - swish)]
-	)
-	var edge := Color(Palette.WARN if hot else Palette.LINE, 0.8 * a)
-	body.append(body[0])
-	_fx.draw_colored_polygon(fin, Color(Palette.DEEP_NIGHT, a))
-	_fx.draw_colored_polygon(body, Color(Palette.DEEP_NIGHT, a))
-	_fx.draw_polyline(body, edge, 1.0)
-	_fx.draw_circle(fish_at + face * 3.5 - side * 0.5, 0.6, Color(Palette.EYE, a))
+	_shape(fish_at, face, big, swish, Color(Palette.WARN if hot else Palette.LINE, 0.8 * a), a)
 	# About to run: a big "!" over it.
 	if _phase == "swim" and _mood == "warn":
 		var font := UiTheme.font()
@@ -603,8 +641,74 @@ func _draw_fish() -> void:
 		_fx.draw_string(font, at, "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Palette.WARN)
 
 
+## A fish's silhouette (placeholder): body, swishing tail, eye, an edge in `edge`.
+func _shape(at: Vector2, face: Vector2, big: float, swish: float, edge: Color, a: float) -> void:
+	var side := face.orthogonal()
+	var body: PackedVector2Array = []
+	for j in 14:
+		var ang := j * TAU / 14.0
+		body.append(at + face * cos(ang) * 6.0 * big + side * sin(ang) * 2.5 * big)
+	var tail := at - face * 6.0 * big
+	var fin := PackedVector2Array(
+		[
+			tail,
+			tail - face * 3.5 * big + side * (2.5 + swish) * big,
+			tail - face * 3.5 * big - side * (2.5 - swish) * big
+		]
+	)
+	body.append(body[0])
+	_fx.draw_colored_polygon(fin, Color(Palette.DEEP_NIGHT, a))
+	_fx.draw_colored_polygon(body, Color(Palette.DEEP_NIGHT, a))
+	_fx.draw_polyline(body, edge, 1.0)
+	_fx.draw_circle(at + face * 3.5 * big - side * 0.5, 0.6, Color(Palette.EYE, a))
+
+
+## The frenzy: the school darting about (the one under the lure lit up: press now), the catches flying onto the
+## pile on the pier, the pile growing, the lure; at the end, coins falling.
+func _draw_frenzy() -> void:
+	var f := _frenzy
+	var hit := -1 if f.done() else f.near(_end)
+	# (Over: the school scatters, fading.)
+	var school_a := 1.0 if not f.done() else clampf(1.0 - (_t - Frenzy.SECS) * 2.0, 0.0, 1.0)
+	for i in f.fish.size():
+		var at: Vector2 = f.fish[i][0]
+		var lit := i == hit
+		if lit:
+			_fx.draw_circle(at, 7.0, Color(Palette.GOLD, 0.35))
+		var sw := sin(_t * 12.0 + i) * 0.6
+		_shape(at, f.fish[i][2], 0.7, sw, Color(Palette.GOLD if lit else Palette.LINE, 0.8 * school_a), school_a)
+	# The pile: rows narrowing upward (8 to 3), a fish for each caught, full at 33 (the count goes on).
+	var n := mini(f.caught, 33)
+	var row := 0
+	var in_row := 0
+	for i in n:
+		var width := 8 - row
+		var at := Frenzy.PILE + Vector2((in_row - (width - 1) / 2.0) * 4.0, -row * 2.0)
+		_shape(at, Vector2.RIGHT if (i % 2) == 0 else Vector2.LEFT, 0.45, 0.0, Color(Palette.LINE, 0.7), 1.0)
+		in_row += 1
+		if in_row >= width:
+			in_row = 0
+			row += 1
+	for a: Array in f.flying:
+		var k := float(a[1]) / Frenzy.FLIGHT
+		var at := Frenzy.arc(a[0], k)
+		_shape(at, Vector2.LEFT, 0.6, sin(_t * 30.0), Color(Palette.GOLD, 0.9), 1.0)
+	if not f.done():
+		_fx.draw_line(main.angler.rod_tip(), _end, Color(Palette.LINE, 0.5), 1.0)
+		_fx.draw_circle(_end, 2.0, Palette.PINK)
+		_fx.draw_arc(_end, 3.5 + 2.0 * _flash, 0.0, TAU, 14, Color(Palette.WHITE, 0.7), 1.0)
+		return
+	# Over: coins falling across the water.
+	var since := _t - Frenzy.SECS
+	for i in mini(f.caught, 40):
+		var x := 100.0 + fmod(i * 37.0, 200.0)
+		var y := 20.0 + (since * 90.0 - fmod(i * 13.0, 60.0))
+		if y > 20.0 and y < 176.0:
+			_fx.draw_rect(Rect2(x, y, 2, 2), Palette.GOLD)
+
+
 func _draw_line() -> void:
-	if _phase in ["landed", "lost"] and _t > 0.3:
+	if _phase == "frenzy" or (_phase in ["landed", "lost"] and _t > 0.3):
 		return
 	var tip: Vector2 = main.angler.rod_tip()
 	var to := _fish if _phase != "wait" else _end
@@ -653,6 +757,9 @@ func _draw_words() -> void:
 			say = "It got away. Press to try again"
 	if say != "":
 		_text(say, Vector2(160, 108), col, 10)
+	if _phase == "frenzy":
+		_draw_frenzy_words()
+		return
 	var names := ["", "easy", "gentle", "steady", "lively", "wild"]
 	var tally := "Level %d of 5: %s   Landed %d" % [_level, names[_level], _landed]
 	if _phase in ["landed", "lost"] and _t > 0.6:
@@ -662,6 +769,25 @@ func _draw_words() -> void:
 		# How scared it is: a bar under the words; full, it gets away.
 		_fx.draw_rect(Rect2(130, 112, 60, 2), Color(Palette.SHADOW, 0.6))
 		_fx.draw_rect(Rect2(130, 112, 60 * _stress, 2), Palette.WARN.lerp(Palette.PINK, _stress))
+
+
+func _draw_frenzy_words() -> void:
+	var f := _frenzy
+	if f.done():
+		_text("Feeding frenzy over: %d fish!" % f.caught, Vector2(160, 98), Palette.GOLD, 11)
+		_text("Longest chain x%d" % f.best_chain, Vector2(160, 110), Palette.INK, 10)
+		if _t > Frenzy.SECS + 0.8:
+			_text("Press to go again", Vector2(160, 121), Color(Palette.GOLD, 0.9), 8)
+		return
+	var say := "Feeding frenzy! %d fish" % f.caught
+	_text(say, Vector2(160, 108), Palette.GOLD, 10)
+	if f.chain > 1:
+		_text("x%d chain" % f.chain, Vector2(160, 121), Palette.WARN.lerp(Palette.GOLD, 0.5), 8)
+	else:
+		_text("Steer onto a fish and press", Vector2(160, 121), Color(Palette.INK, 0.8), 8)
+	var left := 1.0 - f.t / Frenzy.SECS
+	_fx.draw_rect(Rect2(130, 112, 60, 2), Color(Palette.SHADOW, 0.6))
+	_fx.draw_rect(Rect2(130, 112, 60 * left, 2), Palette.GOLD)
 
 
 ## The three rules on a card before the hook.
@@ -674,7 +800,7 @@ func _draw_card() -> void:
 	_text(mover, Vector2(160, 52), Palette.INK, 10)
 	_text("Blue, resting: lead it in to the pier", Vector2(160, 63), Palette.GOOD, 10)
 	_text("Orange, running: follow it", Vector2(160, 74), Palette.WARN, 10)
-	_text("Too hard and it gets away", Vector2(160, 85), Palette.DIM, 10)
+	_text("Too hard and it gets away. F or Y: a frenzy", Vector2(160, 85), Palette.DIM, 10)
 	_text("Click, Space or A to hook. Esc, B or right click to leave", Vector2(160, 99), Palette.DIM, 8)
 
 
