@@ -344,12 +344,9 @@ func _on_begin() -> void:
 	_fade(_space["far"], 0.8, 10.0)
 	_fade(main._layer["stars"], 3.0, 10.0, true)
 	_fade(_space["glow"], 6.0, 13.0)
-	_cue(
-		STARS,
-		func() -> void:
-			_show_line()
-			_hint_k = 0.001
-	)
+	_cue(STARS, func() -> void: _show_line())
+	# The skip hint as soon as Get up has gone (owner, 2026-12-09: not after the stars' wait).
+	_cue(BEGIN_OUT, func() -> void: _hint_k = 0.001)
 	# The lake's sounds come up on the way down (hooks.js ambientTo), and the hum gives way through the second half.
 	_cue(PAN_AT, func() -> void: Ambience.to(Ambience.FULL, PAN, PAN * 0.35))
 	_cue(PAN_AT + PAN * 0.3, func() -> void: create_tween().tween_property(_hum, "volume_db", -60.0, PAN * 0.8))
