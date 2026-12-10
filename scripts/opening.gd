@@ -53,7 +53,9 @@ const ARK_SCALE := 0.5
 ## the pan down, so there's no moment it changes.
 const ARK_SOFT := 0.5
 const ARK_HAZE := 0.22
-const ARK_LIGHT := Vector2(88, 54)
+## The bay light under the ark's middle: x 88.5, where the big ark's hull and its lamp are centered as parked
+## (owner, 2026-12-10: the light down to Launch shuttle sat half a pixel left of it).
+const ARK_LIGHT := Vector2(88.5, 54)
 # The shuttle's frame: art at twice size with its origin at (18, 38); the ship turns about its middle.
 const C_TEXT := Palette.INK
 const ARK_SHADER := preload("res://shaders/ark.gdshader")
@@ -1024,7 +1026,10 @@ func _build_ui() -> void:
 		_ui.add_child(l)
 		_begin_lines.append(l)
 	_launch = _gate_button(tr("Launch shuttle"), _on_launch)
-	_launch.position = Vector2(ARK_LIGHT.x - _launch.size.x / 2.0, 72)
+	# (Centered under the light to the half pixel: the control sits on a whole pixel, its holder takes the rest.)
+	var lx := ARK_LIGHT.x - _launch.size.x / 2.0
+	_launch.position = Vector2(floorf(lx), 72)
+	(_launch.get_parent() as Node2D).position.x = lx - floorf(lx)
 	_launch.visible = false
 	_hint = Control.new()
 	_hint.draw.connect(_draw_hint)

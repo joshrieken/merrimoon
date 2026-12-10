@@ -6,9 +6,9 @@ extends Node2D
 ## jolt). `Bay.of(main)` finds or makes it; `to(open, secs, delay)` moves it. Heard as they move (owner,
 ## 2026-12-09): bayOpen as they part, bayShut as they close (tools/port/bay_sound.py).
 
-## Where the doors are on the ark's picture (art/stillglass ark: its underside, row 53, around x 88), how far each
-## half slides.
-const AT := Vector2(88, 53)
+## Where the doors are on the ark's picture (its underside, row 53, under its middle: x 88.5, Opening.ARK_LIGHT),
+## how far each half slides.
+const AT := Vector2(88.5, 53)
 const HALF := 3.0
 
 var k := 0.0
