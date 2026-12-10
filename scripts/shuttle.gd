@@ -61,6 +61,31 @@ const IDLE := preload("res://audio/sfx/shuttleIdle.ogg")
 const ENGINE_DB := -22.0
 ## The middle of its body (the body art's, in its own space): what sits on the bay's middle as it drops out.
 const BODY_MID := Vector2(40.5, 22.5)
+## The thrusters (owner, 2026-12-09). The back one (its own layer, `flame`) runs full while it flies and idles dull
+## once it has settled, back to full as it lifts off; the two small landing thrusters under the belly (art columns
+## 44 and 61, their mouths on row 76) push down as it nears the water, hardest coming down and lifting off, and
+## ripple the water under it.
+const NOZZLES := [Vector2(44.5, 76), Vector2(61.5, 76)]
+const ART_AT := Vector2(-9, -19)
+## How dull the back thruster idles.
+const IDLE_FLAME := 0.3
+## The water under where it parks (lake y): where the landing thrusters' rings spread.
+const WASH_Y := 127.0
+## Its skids' bottom below its place (art row 80).
+const SKIDS := 61.0
+var _flame: Sprite2D
+var _flame_k := 1.0
+var _jets := Node2D.new()
+var _jet_k := 0.0
+var _jet_core := Color.WHITE
+var _jet_glow := Color.WHITE
+var _vel := Vector2.ZERO
+var _was := Vector2.INF
+var wash := Node2D.new()
+var _rings: Array = []
+var _ring_wait := 0.0
+var _ring_side := 0
+var _doors_shut := false
 var trail := Node2D.new()
 var _ship := Node2D.new()
 var _beam: Sprite2D
@@ -93,7 +118,12 @@ func _init() -> void:
 	for step: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 		var halo := _layer("body", _ship, -MID + step)
 		halo.modulate = Color(Palette.HALO, 0.22)
+	_flame = _layer("flame", _ship, -MID)
 	_layer("body", _ship, -MID)
+	_jet_colors()
+	_jets.draw.connect(_draw_jets)
+	_ship.add_child(_jets)
+	wash.draw.connect(_draw_wash)
 	_hatch = _layer("hatch", _ship, -MID)
 	# The door in two halves that part from the middle and slide out along the hull, like a bus's (owner,
 	# 2026-12-08), and close the same way; the lit inside shows between them.
@@ -109,9 +139,12 @@ func place_in(main: Node2D) -> void:
 	_main = main
 	main.add_child(self)
 	main.move_child(self, main.get_children().find(main._layer["pier"]))
+	main.add_child(wash)
+	main.move_child(wash, main.get_children().find(self))
 	main.add_child(trail)
 	main.move_child(trail, main.get_children().find(main._layer["ark"]) + 1)
 	tree_exiting.connect(trail.queue_free)
+	tree_exiting.connect(wash.queue_free)
 
 
 ## Ramp in, doors shut, and it waits there (`held`) until `go()`, its engine ticking over (owner, 2026-12-09: a
@@ -147,6 +180,10 @@ func go() -> void:
 
 func fly(kind: String, quick := false) -> void:
 	var was := position if visible and not _flight.is_empty() else Vector2.INF
+	# Already shut (the landing's own flight shuts it before it waits): a leave from here doesn't shut it again
+	# (owner, 2026-12-09: it closed twice).
+	var shut := visible and not _flight.is_empty() and _hatch.modulate.a == 0.0 and _ramp.scale.x < 0.01
+	_doors_shut = kind == "leave" and shut
 	_flight = FLIGHTS[kind]
 	_t = 0.0
 	_carry = Vector2.ZERO
@@ -162,7 +199,8 @@ func fly(kind: String, quick := false) -> void:
 		_pose()
 	# Leaving: the ramp drawn in, the doors shutting, the lift-off (owner, 2026-12-08: heard, skipped or not).
 	if kind == "leave":
-		for c: Array in [[0.0, "ramp"], [0.3, "hatch"]] + ([] if held else [[0.5, "shuttleOut"]]):
+		var sounds: Array = [] if _doors_shut else [[0.0, "ramp"], [0.3, "hatch"]]
+		for c: Array in sounds + ([] if held else [[0.5, "shuttleOut"]]):
 			get_tree().create_timer(c[0]).timeout.connect(Sfx.play.bind(c[1]))
 		if not held:
 			get_tree().create_timer(float(_flight["delay"])).timeout.connect(lifted.emit)
@@ -185,6 +223,8 @@ func _notification(what: int) -> void:
 	# A trail never placed in a scene goes with the ship.
 	if what == NOTIFICATION_PREDELETE and is_instance_valid(trail) and not trail.is_inside_tree():
 		trail.free()
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(wash) and not wash.is_inside_tree():
+		wash.free()
 
 
 ## Gone at once, its trail with it (a skip).
@@ -215,6 +255,10 @@ func _process(delta: float) -> void:
 		s["life"] += delta
 	_specks = _specks.filter(func(s: Dictionary) -> bool: return s["life"] < s["max"])
 	trail.queue_redraw()
+	for r: Dictionary in _rings:
+		r["life"] += delta
+	_rings = _rings.filter(func(r: Dictionary) -> bool: return r["life"] < RING_LIFE)
+	wash.queue_redraw()
 	if _flight.is_empty():
 		return
 	if held:
@@ -229,6 +273,7 @@ func _process(delta: float) -> void:
 	else:
 		_t += delta
 	_pose()
+	_thrusters(delta)
 	if _idle != null and _idle.playing:
 		_idle.volume_db = move_toward(_idle.volume_db, _engine_db(), delta * 40.0)
 	if _t >= float(_flight["delay"]) + _fly_len:
@@ -278,7 +323,7 @@ func _pose() -> void:
 	# CSS's scaleX(-1) rotate(r) is Godot's rotation -r after the flip.
 	_ship.rotation_degrees = -rot if flip < 0.0 else rot
 	var doors: Array = _flight["doors"]
-	var k := func(i: int) -> float: return clampf(_t / (float(doors[i][1]) * _door_k), 0.0, 1.0)
+	var k := func(i: int) -> float: return 1.0 if _doors_shut else clampf(_t / (float(doors[i][1]) * _door_k), 0.0, 1.0)
 	_beam.modulate.a = Keyframes.value(doors[0][0], "opacity", k.call(0))
 	# (The prototype faded the hatch in and out: that fade now is how far open the doors are.)
 	var open := clampf(Keyframes.value(doors[1][0], "opacity", k.call(1)), 0.0, 1.0)
@@ -330,3 +375,73 @@ func _draw_trail() -> void:
 		col.a = lerpf(0.85, 0.6, e / 0.3) if e < 0.3 else lerpf(0.6, 0.0, (e - 0.3) / 0.7)
 		var w: float = s["w"] * (1.0 if e < 0.3 else lerpf(1.0, 0.25, (e - 0.3) / 0.7))
 		trail.draw_rect(Rect2(s["p"] - Vector2(w, w) / 2.0, Vector2(w, w)), col)
+
+
+## The jets' colors from its own flame (each look's flame is its own color): the brightest pixel the core, a
+## see-through one the glow.
+func _jet_colors() -> void:
+	var img := _flame.texture.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var best := -1.0
+	for y in img.get_height():
+		for x in 20:
+			var c := img.get_pixel(x, y)
+			if c.a > 0.99 and c.get_luminance() > best:
+				best = c.get_luminance()
+				_jet_core = c
+			elif c.a > 0.1 and c.a < 0.6:
+				_jet_glow = Color(c, 1.0)
+
+
+## How long a ring on the water lasts, and how wide it gets.
+const RING_LIFE := 1.4
+const RING_W := 9.0
+
+
+func _thrusters(delta: float) -> void:
+	if _was != Vector2.INF and delta > 0.0:
+		_vel = _vel.lerp((position - _was) / delta, minf(1.0, delta * 8.0))
+	_was = position
+	var near := smoothstep(0.8, 1.0, scale.x)
+	# Settled (parked, or hovering on the pier with only its bob): the back thruster eases down; moving, straight up.
+	var settled := held or (near > 0.99 and _vel.length() < 5.0)
+	var want := IDLE_FLAME if settled else 1.0
+	_flame_k = move_toward(_flame_k, want, delta * (0.6 if want < _flame_k else 3.0))
+	_flame.modulate.a = _flame_k
+	# The landing thrusters: on near the water, a steady hover push, more the faster it's going up or down.
+	var height := WASH_Y - (position.y + SKIDS * scale.y)
+	var low := clampf(1.0 - (height - 6.0) / 24.0, 0.0, 1.0)
+	_jet_k = near * low * clampf(0.35 + absf(_vel.y) / 14.0, 0.0, 1.0)
+	_jets.queue_redraw()
+	_ring_wait -= delta
+	if _jet_k > 0.15 and _ring_wait <= 0.0:
+		_ring_wait = 0.55 / _jet_k
+		var n: Vector2 = NOZZLES[_ring_side]
+		_ring_side = 1 - _ring_side
+		var at := transform * (_ship.transform * (n + ART_AT - MID))
+		_rings.append({"p": Vector2(at.x, WASH_Y), "life": 0.0, "k": _jet_k})
+
+
+## The landing jets: short stepped columns under the nozzles, flickering, longer the harder they push.
+func _draw_jets() -> void:
+	if _jet_k <= 0.02:
+		return
+	for i in NOZZLES.size():
+		var n: Vector2 = NOZZLES[i] + ART_AT - MID
+		var flick := 0.75 + 0.25 * sin(_held_t * 31.0 + i * 2.1 + _t * 27.0)
+		var length := roundf((2.0 + 5.0 * _jet_k) * flick)
+		_jets.draw_rect(Rect2(n.x - 1.5, n.y, 3, length), Color(_jet_glow, minf(1.0, 0.5 + _jet_k)))
+		_jets.draw_rect(Rect2(n.x - 0.5, n.y, 1, maxf(1.0, length - 1.0)), Color(_jet_core, minf(1.0, 0.6 + _jet_k)))
+
+
+## The rings the landing jets push across the water: flat, widening and fading.
+func _draw_wash() -> void:
+	for r: Dictionary in _rings:
+		var u: float = r["life"] / RING_LIFE
+		var w := 2.0 + RING_W * u
+		var a: float = (1.0 - u) * minf(1.0, 0.45 + float(r["k"]))
+		var p: Vector2 = r["p"]
+		wash.draw_rect(Rect2(p.x - w, p.y, w * 0.6, 1), Color(Palette.INK, a))
+		wash.draw_rect(Rect2(p.x + w * 0.4, p.y, w * 0.6, 1), Color(Palette.INK, a))
+		wash.draw_rect(Rect2(p.x - w * 0.5, p.y - 1, w, 1), Color(Palette.INK, a * 0.5))
