@@ -44,6 +44,11 @@ const DAY_NIGHT := preload("res://shaders/day_night.gdshader")
 ## sweeping across it over SUNRISE s.
 const SILHOUETTE := 4.0
 const SUNRISE := 10.0
+## Get up's inside: the gap between its sun and its words, the room above and below the pair, and a nudge (the
+## label's box has room under the letters that the eye doesn't count; measured from a render).
+const BEGIN_GAP := 0
+const BEGIN_PAD := 4
+const BEGIN_NUDGE := 0
 
 var main: Node2D
 var phase := "begin"
@@ -719,12 +724,29 @@ func _build_ui() -> void:
 	# Out in the dark: a line, and under it the button (owner, 2026-12-09).
 	_begin = _gate_button(tr("Get up"), _on_begin)
 	# Big, a rising sun over its words, both centered (owner, 2026-12-09).
-	_begin.icon = preload("res://art/emotes/1f305-sunrise.png")
-	_begin.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_begin.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	_begin.add_theme_constant_override("h_separation", 2)
-	_begin.custom_minimum_size = Vector2(72, 0)
+	# (Laid out here, not as the button's icon: Godot's icon-above-text left a gap and sat the pair low. The sun and
+	# the words as one group, centered on the face: rows 1 to h-4, under the outline, above the two shade rows.)
+	var th := UiTheme.make()
+	var words := UiBits.label(
+		_begin.text, th.get_font_size("font_size", "GateButton"), th.get_color("font_color", "GateButton")
+	)
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_begin.text = ""
+	var sunup := TextureRect.new()
+	sunup.texture = preload("res://art/emotes/1f305-sunrise.png")
+	sunup.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	var pair := VBoxContainer.new()
+	pair.add_theme_constant_override("separation", BEGIN_GAP)
+	pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pair.add_child(sunup)
+	pair.add_child(words)
+	_begin.add_child(pair)
+	pair.size = pair.get_combined_minimum_size()
+	_begin.custom_minimum_size = Vector2(72, pair.size.y + 2 * BEGIN_PAD + 3)
 	_begin.size = _begin.get_combined_minimum_size()
+	pair.position = Vector2(
+		roundf((_begin.size.x - pair.size.x) / 2.0), roundf((_begin.size.y - 2.0 - pair.size.y) / 2.0) + BEGIN_NUDGE
+	)
 	_begin.position = Vector2(160 - _begin.size.x / 2.0, 118)
 	# Over it, one at a time, two blank lines apart: ..., *sigh*, then "You're okay. Up you get." (owner, 2026-12-09).
 	# Still: only the button bobs.
