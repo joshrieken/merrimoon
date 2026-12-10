@@ -98,6 +98,9 @@ var _spray: Array = []
 var _jet_at: Array = []
 var trail := Node2D.new()
 var _ship := Node2D.new()
+## Every part's look: softened and hazed while it's back by the ark, as the ark is (shaders/far.gdshader; owner,
+## 2026-12-10), crisp as it comes in.
+var _far := ShaderMaterial.new()
 var _beam: Sprite2D
 var _hatch: Sprite2D
 var _door_l: Sprite2D
@@ -121,6 +124,7 @@ const CARRY := 0.6
 func _init() -> void:
 	visible = false
 	trail.draw.connect(_draw_trail)
+	_far.shader = preload("res://shaders/far.gdshader")
 	_ship.position = MID
 	add_child(_ship)
 	_beam = _layer("beam", _ship, -MID)
@@ -306,6 +310,7 @@ func _layer(name: String, parent: Node2D, at: Vector2) -> Sprite2D:
 	s.centered = false
 	s.offset = Vector2(-9, -19)
 	s.position = at
+	s.material = _far
 	parent.add_child(s)
 	return s
 
@@ -386,6 +391,7 @@ func _pose() -> void:
 	# middle of the opening; it grows from its corner, which put it 1.6 px off), easing off as it nears.
 	if _main != null:
 		var by_ark := 1.0 - smoothstep(0.04, 0.25, scale.x)
+		ArkLook.sit_back(_far, _main, by_ark)
 		var ark: Sprite2D = _main._layer["ark"]
 		position += (Vector2(Bay.AT.x - 88.0 - BODY_MID.x * scale.x, 0) + ark.position + ark.offset) * by_ark
 	modulate.a = Keyframes.value(place, "opacity", f)

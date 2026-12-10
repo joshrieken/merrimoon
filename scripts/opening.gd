@@ -41,7 +41,7 @@ const ARK_SCALE := 0.5
 ## Parked over the lake, the ark sits back in the sky (owner, 2026-12-10: crisp, it looked pasted on): softened
 ## this many frame pixels and this much of the sky's color over it (shaders/ark.gdshader), coming in gently over
 ## the pan down, so there's no moment it changes.
-const ARK_SOFT := 0.7
+const ARK_SOFT := 0.5
 const ARK_HAZE := 0.22
 const ARK_LIGHT := Vector2(88, 54)
 # The shuttle's frame: art at twice size with its origin at (18, 38); the ship turns about its middle.
