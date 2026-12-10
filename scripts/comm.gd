@@ -261,8 +261,15 @@ func _pose_photo(photo: OdileFace, pose: String) -> void:
 	# (The poses were set for a photo at 1x; the card's is PHOTO_K times: its offsets from the corner grow alike,
 	# and a zoom is rounded so her pixels stay a whole number of screen pixels, all one size.)
 	photo.position = PHOTO_AT + (photo.position - Vector2(3, 3)) * PHOTO_K
-	var px := maxf(1.0, roundf(photo.scale.x * PHOTO_K))
+	# Never bigger than her normal photo (owner, 2026-12-10: zoomed in she looked blocky): the close-ups keep
+	# her pixels at their usual size and frame her face or an eye instead.
+	var px := clampf(roundf(photo.scale.x * PHOTO_K), 1.0, PHOTO_K)
 	photo.scale = Vector2.ONE * px / PHOTO_K
+	match pose:
+		"close":
+			photo.position = Vector2(-9, 3)
+		"eye":
+			photo.position = Vector2(1, 5)
 
 
 func _answer_it() -> void:
