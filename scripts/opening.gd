@@ -27,6 +27,8 @@ const BEGIN_FADE := 3.0
 ## The line alone before Get up starts coming in, and how slowly it comes.
 const LINE_ALONE := 2.5
 const BUTTON_FADE := 4.0
+## Get up fading out once pressed.
+const BEGIN_OUT := 2.0
 const LAUNCH := 3.5
 const LANDING := 9.0
 const FLIGHT := 11.0
@@ -321,7 +323,13 @@ func _on_begin() -> void:
 	Sfx.play("click")
 	phase = "space"
 	t = 0.0
-	_begin.visible = false
+	# Fades out slowly where it is (owner, 2026-12-09), taking no more presses or focus.
+	_begin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_begin.focus_mode = Control.FOCUS_NONE
+	_begin.release_focus()
+	var out := create_tween()
+	out.tween_property(_begin.get_parent(), "modulate:a", 0.0, BEGIN_OUT).set_trans(Tween.TRANS_SINE)
+	out.tween_callback(func() -> void: _begin.visible = false)
 	# (Whatever was still fading in stops, so nothing comes back after it fades out.)
 	if _begin_in and _begin_in.is_valid():
 		_begin_in.kill()
