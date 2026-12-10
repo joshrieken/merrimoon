@@ -120,7 +120,9 @@ var _clock := 0.0
 
 func _ready() -> void:
 	_fit_window()
-	Days.new_day.connect(RestCard.morning.bind(self))
+	# (A method of this main, so a reload's old main lets go of it by itself: bound to RestCard's static function it
+	# stayed hooked up, and every reload logged "already connected".)
+	Days.new_day.connect(_on_new_day)
 	spot = GameData.spot(int(Save.data.get("spot", 0)))
 	if spot.is_empty() or not Rules.in_build(spot) or not Rules.is_open(Save.data, spot):
 		spot = GameData.spot(0)
@@ -1082,6 +1084,10 @@ func _fit_window() -> void:
 	var size := Vector2i(320 * scale, 180 * scale)
 	DisplayServer.window_set_size(size)
 	DisplayServer.window_set_position(area.position + (area.size - size) / 2)
+
+
+func _on_new_day(dozed: bool, summary: Dictionary) -> void:
+	RestCard.morning(dozed, summary, self)
 
 
 ## Switching away mid-trip or mid-tuning opens the menu, which pauses the clock until the player is back; a phone's
