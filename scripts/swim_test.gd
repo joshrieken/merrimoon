@@ -3,12 +3,12 @@ extends CanvasLayer
 ## A test of a new way to fish, without typing (owner, 2026-12-10: "playable with a controller", and with a mouse
 ## and keyboard just the same). Shift+F9 at home in a debug build, while the F1 overlay shows. Nothing is saved.
 ##
-## A hooked fish runs and rests, and its rests are your chance (owner, 2026-12-10: "leading it to stars... is that
-## fun?"; a fish that only followed the line made a dot-to-dot). It flicks its tail, then runs, away from you: let
-## it go, the line following it; holding against it strains the line and scares it.
-## Then it stops, tired: lead it on toward the next star, steadily; drag it and it startles into an early run. Each
-## star it reaches links into its constellation and tires it, its runs shorter and weaker, its rests longer. Every
-## star linked, it rests at the surface and you lift it in; scared enough, it slips away.
+## A hooked fish runs and rests, and its rests are your chance. It flicks its tail, turns, then runs, away from
+## you: let it go, the line following it; holding against it strains the line and scares it. Then it stops, tired:
+## lead it in toward the pier, steadily; drag it and it startles into an early run. Each run tires it, more when
+## followed cleanly ("Nice!"). Brought in to the pier, it rests at the surface and you lift it in, its star pattern
+## lighting up; scared enough, it slips away (owner, 2026-12-10: bring it in rather than lead it along stars, which
+## made no sense in the world; quick wins: small fish first, the big ones more often as the levels go up).
 ##
 ## Both inputs drive the same thing: the line's end chases the mouse pointer, or moves with the left stick, at a
 ## speed the reel sets, so neither is quicker or more exact. Hook and lift: left click, Space, Enter or A. Leave:
@@ -18,16 +18,20 @@ extends CanvasLayer
 
 ## Where the swim happens, in frame pixels (the water in front of the pier).
 const WATER := Rect2(96, 122, 214, 54)
-## The constellation, in frame pixels, swum in order.
-const STARS: Array[Vector2] = [
-	Vector2(142, 160),
-	Vector2(170, 144),
-	Vector2(204, 136),
-	Vector2(238, 146),
-	Vector2(262, 132),
-	Vector2(266, 162),
-	Vector2(232, 168),
-	Vector2(198, 164)
+## Where a fish is brought in to, by the pier, in frame pixels, and how near it must come.
+const HOME := Vector2(108, 146)
+const LANDED_AT := 10.0
+## Where a lifted fish ends up: in front of the angler, at the hands.
+const LIFT_TO := Vector2(92, 104)
+## The sizes a fish comes in: how far out it's hooked, how hard it runs, how much each run tires it, its weight.
+const SIZES: Array[Dictionary] = [
+	{"name": "Small", "dist": 70.0, "run": 0.75, "tire": 0.34, "lb": Vector2(0.4, 1.6)},
+	{"name": "Medium", "dist": 120.0, "run": 1.0, "tire": 0.22, "lb": Vector2(2.0, 5.0)},
+	{"name": "Big", "dist": 172.0, "run": 1.2, "tire": 0.15, "lb": Vector2(6.0, 12.0)},
+]
+## How often each size bites at each level (small, medium, big): small first, so the first wins come quickly.
+const SIZE_ODDS: Array[Vector3] = [
+	Vector3(1, 0, 0), Vector3(0.7, 0.3, 0), Vector3(0.4, 0.5, 0.1), Vector3(0.25, 0.5, 0.25), Vector3(0.15, 0.45, 0.4)
 ]
 ## How fast the line's end can move (frame pixels a second) and how quickly it answers.
 const LINE_SPEED := 46.0
@@ -42,20 +46,27 @@ const WARN_SECS := 0.45
 ## Dragging a resting fish: how far ahead of it the line can be before it notices, and for how long.
 const DRAG := 20.0
 const DRAG_SECS := 0.35
-## How near the fish must come to a star to link it.
-const REACH := 6.0
 ## Slack: how far the fish can trail the line before it strains.
 const SLACK := 24.0
 
 var main: Node
 ## The level, 1 to 5 (owner, 2026-12-10: "easier at first and increase in difficulty"): up one for each fish landed,
-## down one after two lost in a row. Level 1: it can't get away, doesn't run until its first star, has four
-## stars, slow runs with a long warning, long rests, and a hard pull mostly forgiven; level 5 is the constants
-## above (softened 2026-12-10: the step from 4 was stark).
+## down one after two lost in a row. Level 1: only small fish, it can't get away, doesn't run until
+## led a third of the way in, slow runs with a long warning, long rests, and a hard pull mostly forgiven; level 5
+## is the constants above (softened 2026-12-10: the step from 4 was stark).
 var _level := 1
 var _lost_run := 0
-## This fish's stars (the first few of STARS on the easy levels).
-var _stars: Array[Vector2] = []
+## This fish: its size (one of SIZES), weight, how far out it was hooked, how tired it is (0 to 1), and its star
+## pattern (spots on its back, shown as it's lifted in).
+var _size: Dictionary = SIZES[0]
+var _lb := 1.0
+var _start_d := 70.0
+var _tired := 0.0
+var _pattern: Array[Vector2] = []
+## The most the line strained this run (a clean follow stays under a quarter; a startled run never counts) and
+## the fish landed this visit.
+var _run_strain := 0.0
+var _landed := 0
 var _fx := Node2D.new()
 var _phase := "wait"
 var _t := 0.0
@@ -65,7 +76,6 @@ var _end := Vector2.ZERO
 var _end_v := Vector2.ZERO
 var _fish := Vector2.ZERO
 var _fish_v := Vector2.ZERO
-var _next := 0
 var _stress := 0.0
 var _strain := 0.0
 var _yank := 0.0
@@ -84,7 +94,6 @@ var _note_t := -9.0
 var _startled := false
 ## The way the fish faces, eased (`_turn`).
 var _face := Vector2.RIGHT
-var _links: Array[float] = []
 var _ripples: Array = []
 
 
@@ -103,11 +112,18 @@ func _ready() -> void:
 	add_child(_fx)
 	_fx.draw.connect(_draw_fx)
 	_reset()
+	# (No pointer: the lure is what the mouse moves.)
+	Cursors.steering = true
 	# (The frame's dock and purse off while it runs: the dock sits over the water and would take clicks.)
 	main.hud.visible = false
 	var a: Node = main.angler
 	await a.sit().finished
 	a.ready_rod()
+
+
+## How far it has been brought in, 0 (where it was hooked) to 1 (at the pier).
+func _progress() -> float:
+	return clampf(1.0 - (_fish.distance_to(HOME) - LANDED_AT) / maxf(_start_d - LANDED_AT, 1.0), 0.0, 1.0)
 
 
 ## A setting between its easiest (level 1) and its hardest (level 5).
@@ -116,13 +132,20 @@ func _k(easy: float, hard: float) -> float:
 
 
 func _reset() -> void:
-	_stars.assign(STARS.slice(0, 4 + _level - 1))
+	var odds := SIZE_ODDS[_level - 1]
+	var roll := randf() * (odds.x + odds.y + odds.z)
+	_size = SIZES[0] if roll < odds.x else SIZES[1] if roll < odds.x + odds.y else SIZES[2]
+	var lb: Vector2 = _size["lb"]
+	_lb = snappedf(randf_range(lb.x, lb.y), 0.1)
+	_start_d = float(_size["dist"])
+	_tired = 0.0
+	_pattern.clear()
+	for i in randi_range(4, 6):
+		_pattern.append(Vector2(randf_range(-4.5, 4.5), randf_range(-1.6, 1.6)))
 	_phase = "wait"
 	_t = 0.0
-	_next = 0
 	_stress = 0.0
-	_links.clear()
-	_fish = _stars[0] + Vector2(-14, 6)
+	_fish = HOME + Vector2(_start_d, 2.0)
 	_end = _fish + Vector2(-6, 0)
 	_end_v = Vector2.ZERO
 	_fish_v = Vector2.ZERO
@@ -175,13 +198,20 @@ func _press() -> void:
 		"rest":
 			_lost_run = 0
 			_level = mini(5, _level + 1)
+			_landed += 1
 			_phase = "landed"
 			_t = 0.0
 			Sfx.play("catchLand")
 			_rumble(0.3, 0.2, 0.15)
+			_ripple(_fish, 0.8)
+			_ripple(_fish, 1.3)
 		"landed", "lost":
 			if _t > 0.6:
 				_reset()
+
+
+func _exit_tree() -> void:
+	Cursors.steering = false
 
 
 func _leave() -> void:
@@ -200,12 +230,12 @@ func _process(delta: float) -> void:
 	if _phase == "swim":
 		_swim(delta)
 	elif _phase == "rest":
-		# Resting at the surface by the line, calm, bobbing a little.
-		_fish = _fish.lerp(_end + Vector2(4, 0), 1.0 - exp(-delta * 2.0))
+		# Resting at the surface by the pier, calm, bobbing a little.
+		_fish = _fish.lerp(HOME + Vector2(0, sin(_t * 2.0)), 1.0 - exp(-delta * 2.0))
 		_stress = maxf(0.0, _stress - delta * 0.5)
 	elif _phase == "wait":
 		# Nosing about the hook.
-		_fish = _stars[0] + Vector2(-14 + sin(_t * 0.9) * 5.0, 6 + sin(_t * 1.7) * 2.0)
+		_fish = HOME + Vector2(_start_d + sin(_t * 0.9) * 5.0, 2.0 + sin(_t * 1.7) * 2.0)
 	_turn(delta)
 	_pulse(delta)
 	for r: Array in _ripples:
@@ -246,7 +276,7 @@ func _move_line(delta: float) -> void:
 
 
 func _swim(delta: float) -> void:
-	var tired := float(_next) / _stars.size()
+	var tired := _tired
 	_mood_t += delta
 	var gap := _fish.distance_to(_end)
 	_strain = 0.0
@@ -266,8 +296,8 @@ func _swim(delta: float) -> void:
 				_ripple(_fish, 0.6)
 				_to_mood("warn")
 				_startled = true
-			elif _mood_t > _mood_len and not (_level == 1 and _next == 0):
-				# (Level 1: no runs until it has reached its first star, so leading is learned first.)
+			elif _mood_t > _mood_len and not (_level == 1 and _progress() < 0.34):
+				# (Level 1: no runs until it's a third of the way in, so leading is learned first.)
 				_to_mood("warn")
 			if gap < _k(28.0, DRAG):
 				_stress = maxf(0.0, _stress - 0.12 * delta)
@@ -280,16 +310,20 @@ func _swim(delta: float) -> void:
 		"run":
 			# Off on its own, the way it chose; the line must follow, or it strains.
 			var speed := (
-				_k(20.0, RUN_SPEED) * (1.0 - 0.5 * tired) * (1.0 - 0.6 * smoothstep(0.6, 1.0, _mood_t / _mood_len))
+				_k(20.0, RUN_SPEED)
+				* float(_size["run"])
+				* (1.0 - 0.5 * tired)
+				* (1.0 - 0.6 * smoothstep(0.6, 1.0, _mood_t / _mood_len))
 			)
 			_fish_v = _fish_v.lerp(_run_dir * speed, 1.0 - exp(-delta * 6.0))
 			_strain = clampf((gap - _k(30.0, SLACK)) / 12.0, 0.0, 1.0)
 			_stress = minf(1.0, _stress + _strain * _k(0.15, 0.36) * delta)
+			_run_strain = maxf(_run_strain, _strain)
 			if _strain > 0.4:
 				_say("Too tight: follow it")
 			var ahead := _fish + _run_dir * 6.0
 			if _mood_t > _mood_len or not WATER.grow(-4.0).has_point(ahead):
-				_to_mood("rest")
+				_end_run()
 	_stress = minf(1.0, _stress + _yank * _k(0.08, 0.26) * delta)
 	_fish = (_fish + _fish_v * delta).clamp(WATER.position, WATER.end)
 	# (Level 1: it can't get away, the bar stops just short.)
@@ -305,17 +339,22 @@ func _swim(delta: float) -> void:
 		Sfx.play("failed", 0.0, 0.0, -6.0)
 		_ripple(_fish, 1.2)
 		return
-	if _fish.distance_to(_stars[_next]) < _k(9.0, REACH):
-		_links.append(_t)
-		_next += 1
+	if _fish.distance_to(HOME) < LANDED_AT:
+		_phase = "rest"
+		_t = 0.0
+		Sfx.play("cleared", 0.0, 0.0, -6.0)
+
+
+## A run over: it tires; followed without straining the line, a "Nice!", a sparkle, and it tires more.
+func _end_run() -> void:
+	var clean := _run_strain < 0.25
+	_tired = minf(1.0, _tired + float(_size["tire"]) * (1.5 if clean else 1.0))
+	if clean:
+		_say("Nice!")
 		_flash = 1.0
 		Sfx.play("blip", 0.0, 0.0, -4.0)
 		_rumble(0.15, 0.3, 0.08)
-		_ripple(_fish, 0.8)
-		if _next >= _stars.size():
-			_phase = "rest"
-			_t = 0.0
-			Sfx.play("cleared", 0.0, 0.0, -6.0)
+	_to_mood("rest")
 
 
 func _say(note: String) -> void:
@@ -325,7 +364,7 @@ func _say(note: String) -> void:
 
 
 func _to_mood(m: String) -> void:
-	var tired := float(_next) / _stars.size()
+	var tired := _tired
 	_mood = m
 	_mood_t = 0.0
 	match m:
@@ -348,6 +387,7 @@ func _to_mood(m: String) -> void:
 				* (0.5 if _startled else 1.0)
 				* _k(0.7, 1.0)
 			)
+			_run_strain = 1.0 if _startled else 0.0
 			_startled = false
 
 
@@ -373,7 +413,7 @@ func _turn(delta: float) -> void:
 func _pulse(delta: float) -> void:
 	if _phase != "swim":
 		return
-	var calm := float(_next) / _stars.size()
+	var calm := _tired
 	var bpm := (150.0 if _mood == "run" else 130.0 if _mood == "warn" else lerpf(100.0, 60.0, calm)) + 50.0 * _stress
 	_beat += delta * bpm / 60.0
 	if _beat >= 1.0:
@@ -398,40 +438,63 @@ func _ripple(at: Vector2, secs: float) -> void:
 
 
 func _draw_fx() -> void:
-	_draw_stars()
+	_draw_home()
 	for r: Array in _ripples:
 		var k: float = r[1] / r[2]
 		_fx.draw_arc(r[0], 3.0 + 10.0 * k, 0.0, TAU, 20, Color(Palette.LINE, 0.5 * (1.0 - k)), 1.0)
 	_draw_guide()
 	_draw_fish()
 	_draw_line()
+	_draw_payoff()
 	_draw_words()
 	if _phase == "wait":
 		_draw_card()
 
 
-func _draw_stars() -> void:
-	# The links so far; then only the next star, big and beating (the rest of the shape stays hidden until it's
-	# swum, so there's one thing to aim for).
-	for i in range(1, _next):
-		_fx.draw_line(_stars[i - 1], _stars[i], Color(Palette.GOLD, 0.6 + 0.35 * _flash), 1.0)
-	var done := _phase in ["landed"]
-	for i in _stars.size():
-		var p := _stars[i]
-		if done:
-			var a := clampf(1.6 - _t, 0.0, 1.0)
-			_fx.draw_circle(p, 1.5, Color(Palette.GOLD, a))
-			continue
-		if i < _next:
-			_fx.draw_circle(p, 1.0, Color(Palette.GOLD, 0.95))
-		elif i == _next and _phase in ["swim", "wait"]:
-			var throb := 0.5 + 0.5 * sin(_t * 5.0)
-			_fx.draw_circle(p, 6.0 + 2.0 * throb, Color(Palette.GOLD, 0.1))
-			_fx.draw_arc(p, 4.0 + throb, 0.0, TAU, 16, Color(Palette.GOLD, 0.6), 1.0)
-			_fx.draw_circle(p, 1.5, Palette.GOLD)
-	if done:
-		for i in range(1, _stars.size()):
-			_fx.draw_line(_stars[i - 1], _stars[i], Color(Palette.GOLD, clampf(1.4 - _t, 0.0, 1.0)), 1.0)
+## Where it's brought in to: a soft ring by the pier, beating while it's on the line.
+func _draw_home() -> void:
+	if _phase not in ["wait", "swim"]:
+		return
+	var throb := 0.5 + 0.5 * sin(_t * 4.0)
+	_fx.draw_arc(HOME, 6.0 + throb, 0.0, TAU, 18, Color(Palette.GOLD, 0.35 + 0.2 * throb), 1.0)
+	_fx.draw_circle(HOME, 1.5, Color(Palette.GOLD, 0.8))
+
+
+## Lifted in: the fish rises out of the water toward the rod, its star pattern lighting up on its back and joining
+## into its constellation; a sparkle on a clean follow.
+func _draw_payoff() -> void:
+	if _flash > 0.0 and _phase == "swim":
+		for i in 6:
+			var ang := i * TAU / 6.0 + _t
+			var r := 6.0 + 8.0 * (1.0 - _flash)
+			_fx.draw_rect(Rect2(_fish + Vector2.from_angle(ang) * r, Vector2(1, 1)), Color(Palette.GOLD, _flash))
+	if _phase != "landed":
+		return
+	var k := minf(_t / 0.6, 1.0)
+	var at := _lift_at()
+	var a := clampf(2.4 - _t, 0.0, 1.0)
+	var on := clampf((_t - 0.3) / 0.5, 0.0, 1.0)
+	var scale := 1.0 + 2.0 * smoothstep(0.3, 1.0, on)
+	var pts: Array[Vector2] = []
+	for p in _pattern:
+		pts.append(at + p * scale)
+	for i in range(1, pts.size()):
+		_fx.draw_line(pts[i - 1], pts[i], Color(Palette.GOLD, 0.6 * on * a), 1.0)
+	for p in pts:
+		_fx.draw_circle(p, 1.0 + 0.6 * on, Color(Palette.GOLD, on * a))
+		_fx.draw_circle(p, 3.0, Color(Palette.GOLD, 0.15 * on * a))
+	for i in 8:
+		var ang := i * TAU / 8.0
+		_fx.draw_rect(
+			Rect2(at + Vector2.from_angle(ang) * (4.0 + 18.0 * k), Vector2(1, 1)), Color(Palette.LINE, (1.0 - k) * 0.9)
+		)
+
+
+## Where the fish is as it's lifted in: up out of the water in an arc toward the rod tip.
+func _lift_at() -> Vector2:
+	var k := smoothstep(0.0, 1.0, minf(_t / 0.6, 1.0))
+	var top := _fish.lerp(LIFT_TO, k)
+	return top + Vector2(0, -12.0 * sin(PI * k))
 
 
 ## While it rests, a trail of dots running from the fish to its star: the way to lead it. While it runs, an arrow
@@ -440,7 +503,7 @@ func _draw_guide() -> void:
 	if _phase != "swim":
 		return
 	if _mood == "rest":
-		var to := _stars[_next]
+		var to := HOME
 		var d := _fish.distance_to(to)
 		var dir := (to - _fish) / maxf(d, 0.01)
 		var off := fmod(_t * 12.0, 5.0)
@@ -458,27 +521,32 @@ func _draw_guide() -> void:
 
 
 func _draw_fish() -> void:
-	if _phase == "landed" and _t > 0.4:
-		return
 	var a := 1.0
+	var fish_at := _fish
+	if _phase == "landed":
+		fish_at = _lift_at()
+		a = clampf(2.4 - _t, 0.0, 1.0)
+		if a <= 0.0:
+			return
 	if _phase == "lost":
 		a = clampf(1.0 - _t, 0.0, 1.0)
 		if a <= 0.0:
 			return
 	var face := _face
+	var big := 0.8 if _size == SIZES[0] else 1.3 if _size == SIZES[2] else 1.0
 	var swish := sin(_t * (8.0 if _phase == "swim" else 3.0)) * 0.5
 	var hot := _phase == "swim" and _mood in ["run", "warn"]
 	if _phase == "swim" and _mood == "warn":
 		swish = sin(_t * 40.0) * 1.4
 	# Its state as a color round it: orange running, blue resting.
 	if _phase == "swim":
-		_fx.draw_circle(_fish, 8.0, Color(Palette.WARN if hot else Palette.GLOW, 0.3 if hot else 0.18))
+		_fx.draw_circle(fish_at, 8.0, Color(Palette.WARN if hot else Palette.GLOW, 0.3 if hot else 0.18))
 	var side := face.orthogonal()
 	var body: PackedVector2Array = []
 	for j in 14:
 		var ang := j * TAU / 14.0
-		body.append(_fish + face * cos(ang) * 6.0 + side * sin(ang) * 2.5)
-	var tail := _fish - face * 6.0
+		body.append(fish_at + face * cos(ang) * 6.0 * big + side * sin(ang) * 2.5 * big)
+	var tail := fish_at - face * 6.0 * big
 	var fin := PackedVector2Array(
 		[tail, tail - face * 3.5 + side * (2.5 + swish), tail - face * 3.5 - side * (2.5 - swish)]
 	)
@@ -487,7 +555,7 @@ func _draw_fish() -> void:
 	_fx.draw_colored_polygon(fin, Color(Palette.DEEP_NIGHT, a))
 	_fx.draw_colored_polygon(body, Color(Palette.DEEP_NIGHT, a))
 	_fx.draw_polyline(body, edge, 1.0)
-	_fx.draw_circle(_fish + face * 3.5 - side * 0.5, 0.6, Color(Palette.EYE, a))
+	_fx.draw_circle(fish_at + face * 3.5 - side * 0.5, 0.6, Color(Palette.EYE, a))
 	# About to run: a big "!" over it.
 	if _phase == "swim" and _mood == "warn":
 		var font := UiTheme.font()
@@ -503,7 +571,7 @@ func _draw_line() -> void:
 	var to := _fish if _phase != "wait" else _end
 	# Its glow: blue when easy, orange when the fish is scared, pink when it's pulled too tight; throbbing on each
 	# beat.
-	var calm := clampf(float(_next) / _stars.size() * 0.6 + (1.0 - _stress) * 0.4, 0.0, 1.0)
+	var calm := clampf(_progress() * 0.6 + (1.0 - _stress) * 0.4, 0.0, 1.0)
 	var col := Palette.WARN.lerp(Palette.GLOW, calm).lerp(Palette.PINK, _strain)
 	var throb := pow(1.0 - _beat, 6.0) if _phase == "swim" else 0.0
 	var sag := (1.0 - _strain) * 6.0
@@ -528,23 +596,29 @@ func _draw_words() -> void:
 		"swim":
 			if _note != "" and _t - _note_t < 1.2:
 				say = _note
-				col = Palette.PINK
+				col = Palette.GOLD if _note == "Nice!" else Palette.PINK
 			elif _mood in ["run", "warn"]:
 				say = "It's running: follow it"
 				col = Palette.WARN
 			else:
-				say = "It's resting: lead it to the star"
+				say = "It's resting: lead it in"
 				col = Palette.GOOD
+			if _note == "Nice!" and _t - _note_t < 1.2:
+				col = Palette.GOLD
 		"rest":
 			say = "It's calm: press to lift it in"
 		"landed":
-			say = "Landed! Press to go again"
+			say = "%s fish! %.1f lb" % [_size["name"], _lb]
+			col = Palette.GOLD
 		"lost":
 			say = "It got away. Press to try again"
 	if say != "":
 		_text(say, Vector2(160, 108), col, 10)
 	var names := ["", "easy", "gentle", "steady", "lively", "wild"]
-	_text("Level %d of 5: %s" % [_level, names[_level]], Vector2(160, 121), Color(Palette.GOLD, 0.9), 8)
+	var tally := "Level %d of 5: %s   Landed %d" % [_level, names[_level], _landed]
+	if _phase in ["landed", "lost"] and _t > 0.6:
+		tally = "Press to go again   Landed %d" % _landed
+	_text(tally, Vector2(160, 121), Color(Palette.GOLD, 0.9), 8)
 	if _phase == "swim":
 		# How scared it is: a bar under the words; full, it gets away.
 		_fx.draw_rect(Rect2(130, 112, 60, 2), Color(Palette.SHADOW, 0.6))
@@ -559,7 +633,7 @@ func _draw_card() -> void:
 	_fx.draw_rect(box, Palette.FRAME_DIM, false, 1.0)
 	var mover := "Move the mouse or stick: steers the lure"
 	_text(mover, Vector2(160, 52), Palette.INK, 10)
-	_text("Blue, resting: lead it to the star", Vector2(160, 63), Palette.GOOD, 10)
+	_text("Blue, resting: lead it in to the pier", Vector2(160, 63), Palette.GOOD, 10)
 	_text("Orange, running: follow it", Vector2(160, 74), Palette.WARN, 10)
 	_text("Too hard and it gets away", Vector2(160, 85), Palette.DIM, 10)
 	_text("Click, Space or A to hook. Esc, B or right click to leave", Vector2(160, 99), Palette.DIM, 8)

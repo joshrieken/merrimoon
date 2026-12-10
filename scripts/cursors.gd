@@ -22,6 +22,9 @@ var _sprite := Sprite2D.new()
 var _shape := -1
 var _away := false
 var _typing := false
+## Off while something steers with the mouse itself and draws its own marker (the fishing test's lure; owner,
+## 2026-12-10: a pointer beside the lure was confusing).
+var steering := false
 ## Seconds since the mouse last moved: resting IDLE s over nothing clickable, the pointer goes, in two steps.
 var _still := 0.0
 const IDLE := 3.0
@@ -55,7 +58,7 @@ func _on_node_added(node: Node) -> void:
 
 func _process(delta: float) -> void:
 	_still += delta
-	_sprite.visible = not (_away or _typing or Settings.scripted)
+	_sprite.visible = not (_away or _typing or steering or Settings.scripted)
 	if not _sprite.visible:
 		return
 	var at := get_viewport().get_mouse_position()
