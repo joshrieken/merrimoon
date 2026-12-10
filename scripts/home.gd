@@ -654,9 +654,7 @@ func _bit(kind: String, at: Vector2, secs: float, move := Vector2.ZERO, delay :=
 func _tackle_slot(icon: String, tag: String, i: int) -> Control:
 	var slot := Control.new()
 	var empty := icon == ""
-	# (An empty slot only as tall as it must be: a row of them at full height pushed the window down into the dock
-	# and the hints; owner, 2026-12-10.)
-	slot.custom_minimum_size = Vector2(56, 22 if empty else 52)
+	slot.custom_minimum_size = Vector2(56, 22 if empty else 52)  # (Empty ones short: the window clears the dock.)
 	slot.draw.connect(
 		func() -> void:
 			var r := Rect2(Vector2.ZERO, slot.size)
@@ -727,8 +725,7 @@ func _open_tackle() -> void:
 		i += 1
 	UiBits.fade_in(_tackle_window)
 	_tackle_window.visible = true
-	# Up near the top once laid out, clear of the dock and the hints along the bottom (owner, 2026-12-08 and
-	# 2026-12-10: it ran off the bottom, then under them).
+	# Near the top once laid out, clear of the dock and hints at the bottom (owner, 2026-12-08, 2026-12-10).
 	(
 		(func() -> void:
 			_tackle_window.reset_size()
